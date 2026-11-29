@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "whinteract.h"
+#include "whgetpos.h"
 
 STATIC_DCL char *NDECL(nextmbuf);
 STATIC_DCL void FDECL(getpos_help, (BOOLEAN_P, const char *));
@@ -679,6 +680,11 @@ const char *goal;
 
     if (!goal)
         goal = _("desired location");
+#ifdef HEADLESS
+    /* WebHack#18: tell the client a position is wanted, so a tap on the map
+       answers it (as a mouse click does) instead of walking the hero */
+    wh_getpos_begin(goal, ccp->x, ccp->y, getpos_hilitefunc != 0);
+#endif
     if (flags.verbose) {
         pline(_("(For instructions type a '%s')"),
               visctrl(Cmd.spkeys[NHKF_GETPOS_HELP]));
@@ -986,6 +992,9 @@ const char *goal;
             free((genericptr_t) garr[i]);
     getpos_hilitefunc = (void FDECL((*), (int))) 0;
     getpos_getvalid = (boolean FDECL((*), (int, int))) 0;
+#ifdef HEADLESS
+    wh_getpos_end();
+#endif
     return result;
 }
 
