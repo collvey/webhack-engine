@@ -4,6 +4,7 @@
 #include "hack.h"
 #include "dlb.h"
 #include "func_tab.h"  /* For extcmdlist[] */
+#include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
 
 #ifdef HEADLESS
 
@@ -40,6 +41,10 @@ static MapCell g_map[MAP_ROWS][MAP_COLS];
 static int g_cursor_x = 0;
 static int g_cursor_y = 0;
 static int g_map_dirty = 0;  /* 1 if map needs redraw */
+
+/* WebHack#18: getpos() state */
+static char g_last_message[512] = "";
+static int g_in_getpos = 0;
 
 /* M3: Menu state */
 #define MAX_MENU_ITEMS 512
@@ -170,6 +175,31 @@ emit_message(const char *text, const char *style)
     char buf[16384];
     snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\"}", escaped, style);
     emit_event("MESSAGE", buf);
+}
+
+/* WebHack#18: getpos() is waiting for a map position.  prompt is the question
+   just shown ("Where do you want to center the cloud?"), goal what getpos()
+   asks for, <x,y> the starting cursor, valid whether '$' can show the valid
+   positions. */
+void
+wh_getpos_begin(const char *goal, int x, int y, BOOLEAN_P valid)
+{
+    char prompt[1024], goalbuf[1024], buf[2560];
+
+    json_escape(g_last_message, prompt, sizeof prompt);
+    json_escape(goal ? goal : "", goalbuf, sizeof goalbuf);
+    snprintf(buf, sizeof buf,
+             "{\"active\":true,\"prompt\":\"%s\",\"goal\":\"%s\",\"x\":%d,\"y\":%d,\"valid\":%s}",
+             prompt, goalbuf, x, y, valid ? "true" : "false");
+    g_in_getpos = 1;
+    emit_event("GETPOS", buf);
+}
+
+void
+wh_getpos_end(void)
+{
+    g_in_getpos = 0;
+    emit_event("GETPOS", "{\"active\":false}");
 }
 
 /* M2: Emit map frame with all glyphs
@@ -758,7 +788,12 @@ headless_putstr(winid window, int attr, const char *text)
         const char *style = "normal";
         if (attr & ATR_BOLD) style = "bold";
         else if (attr & ATR_INVERSE) style = "inverse";
-        
+
+        if (window == WIN_MESSAGE) {
+            /* the question a following getpos() answers (GETPOS.prompt) */
+            strncpy(g_last_message, text, sizeof g_last_message - 1);
+            g_last_message[sizeof g_last_message - 1] = '\0';
+        }
         emit_message(text, style);
     }
 }
@@ -819,7 +854,7 @@ extern int headless_wait_for_input_blocking(void);
 
 /* WASM version: Call library function that uses Asyncify.handleSleep */
 static int
-headless_nhgetch(void)
+headless_getkey(void)
 {
     /* Win32-style: Flush pending map/cursor updates before blocking for input.
      * This is where mswin_map_update() is called in Win32's mswin_main_loop().
@@ -834,6 +869,19 @@ headless_nhgetch(void)
     
     /* Call the library function - it handles Asyncify internally */
     int keycode = headless_wait_for_input_blocking();
+    return keycode;
+}
+
+/* WebHack#18: a map click only answers getpos (nh_poskey reads keys with
+   headless_getkey); a stray one reaching a plain key read (a late tap) is
+   dropped, not misread as a key */
+static int
+headless_nhgetch(void)
+{
+    int keycode = headless_getkey();
+
+    while (WH_IS_CLICK_KEYCODE(keycode))
+        keycode = headless_getkey();
     return keycode;
 }
 #else
@@ -887,9 +935,24 @@ headless_nhgetch(void)
 static int
 headless_nh_poskey(int *x, int *y, int *mod)
 {
-    /* M2: Handle positional input (similar to nhgetch for now) */
-    /* For M2, we don't handle mouse clicks, just keyboard */
+    /* Keys, plus a map tap while getpos() waits for a position (WebHack#18) */
+#ifdef __EMSCRIPTEN__
+    int ch = headless_getkey();
+
+    while (WH_IS_CLICK_KEYCODE(ch)) {
+        if (g_in_getpos) {
+            /* a vanilla mouse click: getpos() takes <x,y> as picked */
+            if (x) *x = WH_CLICK_KEYCODE_X(ch);
+            if (y) *y = WH_CLICK_KEYCODE_Y(ch);
+            if (mod) *mod = CLICK_1;
+            return 0;
+        }
+        /* a late tap after the prompt ended: not a travel command */
+        ch = headless_getkey();
+    }
+#else
     int ch = headless_nhgetch();
+#endif
     
     if (x) *x = -1;
     if (y) *y = -1;
