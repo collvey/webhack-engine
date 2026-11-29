@@ -4,6 +4,10 @@ name: Build engine
 # a GitHub Release with the three engine files whenever a version tag
 # (v*) is pushed. The WebHack and WebHack-Steam clients download the files of
 # the release they pin; see README.md.
+#
+# maint/webhack.6-*: the 1.x engine line (WebHack web client v1.4.x). Its
+# releases are never marked Latest, so clients that follow the latest engine
+# (the 2.0 line) keep getting the 2.0 engine; 1.x clients pin their tag.
 
 on:
   push:
@@ -86,4 +90,5 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             --title "webhack-engine ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md \
+            --latest=false \
             dist/nethack.js dist/nethack.wasm dist/nethack.data dist/SHA256SUMS dist/manifest.json
