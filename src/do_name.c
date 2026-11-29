@@ -663,6 +663,7 @@ const char *goal;
     boolean msg_given = TRUE; /* clear message window by default */
     boolean show_goal_msg = FALSE;
     boolean hilite_state = FALSE;
+    boolean was_hilited = FALSE;
     coord *garr[NUM_GLOCS] = DUMMY;
     int gcount[NUM_GLOCS] = DUMMY;
     int gidx[NUM_GLOCS] = DUMMY;
@@ -709,11 +710,15 @@ const char *goal;
 
         c = nh_poskey(&tx, &ty, &sidx);
 
+        was_hilited = hilite_state;
         if (hilite_state) {
             (*getpos_hilitefunc)(2);
             hilite_state = FALSE;
             curs(WIN_MAP, cx, cy);
             flush_screen(0);
+#ifdef HEADLESS
+            wh_getpos_hilite(FALSE);
+#endif
         }
 
         if (iflags.autodescribe)
@@ -799,10 +804,19 @@ const char *goal;
             msg_given = TRUE;
         } else if (c == Cmd.spkeys[NHKF_GETPOS_SHOWVALID]
                    && getpos_hilitefunc) {
+#ifdef HEADLESS
+            /* WebHack: '$' toggles, so the client's Show valid positions
+               button can also hide them (they were just turned off above) */
+            if (was_hilited)
+                goto nxtc;
+#endif
             if (!hilite_state) {
                 (*getpos_hilitefunc)(0);
                 (*getpos_hilitefunc)(1);
                 hilite_state = TRUE;
+#ifdef HEADLESS
+                wh_getpos_hilite(TRUE);
+#endif
             }
             goto nxtc;
         } else if (c == Cmd.spkeys[NHKF_GETPOS_AUTODESC]) {

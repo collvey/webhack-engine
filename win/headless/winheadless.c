@@ -180,19 +180,41 @@ emit_message(const char *text, const char *style)
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
    just shown ("Where do you want to center the cloud?"), goal what getpos()
    asks for, <x,y> the starting cursor, valid whether '$' can show the valid
-   positions. */
+   positions, shown whether they are showing now (wh_getpos_hilite). */
+static char g_getpos_prompt[1024], g_getpos_goal[1024];
+static int g_getpos_x, g_getpos_y, g_getpos_valid;
+
+static void
+emit_getpos(int shown)
+{
+    char buf[2600];
+
+    snprintf(buf, sizeof buf,
+             "{\"active\":true,\"prompt\":\"%s\",\"goal\":\"%s\",\"x\":%d,\"y\":%d,\"valid\":%s,\"shown\":%s}",
+             g_getpos_prompt, g_getpos_goal, g_getpos_x, g_getpos_y,
+             g_getpos_valid ? "true" : "false", shown ? "true" : "false");
+    emit_event("GETPOS", buf);
+}
+
 void
 wh_getpos_begin(const char *goal, int x, int y, BOOLEAN_P valid)
 {
-    char prompt[1024], goalbuf[1024], buf[2560];
-
-    json_escape(g_last_message, prompt, sizeof prompt);
-    json_escape(goal ? goal : "", goalbuf, sizeof goalbuf);
-    snprintf(buf, sizeof buf,
-             "{\"active\":true,\"prompt\":\"%s\",\"goal\":\"%s\",\"x\":%d,\"y\":%d,\"valid\":%s}",
-             prompt, goalbuf, x, y, valid ? "true" : "false");
+    json_escape(g_last_message, g_getpos_prompt, sizeof g_getpos_prompt);
+    json_escape(goal ? goal : "", g_getpos_goal, sizeof g_getpos_goal);
+    g_getpos_x = x;
+    g_getpos_y = y;
+    g_getpos_valid = valid ? 1 : 0;
     g_in_getpos = 1;
-    emit_event("GETPOS", buf);
+    emit_getpos(0);
+}
+
+/* the '$' valid-position markers went on or off, so the client's
+   Show/Hide valid positions button can follow */
+void
+wh_getpos_hilite(BOOLEAN_P shown)
+{
+    if (g_in_getpos)
+        emit_getpos(shown ? 1 : 0);
 }
 
 void

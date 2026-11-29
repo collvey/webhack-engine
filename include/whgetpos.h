@@ -10,6 +10,10 @@
  *     WH_CLICK_KEYCODE_BASE + (y << 8) + x
  * and nh_poskey() returns it as a CLICK_1 at <x,y>, which getpos() accepts
  * exactly like a vanilla mouse click (do_name.c: "a mouse click event").
+ *
+ * The GETPOS event also carries shown: whether the '$' valid-position markers
+ * are on. Here '$' toggles them (vanilla only turns them on; any key turns them
+ * off), so a touch player's Show valid positions button can also hide them.
  */
 #ifndef WHGETPOS_H
 #define WHGETPOS_H
@@ -22,6 +26,7 @@
 
 /* winheadless.c */
 extern void FDECL(wh_getpos_begin, (const char *, int, int, BOOLEAN_P));
+extern void FDECL(wh_getpos_hilite, (BOOLEAN_P));
 extern void NDECL(wh_getpos_end);
 
 #endif /* WHGETPOS_H */
