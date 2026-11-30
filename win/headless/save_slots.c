@@ -23,6 +23,8 @@
 extern int FDECL(dosave0, (void));
 /* savegamestate is made non-static in save.c for our use */
 extern void FDECL(savegamestate, (int, int));
+/* sets save.c's ustuck_id/usteed_id, which savegamestate() writes */
+extern void FDECL(set_save_stuck_steed_ids, (unsigned, unsigned));
 
 /* External declarations from files.c */
 extern int FDECL(open_levelfile, (int, char *));  /* Opens lock.N file for reading */
@@ -156,6 +158,135 @@ save_slot_metadata(int slot_num, const char *render_mode, const char *tileset_id
  * IMPORTANT: This assumes SAVEF is already set to the correct path.
  * Returns: 1 on success, 0 on failure
  */
+
+/* ------------------------------------------------------------------------
+ * Live-state guard (#21)
+ *
+ * dosave0() may change game state on the way out because the game ends
+ * right after it.  Here the game keeps running, so whatever vanilla's save
+ * path does to live state is either done only to what gets WRITTEN (so the
+ * file matches a vanilla save) and then undone, or undone afterwards:
+ *
+ *  - u.ustuck / u.usteed: dosave0() records their ids for savegamestate()
+ *    and then nulls the pointers.  Not recording them wrote a save that
+ *    restgamestate() misreads whenever the hero was engulfed, held or
+ *    riding; not restoring them left the running game engulfed by nothing
+ *    (domove() then read u.ustuck->mx through NULL: hero at (0,0)), freed
+ *    from holders, and dismounted with the steed off the map.
+ *  - context.victual.piece / tin.tin / spbook.book / polearm.hitmon: a
+ *    FREE_SAVE converts them to o_id/m_id and nulls them before context is
+ *    written; with WRITE_SAVE alone the raw pointers were written, and the
+ *    restored game kept them as wild pointers unless the id happened to
+ *    match (polearm.m_id is only ever set by that conversion).
+ *  - priests: savemonchn() calls forget_temple_entry() when writing, which
+ *    is right for the file but made the live temple greet you again after
+ *    every autosave.
+ *  - punished while engulfed: savegamestate() links uball/uchain through
+ *    their nobj fields to save them; that link is left behind.
+ * ------------------------------------------------------------------------ */
+struct priest_times {
+    struct monst *mon;
+    long intone_time, enter_time, peaceful_time, hostile_time;
+};
+
+struct slot_live_state {
+    struct monst *ustuck, *usteed;
+    struct context_info ctx;
+    struct obj *uball_nobj, *uchain_nobj;
+    struct priest_times *priests;
+    int npriests;
+};
+
+static void
+priest_times_collect(struct monst *chain, struct priest_times *out, int *n)
+{
+    struct monst *mtmp;
+
+    for (mtmp = chain; mtmp; mtmp = mtmp->nmon)
+        if (mtmp->ispriest && has_epri(mtmp)) {
+            if (out) {
+                out[*n].mon = mtmp;
+                out[*n].intone_time = EPRI(mtmp)->intone_time;
+                out[*n].enter_time = EPRI(mtmp)->enter_time;
+                out[*n].peaceful_time = EPRI(mtmp)->peaceful_time;
+                out[*n].hostile_time = EPRI(mtmp)->hostile_time;
+            }
+            ++*n;
+        }
+}
+
+static void
+slot_live_state_prepare(struct slot_live_state *st)
+{
+    int n = 0;
+
+    st->ustuck = u.ustuck;
+    st->usteed = u.usteed;
+    /* what dosave0() does before savelev()/savegamestate() */
+    set_save_stuck_steed_ids(u.ustuck ? u.ustuck->m_id : 0,
+                             u.usteed ? u.usteed->m_id : 0);
+
+    /* what FREE_SAVE does to context before it is written */
+    st->ctx = context;
+    if (context.victual.piece) {
+        context.victual.o_id = context.victual.piece->o_id;
+        context.victual.piece = (struct obj *) 0;
+    }
+    if (context.tin.tin) {
+        context.tin.o_id = context.tin.tin->o_id;
+        context.tin.tin = (struct obj *) 0;
+    }
+    if (context.spbook.book) {
+        context.spbook.o_id = context.spbook.book->o_id;
+        context.spbook.book = (struct obj *) 0;
+    }
+    if (context.polearm.hitmon) {
+        context.polearm.m_id = context.polearm.hitmon->m_id;
+        context.polearm.hitmon = (struct monst *) 0;
+    }
+
+    st->uball_nobj = uball ? uball->nobj : (struct obj *) 0;
+    st->uchain_nobj = uchain ? uchain->nobj : (struct obj *) 0;
+
+    st->priests = (struct priest_times *) 0;
+    st->npriests = 0;
+    priest_times_collect(fmon, (struct priest_times *) 0, &n);
+    priest_times_collect(migrating_mons, (struct priest_times *) 0, &n);
+    if (n > 0) {
+        st->priests = (struct priest_times *) alloc(
+            (unsigned) (n * sizeof (struct priest_times)));
+        priest_times_collect(fmon, st->priests, &st->npriests);
+        priest_times_collect(migrating_mons, st->priests, &st->npriests);
+    }
+}
+
+static void
+slot_live_state_restore(struct slot_live_state *st)
+{
+    int i;
+
+    u.ustuck = st->ustuck;
+    u.usteed = st->usteed;
+    set_save_stuck_steed_ids(0, 0); /* don't leak into a later save */
+    context = st->ctx;
+    if (uball)
+        uball->nobj = st->uball_nobj;
+    if (uchain)
+        uchain->nobj = st->uchain_nobj;
+    for (i = 0; i < st->npriests; i++) {
+        struct epri *ep = EPRI(st->priests[i].mon);
+
+        ep->intone_time = st->priests[i].intone_time;
+        ep->enter_time = st->priests[i].enter_time;
+        ep->peaceful_time = st->priests[i].peaceful_time;
+        ep->hostile_time = st->priests[i].hostile_time;
+    }
+    if (st->priests)
+        free((genericptr_t) st->priests);
+    st->priests = (struct priest_times *) 0;
+    st->npriests = 0;
+}
+
 static int
 dosave_slot_nondestructive(void)
 {
@@ -163,8 +294,8 @@ dosave_slot_nondestructive(void)
     register int fd;
     xchar ltmp;
     d_level uz_save;
-    unsigned long ustuck_id, usteed_id;
-    
+    struct slot_live_state live;
+
     fprintf(stderr, "[dosave_slot_nondestructive] Starting non-destructive save...\n");
     
     if (!program_state.something_worth_saving || !SAVEF[0]) {
@@ -187,10 +318,10 @@ dosave_slot_nondestructive(void)
     store_savefileinfo(fd);
     store_plname_in_file(fd);
     
-    /* Save monster references (needed for save format) */
-    ustuck_id = (u.ustuck ? u.ustuck->m_id : 0);
-    usteed_id = (u.usteed ? u.usteed->m_id : 0);
-    
+    /* Save monster references (needed for save format) and convert the
+     * context pointers the way FREE_SAVE would; undone below (#21) */
+    slot_live_state_prepare(&live);
+
     /* === KEY DIFFERENCE: Use WRITE_SAVE instead of (WRITE_SAVE | FREE_SAVE) ===
      * This writes data to disk WITHOUT freeing the in-memory structures.
      * The game can continue playing after this save completes.
@@ -205,7 +336,8 @@ dosave_slot_nondestructive(void)
     uz_save = u.uz;
     u.uz.dnum = u.uz.dlevel = 0;
     
-    /* These pointers become invalid while processing other levels */
+    /* Not touched by the raw level copy below, but kept null during it as
+     * dosave0() does; slot_live_state_restore() puts them back */
     u.ustuck = (struct monst *) 0;
     u.usteed = (struct monst *) 0;
     
@@ -267,9 +399,10 @@ dosave_slot_nondestructive(void)
     /* Close the save file */
     bclose(fd);
     
-    /* Restore uz */
+    /* Restore uz and everything the save path changed in the live game */
     u.uz = uz_save;
-    
+    slot_live_state_restore(&live);
+
     /* Compress the save file (will fail silently in WASM - that's OK) */
     nh_compress(fq_save);
     
