@@ -75,6 +75,18 @@ static struct save_procs {
 /* need to preserve these during save to avoid accessing freed memory */
 static unsigned ustuck_id = 0, usteed_id = 0;
 
+/* WebHack: the non-destructive slot save (win/headless/save_slots.c) sets
+   these the way dosave0() does; otherwise savegamestate() leaves the ids
+   out while restgamestate() reads them whenever u.ustuck/u.usteed is set
+   (engulfed, held, riding) and every later read is misaligned (#21) */
+void
+set_save_stuck_steed_ids(stuck_id, steed_id)
+unsigned stuck_id, steed_id;
+{
+    ustuck_id = stuck_id;
+    usteed_id = steed_id;
+}
+
 int
 dosave()
 {
