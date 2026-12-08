@@ -6,6 +6,8 @@ window port, compiled to WebAssembly. This repository owns the C source, the Web
 build and the in-game text translations; the two clients own their user interfaces and
 consume the engine as a versioned dependency.
 
+🎮 **WebHack is coming to Steam** — [Wishlist on Steam](https://store.steampowered.com/app/5460850/WebHack/?utm_source=github&utm_medium=readme)
+
 NetHack is © 1985–2020 Stichting Mathematisch Centrum, Amsterdam, and the NetHack
 DevTeam, distributed under the NetHack General Public License (NGPL); see
 [`dat/license`](dat/license). This repository is a modified version released under the
