@@ -1,0 +1,15 @@
+{
+  "shk quote: %s, %s for only %ld %s.": "“这位%s，%s只要 %ld %s。”",
+  "shk quote: scum, %s for %ld %s.": "“你这个人渣，%s要 %ld %s。”",
+  "shk quote: each %s": "%s每件",
+  "shk quote: the contents of %s": "%s里的东西",
+  "shk quote: this %s%s": "这件%s%s",
+  "%s %s that your bill comes to %ld %s.": "%s%s，你的账单共计 %ld %s。",
+  "%s %s that you owe %s %ld %s.": "%s%s，你欠%s %ld %s。",
+  "%s %s that you need to pay before leaving%s": "%s%s，你需要在离开前付款%s",
+  "Thank you for shopping in %s %s!": "感谢你光顾%s%s！",
+  "%s nods appreciatively at you for shopping in %s %s!": "%s赞许地朝你点头，感谢你光顾%s%s！",
+  "%s!  Please pay before leaving.": "%s！离开前请先付款。",
+  "%s!  Don't you leave without paying!": "%s！没付款别想走！",
+  "%s will cost you %ld %s%s.": "%s要 %ld %s%s。"
+}
