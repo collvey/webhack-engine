@@ -874,22 +874,6 @@ headless_raw_print_bold(const char *str)
 /* Declare the JS library function (BrowserHack pattern) */
 extern int headless_wait_for_input_blocking(void);
 
-/* SHOP (WebHack-Steam#47): the shop the hero is in, sent when it changes */
-static void
-emit_shop_if_changed(void)
-{
-    static char last[BUFSZ * 2] = "";
-    const char *j;
-
-    if (!program_state.in_moveloop || program_state.gameover)
-        return;
-    j = wh_shop_json();
-    if (!strcmp(j, last))
-        return;
-    Strcpy(last, j);
-    emit_event("SHOP", j);
-}
-
 /* WASM version: Call library function that uses Asyncify.handleSleep */
 static int
 headless_getkey(void)
@@ -905,7 +889,6 @@ headless_getkey(void)
         g_cursor_dirty = 0;
     }
     
-    emit_shop_if_changed();
 
     /* Call the library function - it handles Asyncify internally */
     int keycode = headless_wait_for_input_blocking();
