@@ -1023,6 +1023,7 @@ struct monst *mtmp;
         pline(_("%s is in your way."), Monnam(mtmp));
         return 0;
     }
+    wh_shk_blocks(mtmp);
     return chat_with(mtmp);
 }
 
