@@ -874,22 +874,6 @@ headless_raw_print_bold(const char *str)
 /* Declare the JS library function (BrowserHack pattern) */
 extern int headless_wait_for_input_blocking(void);
 
-/* SHOP (WebHack-Steam#47): the shop the hero is in, sent when it changes */
-static void
-emit_shop_if_changed(void)
-{
-    static char last[BUFSZ * 2] = "";
-    const char *j;
-
-    if (!program_state.in_moveloop || program_state.gameover)
-        return;
-    j = wh_shop_json();
-    if (!strcmp(j, last))
-        return;
-    Strcpy(last, j);
-    emit_event("SHOP", j);
-}
-
 /* WASM version: Call library function that uses Asyncify.handleSleep */
 static int
 headless_getkey(void)
@@ -905,8 +889,6 @@ headless_getkey(void)
         g_cursor_dirty = 0;
     }
     
-    emit_shop_if_changed();
-
     /* Call the library function - it handles Asyncify internally */
     int keycode = headless_wait_for_input_blocking();
     return keycode;
@@ -1130,28 +1112,6 @@ headless_start_menu(winid window)
     emit_event("MENU_BEGIN", buf);
 }
 
-/* WebHack-Steam#47: the hero's own object a menu entry stands for, if any.
-   Menus name objects by pointer (a_obj) or by inventory letter (a_char);
-   a pointer is only trusted when it is found in the inventory. */
-static struct obj *
-wh_menu_invobj(const ANY_P *identifier)
-{
-    struct obj *o;
-    long v;
-
-    if (!identifier || !identifier->a_obj)
-        return (struct obj *) 0;
-    for (o = invent; o; o = o->nobj)
-        if (o == identifier->a_obj)
-            return o;
-    v = identifier->a_long;
-    if (v > 0 && v < 128 && (letter((char) v) || v == GOLD_SYM))
-        for (o = invent; o; o = o->nobj)
-            if (o->invlet == (char) v)
-                return o;
-    return (struct obj *) 0;
-}
-
 static void
 headless_add_menu(winid window, int glyph, const ANY_P *identifier,
                   CHAR_P accelerator, CHAR_P group_accel, int attr,
@@ -1199,26 +1159,11 @@ headless_add_menu(winid window, int glyph, const ANY_P *identifier,
         snprintf(group_accel_str, sizeof(group_accel_str), "%c", group_char);
     }
     
-    /* WebHack-Steam#47: a shop's goods the hero carries without having
-       paid: "unpaid" for the object itself, "price" what it (and any
-       unpaid contents) costs. */
-    char unpaid_str[64] = "";
-    if (glyph != NO_GLYPH) {
-        struct obj *mobj = wh_menu_invobj(identifier);
-
-        if (mobj && (mobj->unpaid
-                     || (Has_contents(mobj) && count_unpaid(mobj->cobj))))
-            snprintf(unpaid_str, sizeof(unpaid_str),
-                     ",\"unpaid\":%s,\"price\":%ld",
-                     mobj->unpaid ? "true" : "false",
-                     unpaid_cost(mobj, TRUE));
-    }
-
     char buf[2048];
     snprintf(buf, sizeof(buf),
              "{\"id\":%d,\"item_id\":%d,\"text\":\"%s\",\"accel\":\"%s\","
              "\"group_accel\":\"%s\",\"glyph\":%d,\"attr\":%d,"
-             "\"selectable\":%s,\"selected\":%s%s}",
+             "\"selectable\":%s,\"selected\":%s}",
              g_menu.menu_id,
              (int)(item - g_menu.items),  /* Use array index as item_id */
              escaped,
@@ -1227,8 +1172,7 @@ headless_add_menu(winid window, int glyph, const ANY_P *identifier,
              glyph,
              attr,
              item->selectable ? "true" : "false",
-             item->selected ? "true" : "false",
-             unpaid_str);
+             item->selected ? "true" : "false");
     emit_event("MENU_ITEM", buf);
 }
 
