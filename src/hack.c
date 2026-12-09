@@ -1619,6 +1619,19 @@ domove_core()
                 You(_("move right into %s."), mon_nam(mtmp));
             return;
         }
+        /* WebHack-Steam#47 (bump_chat): walking into a peaceful monster
+           the hero can see talks to it instead of asking "Really
+           attack?".  'F' still fights; while confused, stunned or
+           hallucinating the original behaviour stays (no question was
+           asked then either). */
+        if (iflags.bump_chat && !context.forcefight && mtmp->mpeaceful
+            && !mtmp->mtame && canspotmon(mtmp) && !M_AP_TYPE(mtmp)
+            && !mtmp->mundetected && !Confusion && !Stunned
+            && !Hallucination && !u.uswallow) {
+            nomul(0);
+            context.move = wh_bump_chat(mtmp) ? 1 : 0;
+            return;
+        }
         if (context.forcefight || !mtmp->mundetected || sensemon(mtmp)
             || ((hides_under(mtmp->data) || mtmp->data->mlet == S_EEL)
                 && !is_safepet(mtmp))) {
