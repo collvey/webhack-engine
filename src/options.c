@@ -96,7 +96,6 @@ static struct Bool_Opt {
 #endif
     { "blind", &u.uroleplay.blind, FALSE, DISP_IN_GAME },
     { "bones", &flags.bones, TRUE, SET_IN_FILE },
-    { "bump_chat", &iflags.bump_chat, TRUE, SET_IN_GAME }, /* WebHack-Steam#47 */
 #ifdef INSURANCE
     { "checkpoint", &flags.ins_chkpt, TRUE, SET_IN_GAME },
 #else
