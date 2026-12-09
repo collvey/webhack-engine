@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whinteract.h"
 
 #define PAY_SOME 2
 #define PAY_BUY 1
@@ -1239,6 +1240,9 @@ dopay()
     long umoney;
     int pass, tmp, sk = 0, seensk = 0;
     boolean paid = FALSE, stashed_gold = (hidden_gold() > 0L);
+    /* WebHack-Steam#57: the backpack's "Pay" names one item; pay for it
+       alone, with its own question, and leave the rest of the bill */
+    boolean one = (wh_presel_pay((struct obj *) 0) >= 0);
 
     multi = 0;
 
@@ -1430,8 +1434,8 @@ dopay()
             setpaid(resident);
         return 0;
     }
-    /* pay debt, if any, first */
-    if (eshkp->debit) {
+    /* pay debt, if any, first (not when paying for one chosen item) */
+    if (eshkp->debit && !one) {
         long dtmp = eshkp->debit;
         long loan = eshkp->loan;
         char sbuf[BUFSZ];
@@ -1484,12 +1488,23 @@ dopay()
         int iprompt;
 
         umoney = money_cnt(invent);
+        if (one) {
+            /* is the chosen item (or anything inside it) on this bill? */
+            for (tmp = 0; tmp < eshkp->billct; tmp++)
+                if (wh_presel_pay(bp_to_obj(&eshkp->bill_p[tmp])) == 1)
+                    break;
+            if (tmp == eshkp->billct) {
+                You(_("do not owe %s anything."), shkname(shkp));
+                return 0;
+            }
+        }
         if (!umoney && !eshkp->credit) {
             You(_("%shave no money or credit%s."),
                 stashed_gold ? _("seem to ") : "", paid ? _(" left") : "");
             return 0;
         }
-        if ((umoney + eshkp->credit) < cheapest_item(shkp)) {
+        /* paying for one item: dopayobj() checks that item's price */
+        if (!one && (umoney + eshkp->credit) < cheapest_item(shkp)) {
             You(_("don't have enough money to buy%s the item%s you picked."),
                 eshkp->billct > 1 ? _(" any of") : "", plur(eshkp->billct));
             if (stashed_gold)
@@ -1499,7 +1514,8 @@ dopay()
 
         /* this isn't quite right; it itemizes without asking if the
          * single item on the bill is partly used up and partly unpaid */
-        iprompt = (eshkp->billct > 1 ? ynq(_("Itemized billing?")) : 'y');
+        iprompt = (eshkp->billct > 1 && !one) ? ynq(_("Itemized billing?"))
+                                               : 'y';
         itemize = (iprompt == 'y');
         if (iprompt == 'q')
             goto thanks;
@@ -1594,6 +1610,9 @@ boolean itemize;
         impossible("Paid object on bill??");
         return PAY_BUY;
     }
+    /* WebHack-Steam#57: paying for one chosen item; the rest stays unpaid */
+    if (itemize && !wh_presel_pay(obj))
+        return PAY_SKIP;
     if (itemize && umoney + ESHK(shkp)->credit == 0L) {
         You(_("%shave no money or credit left."),
             stashed_gold ? _("seem to ") : "");
@@ -1617,7 +1636,15 @@ boolean itemize;
     ltmp = bp->price * quan;
     buy = PAY_BUY; /* flag; if changed then return early */
 
-    if (itemize) {
+    if (itemize && wh_presel_pay(obj) == 1
+        && umoney + ESHK(shkp)->credit < ltmp) {
+        /* the chosen item: say it costs too much before asking to pay */
+        You(_("don't%s have gold%s enough to pay for %s."),
+            stashed_gold ? _(" seem to") : "",
+            (ESHK(shkp)->credit > 0L) ? _(" or credit") : "",
+            thesimpleoname(obj));
+        buy = PAY_SKIP;
+    } else if (itemize) {
         char qbuf[BUFSZ], qsfx[BUFSZ];
 
         Sprintf(qsfx, _(" for %ld %s.  Pay?"), ltmp, currency(ltmp));

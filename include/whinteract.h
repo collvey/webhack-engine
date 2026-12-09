@@ -48,6 +48,8 @@ extern int FDECL(wh_presel_menu, (struct obj **, int));
 extern char NDECL(wh_presel_hand);
 extern boolean FDECL(wh_presel_act, (const char *));
 extern boolean FDECL(wh_presel_pos, (coord *));
+/* shk.c dopay(): -1 whole bill; 1 o is (inside) the chosen item; 0 not */
+extern int FDECL(wh_presel_pay, (struct obj *));
 /* do_name.c: name the monster at the chosen square */
 extern void NDECL(do_mname);
 
