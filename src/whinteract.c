@@ -1131,7 +1131,10 @@ struct obj *o;
 const char *q;
 int def;
 {
-    if (pre.active)
+    /* nothing was chosen with the action: ask as usual rather than
+       answer "no" for every object (WebHack-Steam#54) */
+    if (pre.active
+        && (pre.nids || pre.lets[0] || pre.terrain || pre.trap))
         return wh_presel_is(o) ? 'y' : 'n';
     return yn_function(q, ynqchars, (char) def);
 }
@@ -1231,6 +1234,24 @@ wh_action_cmd()
         pending.dx = dx, pending.dy = dy;
         pending.terrain = !strcmp(act, "up") || !strcmp(act, "down");
         pending.nids = 0;
+        /* the default target underfoot is chosen, exactly as when its
+           row is picked from the floor panel: without this, looting
+           answered "no" to "There is a box here, loot it?" and fell
+           through to "Loot in what direction?" (WebHack-Steam#54) */
+        if (def.at && !strcmp(def.at, "here")
+            && (!strcmp(act, "loot") || !strcmp(act, "pickup"))) {
+            struct obj *o;
+            boolean loot = !strcmp(act, "loot");
+
+            for (o = level.objects[u.ux][u.uy];
+                 o && pending.nids < WH_MAXIDS; o = o->nexthere) {
+                if (o == uchain)
+                    continue;
+                if (loot ? Is_container(o)
+                         : (!Is_container(o) && o->oclass != FOOD_CLASS))
+                    pending.ids[pending.nids++] = o->o_id;
+            }
+        }
     }
     if (!strcmp(pending.a, "attack") && (dx || dy)) {
         cmd[0] = Cmd.spkeys[NHKF_FIGHT];
