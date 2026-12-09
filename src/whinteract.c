@@ -12,12 +12,6 @@
 #include "hack.h"
 #include "func_tab.h"
 #include "whinteract.h"
-
-/* WebHack#30: knowledge events (see whinteract.h) */
-void FDECL((*wh_discovery_hook), (int, const char *, const char *)) = 0;
-void FDECL((*wh_identified_hook), (struct obj *, const char *,
-                                   const char *)) = 0;
-int wh_quiet_discovery = 0;
 #include <stdarg.h>
 
 /* ------------------------------------------------------------------------
