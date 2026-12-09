@@ -1170,6 +1170,29 @@ wh_presel_trap_only()
     return (pre.active && pre.trap) ? TRUE : FALSE;
 }
 
+/* shk.c dopay() (WebHack-Steam#57): pay for the chosen inventory item
+   alone. -1 when nothing was chosen (the whole bill, as usual); 1 when o is
+   the chosen item or lies inside it (a bag's unpaid contents); 0 when o is
+   some other item on the bill. */
+int
+wh_presel_pay(o)
+struct obj *o;
+{
+    struct obj *top;
+
+    if (!pre.active || (!pre.lets[0] && !pre.nids))
+        return -1;
+    for (top = o; top; top = top->ocontainer) {
+        if (wh_presel_is(top)
+            || (top->where == OBJ_INVENT && top->invlet
+                && index(pre.lets, top->invlet)))
+            return 1;
+        if (top->where != OBJ_CONTAINED)
+            break;
+    }
+    return 0;
+}
+
 boolean
 wh_presel_spell(no)
 int *no;
