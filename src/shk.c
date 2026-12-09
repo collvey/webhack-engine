@@ -2693,34 +2693,6 @@ boolean ininv, dummy, silent;
         if (!ininv) {
             pline(_("%s will cost you %ld %s%s."), The(xname(obj)), ltmp,
                   currency(ltmp), (obj->quan > 1L) ? _(" each") : "");
-        } else if (!nhi18n_uses_articles()) {
-            /* zh (WebHack-Steam#47): one sentence in Chinese word order,
-               「这位尊敬的女士，这件锡魔杖只要 225 佐克金币。」 */
-            long save_quan = obj->quan;
-            char what[BUFSZ], *p, *q;
-
-            obj->quan = 1L; /* fool xname() into giving singular */
-            if (save_quan > 1L)
-                Sprintf(what, _("shk quote: each %s"), xname(obj));
-            else if (contentscount && !obj->unpaid)
-                Sprintf(what, _("shk quote: the contents of %s"), xname(obj));
-            else
-                Sprintf(what, _("shk quote: this %s%s"), xname(obj),
-                        contentscount ? _(and_its_contents) : "");
-            obj->quan = save_quan;
-            if (ANGRY(shkp)) {
-                pline(_("shk quote: scum, %s for %ld %s."), what, ltmp,
-                      currency(ltmp));
-            } else {
-                buf[0] = '\0';
-                append_honorific(buf);
-                for (p = q = buf; *p; p++) /* no spaces between zh words */
-                    if (*p != ' ')
-                        *q++ = *p;
-                *q = '\0';
-                pline(_("shk quote: %s, %s for only %ld %s."), buf, what, ltmp,
-                      currency(ltmp));
-            }
         } else {
             long save_quan = obj->quan;
 
@@ -5018,70 +4990,6 @@ struct obj *obj_absorber, *obj_absorbed;
      **************************************************************/
 
     return;
-}
-
-/* ------------------------------------------------------------------------
- * WebHack-Steam#47: the shop the hero is in, for the interface (the SHOP
- * event).  Only what the hero can tell anyway: the bill (as '$' and 'p'
- * show it), the credit, and whether the shopkeeper is standing at the
- * door because something is still owed.
- * ------------------------------------------------------------------------ */
-
-STATIC_OVL void
-wh_json_str(buf, s)
-char *buf;
-const char *s;
-{
-    char *p = eos(buf);
-
-    *p++ = '"';
-    for (; *s && p < buf + BUFSZ * 2 - 8; s++) {
-        if (*s == '"' || *s == '\\')
-            *p++ = '\\';
-        if ((unsigned char) *s >= ' ')
-            *p++ = *s;
-    }
-    *p++ = '"';
-    *p = '\0';
-}
-
-/* SHOP payload, in a static buffer: {"in":false} outside a shop */
-const char *
-wh_shop_json()
-{
-    static char buf[BUFSZ * 2];
-    char title[BUFSZ];
-    struct monst *shkp = *u.ushops ? shop_keeper(*u.ushops) : 0;
-    struct eshk *eshkp;
-    boolean block;
-
-    if (!shkp || !inhishop(shkp) || u.uswallow) {
-        Strcpy(buf, "{\"in\":false}");
-        return buf;
-    }
-    eshkp = ESHK(shkp);
-    /* the shopkeeper waits at the door while something is owed
-       (shk_move: it goes to its usual spot eshkp->shk) */
-    block = (!ANGRY(shkp) && (eshkp->billct || eshkp->debit)
-             && shkp->mx == eshkp->shk.x && shkp->my == eshkp->shk.y
-             && shkp->mcanmove && !shkp->msleeping);
-    Sprintf(title, nhi18n_uses_articles() ? "%s %s" : "%s%s",
-            s_suffix(shkname(shkp)),
-            _(shtypes[eshkp->shoptype - SHOPBASE].name));
-    Strcpy(buf, "{\"in\":true,\"shk\":");
-    wh_json_str(buf, Shknam(shkp));
-    Strcat(buf, ",\"title\":");
-    wh_json_str(buf, title);
-    Sprintf(eos(buf),
-            ",\"bill\":%ld,\"debit\":%ld,\"credit\":%ld,\"n\":%d,"
-            "\"angry\":%s,\"block\":%s",
-            addupbill(shkp), eshkp->debit, eshkp->credit,
-            count_unpaid(invent), ANGRY(shkp) ? "true" : "false",
-            block ? "true" : "false");
-    if (canspotmon(shkp))
-        Sprintf(eos(buf), ",\"x\":%d,\"y\":%d", shkp->mx, shkp->my);
-    Strcat(buf, "}");
-    return buf;
 }
 
 /*shk.c*/
