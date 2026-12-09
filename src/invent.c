@@ -2319,16 +2319,7 @@ int
 identify(otmp)
 struct obj *otmp;
 {
-    /* WebHack#30: one IDENTIFIED event, with the name before and after */
-    char wh_before[BUFSZ];
-
-    if (wh_identified_hook)
-        Strcpy(wh_before, doname(otmp));
-    wh_quiet_discovery++;
     fully_identify_obj(otmp);
-    wh_quiet_discovery--;
-    if (wh_identified_hook)
-        (*wh_identified_hook)(otmp, wh_before, doname(otmp));
     prinv((char *) 0, otmp, 0L);
     return 1;
 }

@@ -5,7 +5,6 @@
 
 #include "hack.h"
 #include "lev.h" /* save & restore info */
-#include "whinteract.h"
 
 STATIC_DCL void FDECL(setgemprobs, (d_level *));
 STATIC_DCL void FDECL(shuffle, (int, int, BOOLEAN_P));
@@ -18,7 +17,6 @@ static NEARDATA short disco[NUM_OBJECTS] = DUMMY;
 
 #ifdef USE_TILES
 STATIC_DCL void NDECL(shuffle_tiles);
-STATIC_DCL void FDECL(wh_type_name, (int, char *));
 extern short glyph2tile[]; /* from tile.c */
 
 /* Shuffle tile assignments to match descriptions, so a red potion isn't
@@ -341,27 +339,6 @@ register int fd;
 #endif
 }
 
-/* WebHack#30: an object type as a single object of it is named now (what
-   the inventory shows, without counts, BUC or enchantment): "scroll
-   labeled FNORD" before it is discovered, "scroll of identify" after;
-   obj_typename() would say "scroll (FNORD)". As minimal_xname() does. */
-STATIC_OVL void
-wh_type_name(oindx, buf)
-int oindx;
-char *buf;
-{
-    struct obj bare;
-
-    bare = zeroobj;
-    bare.otyp = oindx;
-    bare.oclass = objects[oindx].oc_class;
-    bare.dknown = 1;
-    bare.known = !objects[oindx].oc_uses_known;
-    bare.quan = 1L;
-    bare.corpsenm = NON_PM;
-    Strcpy(buf, xname(&bare));
-}
-
 void
 discover_object(oindx, mark_as_known, credit_hero)
 register int oindx;
@@ -370,14 +347,6 @@ boolean credit_hero;
 {
     if (!objects[oindx].oc_name_known) {
         register int dindx, acls = objects[oindx].oc_class;
-        /* WebHack#30: the name the hero knew it by, for DISCOVERY */
-        char wh_before[BUFSZ];
-        boolean wh_report = (mark_as_known && wh_discovery_hook
-                             && !wh_quiet_discovery && moves > 1L
-                             && !program_state.gameover);
-
-        if (wh_report)
-            wh_type_name(oindx, wh_before);
 
         /* Loop thru disco[] 'til we find the target (which may have been
            uname'd) or the next open slot; one or the other will be found
@@ -392,12 +361,6 @@ boolean credit_hero;
             objects[oindx].oc_name_known = 1;
             if (credit_hero)
                 exercise(A_WIS, TRUE);
-            if (wh_report) {
-                char wh_after[BUFSZ];
-
-                wh_type_name(oindx, wh_after);
-                (*wh_discovery_hook)(oindx, wh_before, wh_after);
-            }
         }
         /* moves==1L => initial inventory, gameover => final disclosure */
         if (moves > 1L && !program_state.gameover) {
