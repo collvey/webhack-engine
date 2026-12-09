@@ -2693,6 +2693,34 @@ boolean ininv, dummy, silent;
         if (!ininv) {
             pline(_("%s will cost you %ld %s%s."), The(xname(obj)), ltmp,
                   currency(ltmp), (obj->quan > 1L) ? _(" each") : "");
+        } else if (!nhi18n_uses_articles()) {
+            /* zh (WebHack-Steam#47): one sentence in Chinese word order,
+               「这位尊敬的女士，这件锡魔杖只要 225 佐克金币。」 */
+            long save_quan = obj->quan;
+            char what[BUFSZ], *p, *q;
+
+            obj->quan = 1L; /* fool xname() into giving singular */
+            if (save_quan > 1L)
+                Sprintf(what, _("shk quote: each %s"), xname(obj));
+            else if (contentscount && !obj->unpaid)
+                Sprintf(what, _("shk quote: the contents of %s"), xname(obj));
+            else
+                Sprintf(what, _("shk quote: this %s%s"), xname(obj),
+                        contentscount ? _(and_its_contents) : "");
+            obj->quan = save_quan;
+            if (ANGRY(shkp)) {
+                pline(_("shk quote: scum, %s for %ld %s."), what, ltmp,
+                      currency(ltmp));
+            } else {
+                buf[0] = '\0';
+                append_honorific(buf);
+                for (p = q = buf; *p; p++) /* no spaces between zh words */
+                    if (*p != ' ')
+                        *q++ = *p;
+                *q = '\0';
+                pline(_("shk quote: %s, %s for only %ld %s."), buf, what, ltmp,
+                      currency(ltmp));
+            }
         } else {
             long save_quan = obj->quan;
 
@@ -4990,6 +5018,30 @@ struct obj *obj_absorber, *obj_absorbed;
      **************************************************************/
 
     return;
+}
+
+/* WebHack-Steam#47: the hero walks into a peaceful shopkeeper waiting at
+   its post by the door because something is still owed.  It says why, with
+   the line it uses when the hero steps onto the shop's boundary; the talk
+   that follows gives the bill. */
+void
+wh_shk_blocks(shkp)
+struct monst *shkp;
+{
+    struct eshk *eshkp;
+
+    if (!shkp->isshk || ANGRY(shkp) || !inhishop(shkp) || !*u.ushops
+        || shop_keeper(*u.ushops) != shkp)
+        return;
+    eshkp = ESHK(shkp);
+    if ((!eshkp->billct && !eshkp->debit)
+        || shkp->mx != eshkp->shk.x || shkp->my != eshkp->shk.y)
+        return;
+    if (!Deaf && !muteshk(shkp))
+        verbalize(_("%s!  Please pay before leaving."), plname);
+    else
+        pline(_("%s %s that you need to pay before leaving%s"),
+              Shknam(shkp), _("points out"), ".");
 }
 
 /*shk.c*/

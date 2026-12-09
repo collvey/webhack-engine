@@ -343,6 +343,17 @@ int d;
                                                                  : FALSE;
 }
 
+/* WebHack-Steam#47: a peaceful shopkeeper of the shop the hero is in, to
+   whom something is owed (the bill or a debit): talking to it is paying. */
+static boolean
+owed_shk(m)
+struct monst *m;
+{
+    return (boolean) (m && m->isshk && m->mpeaceful && *u.ushops
+                      && shop_keeper(*u.ushops) == m && inhishop(m)
+                      && (ESHK(m)->billct || ESHK(m)->debit));
+}
+
 static void
 compute_default(def)
 struct wh_default *def;
@@ -411,7 +422,8 @@ struct wh_default *def;
                 continue;
             if (i == 0) {
                 def->lv = 9, def->at = "adj";
-                def->act = (k == AK_DOOR_CLOSED) ? "open" : "chat";
+                def->act = (k == AK_DOOR_CLOSED) ? "open"
+                           : owed_shk(m) ? "pay" : "chat";
                 def->dx = xdir[d], def->dy = ydir[d];
                 return;
             }
@@ -422,7 +434,8 @@ struct wh_default *def;
             x = u.ux + xdir[fd], y = u.uy + ydir[fd];
             k = adj_kind(x, y, &m);
             def->lv = 10, def->at = "adj";
-            def->act = (k == AK_DOOR_CLOSED) ? "open" : "chat";
+            def->act = (k == AK_DOOR_CLOSED) ? "open"
+                       : owed_shk(m) ? "pay" : "chat";
             def->dx = xdir[fd], def->dy = ydir[fd];
             return;
         }
@@ -639,6 +652,8 @@ struct jb *b;
             }
             break;
         case AK_PEACEFUL:
+            if (owed_shk(m))
+                act_add(&a, "pay");
             act_add(&a, "chat");
             act_add(&a, "attack");
             act_add(&a, "kick");
@@ -1485,6 +1500,8 @@ dowhaction(VOID_ARGS)
     } else if (is(a, "chat")) {
         queue_dir(dx, dy, dz);
         res = dotalk();
+    } else if (is(a, "pay")) {
+        res = dopay();
     } else if (is(a, "kick")) {
         queue_dir(dx, dy, 0);
         res = dokick();

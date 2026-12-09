@@ -7,6 +7,8 @@
 STATIC_DCL boolean FDECL(mon_is_gecko, (struct monst *));
 STATIC_DCL int FDECL(domonnoise, (struct monst *));
 STATIC_DCL int NDECL(dochat);
+STATIC_DCL boolean NDECL(cant_chat);
+STATIC_DCL int FDECL(chat_with, (struct monst *));
 STATIC_DCL int FDECL(mon_in_room, (struct monst *, int));
 
 /* this easily could be a macro, but it might overtax dumb compilers */
@@ -981,6 +983,50 @@ dotalk()
     return result;
 }
 
+/* The hero can't talk right now: says why. */
+STATIC_OVL boolean
+cant_chat()
+{
+    if (is_silent(youmonst.data)) {
+        pline(_("As %s, you cannot speak."), an(youmonst.data->mname));
+        return TRUE;
+    }
+    if (Strangled) {
+        You_cant(_("speak.  You're choking!"));
+        return TRUE;
+    }
+    if (u.uswallow) {
+        pline(_("They won't hear you out there."));
+        return TRUE;
+    }
+    if (Underwater) {
+        Your(_("speech is unintelligible underwater."));
+        return TRUE;
+    }
+    if (Deaf) {
+        pline(_("How can you hold a conversation when you cannot hear?"));
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* WebHack-Steam#47: walking into a peaceful monster talks to it (the
+   bump_chat option) instead of asking "Really attack?".  Returns 1 when
+   the talk took time. */
+int
+wh_bump_chat(mtmp)
+struct monst *mtmp;
+{
+    if (cant_chat())
+        return 0;
+    if (mtmp->data->msound == MS_SILENT) {
+        pline(_("%s is in your way."), Monnam(mtmp));
+        return 0;
+    }
+    wh_shk_blocks(mtmp);
+    return chat_with(mtmp);
+}
+
 STATIC_OVL int
 dochat()
 {
@@ -988,26 +1034,8 @@ dochat()
     int tx, ty;
     struct obj *otmp;
 
-    if (is_silent(youmonst.data)) {
-        pline(_("As %s, you cannot speak."), an(youmonst.data->mname));
+    if (cant_chat())
         return 0;
-    }
-    if (Strangled) {
-        You_cant(_("speak.  You're choking!"));
-        return 0;
-    }
-    if (u.uswallow) {
-        pline(_("They won't hear you out there."));
-        return 0;
-    }
-    if (Underwater) {
-        Your(_("speech is unintelligible underwater."));
-        return 0;
-    }
-    if (Deaf) {
-        pline(_("How can you hold a conversation when you cannot hear?"));
-        return 0;
-    }
 
     if (!Blind && (otmp = shop_object(u.ux, u.uy)) != (struct obj *) 0) {
         /* standing on something in a shop and chatting causes the shopkeeper
@@ -1077,6 +1105,13 @@ dochat()
         || M_AP_TYPE(mtmp) == M_AP_OBJECT)
         return 0;
 
+    return chat_with(mtmp);
+}
+
+STATIC_OVL int
+chat_with(mtmp)
+struct monst *mtmp;
+{
     /* sleeping monsters won't talk, except priests (who wake up) */
     if ((!mtmp->mcanmove || mtmp->msleeping) && !mtmp->ispriest) {
         /* If it is unseen, the player can't tell the difference between

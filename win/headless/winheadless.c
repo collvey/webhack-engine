@@ -1295,11 +1295,22 @@ emit_menu_item(int idx)
     /* "wt": the object's actual weight (owt) for object entries: the whole
        stack, a container with its contents (bag of holding rules applied).
        Omitted when the entry is not an object. */
-    char wt_str[32] = "";
+    char wt_str[96] = "";
     if (item->glyph != NO_GLYPH) {
         struct obj *mobj = menu_obj(&item->identifier);
-        if (mobj)
+        if (mobj) {
             snprintf(wt_str, sizeof(wt_str), ",\"wt\":%d", (int) mobj->owt);
+            /* WebHack-Steam#47: a shop's goods the hero carries without
+               having paid: "unpaid" for the object itself, "price" what
+               it (and any unpaid contents) costs. */
+            if (mobj->where == OBJ_INVENT
+                && (mobj->unpaid
+                    || (Has_contents(mobj) && count_unpaid(mobj->cobj))))
+                snprintf(eos(wt_str), sizeof(wt_str) - strlen(wt_str),
+                         ",\"unpaid\":%s,\"price\":%ld",
+                         mobj->unpaid ? "true" : "false",
+                         unpaid_cost(mobj, TRUE));
+        }
     }
 
     char buf[2048];
