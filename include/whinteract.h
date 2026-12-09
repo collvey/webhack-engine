@@ -51,4 +51,15 @@ extern boolean FDECL(wh_presel_pos, (coord *));
 /* do_name.c: name the monster at the chosen square */
 extern void NDECL(do_mname);
 
+/* WebHack#30: knowledge events for the interface.  The window port sets
+   these hooks; the core calls them when an object type becomes known
+   (DISCOVERY) and when an object is fully identified (IDENTIFIED), with the
+   name before and after.  Both stay null outside the headless port. */
+extern void FDECL((*wh_discovery_hook), (int, const char *, const char *));
+extern void FDECL((*wh_identified_hook), (struct obj *, const char *,
+                                          const char *));
+/* identify() reports one IDENTIFIED event; the makeknown() inside it does
+   not also report a DISCOVERY. */
+extern int wh_quiet_discovery;
+
 #endif /* WHINTERACT_H */

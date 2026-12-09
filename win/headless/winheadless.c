@@ -496,6 +496,46 @@ send_request(const char *kind, int req_id, const char *json_data, char *response
  * WINDOW PORT API: INITIALIZATION
  * ======================================================================== */
 
+/* WebHack#30: knowledge events.  before/after are the names the hero knew
+   the object by and knows it by now; glyph draws its tile. */
+static void
+emit_knowledge(const char *kind, const char *fields, const char *before,
+               const char *after)
+{
+    char b[BUFSZ * 2], a[BUFSZ * 2], buf[BUFSZ * 5];
+
+    json_escape(before ? before : "", b, sizeof b);
+    json_escape(after ? after : "", a, sizeof a);
+    snprintf(buf, sizeof buf, "{%s,\"before\":\"%s\",\"after\":\"%s\"}",
+             fields, b, a);
+    emit_event(kind, buf);
+}
+
+static void
+headless_discovery(int otyp, const char *before, const char *after)
+{
+    char f[128];
+
+    snprintf(f, sizeof f, "\"otyp\":%d,\"oclass\":%d,\"glyph\":%d", otyp,
+             (int) objects[otyp].oc_class, objnum_to_glyph(otyp));
+    emit_knowledge("DISCOVERY", f, before, after);
+}
+
+static void
+headless_identified(struct obj *obj, const char *before, const char *after)
+{
+    char f[160], il[2];
+
+    il[0] = (obj->where == OBJ_INVENT && obj->invlet != '"' && obj->invlet != '\\')
+                ? obj->invlet : '\0';
+    il[1] = '\0';
+    snprintf(f, sizeof f,
+             "\"otyp\":%d,\"oclass\":%d,\"glyph\":%d,\"invlet\":\"%s\"",
+             obj->otyp, (int) obj->oclass, obj_to_glyph(obj, rn2_on_display_rng),
+             il);
+    emit_knowledge("IDENTIFIED", f, before, after);
+}
+
 static void
 headless_init_nhwindows(int *argcp, char **argv)
 {
@@ -504,6 +544,8 @@ headless_init_nhwindows(int *argcp, char **argv)
     
     g_out = stdout;
     g_initialized = 1;
+    wh_discovery_hook = headless_discovery;
+    wh_identified_hook = headless_identified;
     
     /* Mark window system as initialized so yn() prompts work */
     iflags.window_inited = 1;
