@@ -2,8 +2,10 @@ name: Build engine
 
 # Builds the WebAssembly engine on every push and pull request, and publishes
 # a GitHub Release with the three engine files whenever a version tag
-# (v*) is pushed. The WebHack and WebHack-Steam clients download the files of
-# the release they pin; see README.md.
+# (v*) is pushed, or when the workflow is run by hand on main with a
+# release_version (Actions -> Build engine -> Run workflow); the release then
+# creates the tag at the built commit. The WebHack and WebHack-Steam clients
+# download the files of the release they pin; see README.md.
 
 on:
   push:
@@ -12,11 +14,19 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Publish a release with this version, e.g. v3.6.7-webhack.24 (main only; leave empty to only build)'
+        required: false
+        default: ''
 
 permissions:
-  contents: write   # create releases on tag pushes
+  contents: write   # create releases (and, for a manual run, the release tag)
 
 env:
+  # The release to publish: the pushed tag, or the version typed into a manual
+  # run. Empty for ordinary pushes and pull requests, which only build.
+  RELEASE_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs.release_version) || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
   # Pinned toolchain. Building with this version reproduces released files byte
   # for byte (verified against the files previously committed in WebHack).
   EMSDK_VERSION: 4.0.17
@@ -26,6 +36,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the manual release request
+        if: github.event_name == 'workflow_dispatch' && inputs.release_version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then echo "::error::A manual release must run on main, not $GITHUB_REF"; exit 1; fi
+          if [[ ! "$RELEASE_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-webhack\.[0-9]+$ ]]; then echo "::error::release_version must look like v3.6.7-webhack.24, got '$RELEASE_NAME'"; exit 1; fi
+          if gh release view "$RELEASE_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::Release $RELEASE_NAME already exists"; exit 1; fi
 
       - name: Install Emscripten ${{ env.EMSDK_VERSION }}
         uses: mymindstorm/setup-emsdk@v14
@@ -39,7 +58,7 @@ jobs:
       - name: Write release manifest
         run: |
           cd dist
-          VERSION="${GITHUB_REF_NAME}"
+          VERSION="${RELEASE_NAME:-$GITHUB_REF_NAME}"
           node -e '
             const fs = require("fs");
             const sums = Object.fromEntries(fs.readFileSync("SHA256SUMS","utf8").trim().split("\n").map(l => { const [h,f] = l.trim().split(/\s+/); return [f,h]; }));
@@ -68,12 +87,12 @@ jobs:
           if-no-files-found: error
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.RELEASE_NAME != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "WebHack engine ${GITHUB_REF_NAME} — NetHack 3.6.7 compiled to WebAssembly with Emscripten ${EMSDK_VERSION} from ${GITHUB_SHA}."
+            echo "WebHack engine ${RELEASE_NAME} — NetHack 3.6.7 compiled to WebAssembly with Emscripten ${EMSDK_VERSION} from ${GITHUB_SHA}."
             echo
             echo "Files consumed by the WebHack and WebHack-Steam clients:"
             echo
@@ -83,7 +102,8 @@ jobs:
             echo
             echo "\`manifest.json\` lists version, commit, toolchain and per-file checksums."
           } > release-notes.md
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "webhack-engine ${GITHUB_REF_NAME}" \
+          gh release create "${RELEASE_NAME}" \
+            --target "${GITHUB_SHA}" \
+            --title "webhack-engine ${RELEASE_NAME}" \
             --notes-file release-notes.md \
             dist/nethack.js dist/nethack.wasm dist/nethack.data dist/SHA256SUMS dist/manifest.json
