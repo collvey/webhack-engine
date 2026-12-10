@@ -1027,7 +1027,7 @@ slip_or_trip()
             what = strcpy(buf, what);
             buf[0] = highc(buf[0]);
             pline(_("Egads!  %s bite%s your %s!"), what,
-                  (!otmp || otmp->quan == 1L) ? "s" : "", body_part(FOOT));
+                  (nhi18n_uses_plurals() ? ((!otmp || otmp->quan == 1L) ? "s" : "") : ""), body_part(FOOT));
         } else {
             You(_("trip over %s."), what);
         }
@@ -1044,7 +1044,7 @@ slip_or_trip()
                                                                 : ARTICLE_THE,
                                           (char *) 0, SUPPRESS_SADDLE, FALSE))
                        : _("You"),
-              rn2(2) ? _("slip") : _("slide"), on_foot ? "" : "s");
+              rn2(2) ? _("slip") : _("slide"), (nhi18n_uses_plurals() ? (on_foot ? "" : "s") : ""));
     } else {
         if (on_foot) {
             switch (rn2(4)) {
@@ -1296,7 +1296,7 @@ long timeout;
                     You_see(_("%scandle%s getting short."),
                             menorah ? _("a candelabrum's ") : many ? _("some ")
                                                                 : "a ",
-                            many ? "s" : "");
+                            (nhi18n_uses_plurals() ? (many ? "s" : "") : ""));
                     break;
                 }
             break;
@@ -1307,14 +1307,14 @@ long timeout;
                 case OBJ_INVENT:
                 case OBJ_MINVENT:
                     pline(_("%s%scandle%s flame%s flicker%s low!"), whose,
-                          menorah ? _("candelabrum's ") : "", many ? "s'" : "'s",
-                          many ? "s" : "", many ? "" : "s");
+                          menorah ? _("candelabrum's ") : "", (nhi18n_uses_plurals() ? (many ? "s'" : "'s") : ""),
+                          (nhi18n_uses_plurals() ? (many ? "s" : "") : ""), (nhi18n_uses_plurals() ? (many ? "" : "s") : ""));
                     break;
                 case OBJ_FLOOR:
                     You_see(_("%scandle%s flame%s flicker low!"),
                             menorah ? _("a candelabrum's ") : many ? _("some ")
                                                                 : "a ",
-                            many ? "s'" : "'s", many ? "s" : "");
+                            (nhi18n_uses_plurals() ? (many ? "s'" : "'s") : ""), (nhi18n_uses_plurals() ? (many ? "s" : "") : ""));
                     break;
                 }
             break;
@@ -1333,7 +1333,7 @@ long timeout;
                         break;
                     case OBJ_FLOOR:
                         You_see(_("a candelabrum's flame%s die."),
-                                many ? "s" : "");
+                                (nhi18n_uses_plurals() ? (many ? "s" : "") : ""));
                         break;
                     }
                 } else {

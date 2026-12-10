@@ -2981,7 +2981,7 @@ config_error_done()
     n = config_error_data->num_errors;
     if (n) {
         pline(_("\n%d error%s in %s.\n"), n,
-                   (n > 1) ? "s" : "",
+                   (nhi18n_uses_plurals() ? ((n > 1) ? "s" : "") : ""),
                    *config_error_data->source
               ? config_error_data->source : configfile);
         wait_synch();

@@ -4098,15 +4098,15 @@ boolean silent;
     if (ct) {
         if (!silent) { /* do we want pline msgs? */
             if (slct)
-                pline_The(_("guard%s wake%s up!"), slct > 1 ? "s" : "",
-                          slct == 1 ? "s" : "");
+                pline_The(_("guard%s wake%s up!"), (nhi18n_uses_plurals() ? (slct > 1 ? "s" : "") : ""),
+                          (nhi18n_uses_plurals() ? (slct == 1 ? "s" : "") : ""));
             if (nct || sct) {
                 if (nct)
-                    pline_The(_("guard%s get%s angry!"), nct == 1 ? "" : "s",
-                              nct == 1 ? "s" : "");
+                    pline_The(_("guard%s get%s angry!"), (nhi18n_uses_plurals() ? (nct == 1 ? "" : "s") : ""),
+                              (nhi18n_uses_plurals() ? (nct == 1 ? "s" : "") : ""));
                 else if (!Blind)
                     You_see(_("%sangry guard%s approaching!"),
-                            sct == 1 ? _("an ") : "", sct > 1 ? "s" : "");
+                            sct == 1 ? _("an ") : "", (nhi18n_uses_plurals() ? (sct > 1 ? "s" : "") : ""));
             } else
                 You_hear(_("the shrill sound of a guard's whistle."));
         }
