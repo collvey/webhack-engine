@@ -258,7 +258,7 @@ int rx, ry, *resp;
         }
         You(_("determine that %s unfortunate being%s %s%s dead."),
             one ? (here ? _("this") : _("that")) : (here ? _("these") : _("those")),
-            one ? "" : "s", one ? _("is") : _("are"), reviver ? _(" mostly") : "");
+            (nhi18n_uses_plurals() ? (one ? "" : "s") : ""), one ? _("is") : _("are"), reviver ? _(" mostly") : "");
         return TRUE;
 
     } else { /* statue */

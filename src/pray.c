@@ -1254,7 +1254,7 @@ boolean bless_water;
         pline(_("%s potion%s on the altar glow%s %s for a moment."),
               ((other && changed > 1L) ? _("Some of the")
                                        : (other ? _("One of the") : _("The"))),
-              ((other || changed > 1L) ? "s" : ""), (changed > 1L ? "" : "s"),
+              ((nhi18n_uses_plurals() ? ((other || changed > 1L) ? "s" : "") : "")), ((nhi18n_uses_plurals() ? (changed > 1L ? "" : "s") : "")),
               (bless_water ? hcolor(NH_LIGHT_BLUE) : hcolor(NH_BLACK)));
     }
     return (boolean) (changed > 0L);

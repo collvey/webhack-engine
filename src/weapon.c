@@ -454,7 +454,7 @@ long silverhit;
            silver [see hmonas(uhitm.c) for explanation of 'multi_claw'] */
         both = ((ltyp == rtyp && uleft->dknown == uright->dknown)
                 || (l_ag && r_ag));
-        Sprintf(rings, _("ring%s"), both ? "s" : "");
+        Sprintf(rings, _("ring%s"), (nhi18n_uses_plurals() ? (both ? "s" : "") : ""));
         Your(_("%s%s %s %s!"),
              (l_ag || r_ag) ? _("silver ")
              : both ? ""

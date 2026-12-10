@@ -1766,7 +1766,7 @@ long num;
         /* As of 3.6.2: use a separate buffer for the suffix to avoid risk of
            overrunning obuf[] (let pline() handle truncation if necessary) */
         Sprintf(xbuf, _(" %s %s object%s"), otense(otmp, _("hit")),
-                (num == 1L) ? _("another") : _("other"), (num > 1L) ? "s" : "");
+                (num == 1L) ? _("another") : _("other"), (nhi18n_uses_plurals() ? ((num > 1L) ? "s" : "") : ""));
         if (nodrop)
             Sprintf(eos(xbuf), ".");
         else

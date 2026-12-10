@@ -3786,8 +3786,8 @@ drown()
         return FALSE;
 
     if ((i = number_leashed()) > 0) {
-        pline_The(_("leash%s slip%s loose."), (i > 1) ? _("es") : "",
-                  (i > 1) ? "" : "s");
+        pline_The(_("leash%s slip%s loose."), (nhi18n_uses_plurals() ? ((i > 1) ? _("es") : "") : ""),
+                  (nhi18n_uses_plurals() ? ((i > 1) ? "" : "s") : ""));
         unleash_all();
     }
 
