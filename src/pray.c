@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 STATIC_PTR int NDECL(prayer_done);
 STATIC_DCL struct obj *NDECL(worst_cursed_item);
@@ -1770,6 +1771,9 @@ dosacrifice()
                         makeknown(otmp->otyp);
                         discover_artifact(otmp->oartifact);
                     }
+                    /* WebHack-Steam#77: the gift card */
+                    wh_note("gift", obj_to_glyph(otmp, rn2_on_display_rng),
+                            doname(otmp));
                     return 1;
                 }
             }
