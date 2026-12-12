@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "artifact.h"
+#include "whnote.h"
 
 STATIC_VAR NEARDATA struct obj *mon_currwep = (struct obj *) 0;
 
@@ -2191,6 +2192,9 @@ struct attack *mattk;
             /* hero has line of sight to Medusa and she's not blind */
             boolean useeit = canseemon(mtmp);
 
+            /* WebHack-Steam#77: where the gaze comes from, for its ray */
+            if (useeit)
+                wh_note_at("gaze", mtmp->mx, mtmp->my, -1, "");
             if (useeit)
                 (void) ureflects(_("%s gaze is reflected by your %s."),
                                  s_suffix(Monnam(mtmp)));
