@@ -14,9 +14,10 @@
 #   - 5.0's level flags nomongen/nodeathdrops/noautosearch and "seen" portals
 #     do not exist in 3.6.7; the tutorial-game code supplies them
 #
-# The map is 75x18 and is placed at level column 2, row 2: a map coordinate
-# (x,y) below is level square (x+2, y+2). The client's station table relies on
-# that offset, so keep GEOMETRY and the map size as they are.
+# The map is 75x18. A map coordinate (x,y) below is level square (x+3, y+3):
+# the hero starts on map (9,3), which the engine reports as (12,6). The
+# client's station table relies on that offset, so keep GEOMETRY and the map
+# size as they are (test/native/tutorial-route.test.mjs checks it).
 #
 # Key names in the engravings are the default bindings. The client shows its
 # own teaching cards; these texts are the in-world landmarks and the fallback.

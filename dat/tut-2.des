@@ -4,8 +4,9 @@
 # NetHack may be freely redistributed, see license). One room that teaches
 # going up stairs; the portal ends the tutorial.
 #
-# The 14x8 map is placed at level column 33, row 7: a map coordinate (x,y)
-# below is level square (x+33, y+7).
+# The 14x8 map is centred; by the rule that puts tut-1's map (9,3) on level
+# square (12,6), a map coordinate (x,y) below should be level square
+# (x+34, y+8). No test walks this level yet, so check before relying on it.
 
 MAZE:"tut-2",' '
 FLAGS:noteleport
