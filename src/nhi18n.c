@@ -147,6 +147,55 @@ const char *line;
     }
 }
 
+/* WebHack-Steam#77: the English original (msgid) of a translated string.
+   The last translations handed out are remembered by the pointer returned,
+   so pline() can tell which msgid the line it is printing came from; the
+   client matches its effect bindings on that msgid in every language. */
+#define NHI18N_SEEN 64
+static struct {
+    const char *tr;
+    const char *id;
+} nhi18n_seen[NHI18N_SEEN];
+static int nhi18n_seen_next = 0;
+
+static void
+nhi18n_remember(tr, id)
+const char *tr;
+const char *id;
+{
+    int i;
+
+    if (!tr || !id || tr == id)
+        return;
+    for (i = 0; i < NHI18N_SEEN; i++)
+        if (nhi18n_seen[i].tr == tr) {
+            nhi18n_seen[i].id = id;
+            return;
+        }
+    nhi18n_seen[nhi18n_seen_next].tr = tr;
+    nhi18n_seen[nhi18n_seen_next].id = id;
+    nhi18n_seen_next = (nhi18n_seen_next + 1) % NHI18N_SEEN;
+}
+
+/* The msgid of `line`: `line` itself when it is English (the language is
+   English, or the line was never translated); the remembered msgid when
+   `line` is a translation handed out lately; NULL when unknown. */
+const char *
+nhi18n_msgid_of(line)
+const char *line;
+{
+    int i;
+
+    if (!line)
+        return (const char *) 0;
+    if (nhi18n_language == LANG_EN || !nhi18n_line_is_translated(line))
+        return line;
+    for (i = 0; i < NHI18N_SEEN; i++)
+        if (nhi18n_seen[i].tr == line)
+            return nhi18n_seen[i].id;
+    return (const char *) 0;
+}
+
 const char *
 nhi18n_gettext(msgid)
 const char *msgid;
@@ -156,6 +205,7 @@ const char *msgid;
     if (!msgid || nhi18n_language == LANG_EN)
         return msgid;
     tr = nhi18n_lookup((const char *) 0, msgid);
+    nhi18n_remember(tr, msgid);
     return tr ? tr : msgid;
 }
 
@@ -176,10 +226,13 @@ const char *msgid;
     if (ctx) {
         Sprintf(keybuf, "%s\004%s", ctx, msgid);
         tr = nhi18n_lookup((const char *) 0, keybuf);
-        if (tr)
+        if (tr) {
+            nhi18n_remember(tr, msgid);
             return tr;
+        }
     }
     tr = nhi18n_lookup((const char *) 0, msgid);
+    nhi18n_remember(tr, msgid);
     return tr ? tr : msgid;
 }
 

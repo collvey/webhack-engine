@@ -56,6 +56,13 @@ extern const char *nhi18n_gettext(const char *);
    a short ASCII tag and is never shown to the user. */
 extern const char *nhi18n_pgettext(const char *, const char *);
 
+/* WebHack-Steam#77: the English original of a line (see nhi18n.c), and the
+   English original of the message pline() is printing right now (NULL
+   outside pline() or when unknown); the headless port sends it as MESSAGE
+   msgid so effects bind to messages in every language. */
+extern const char *nhi18n_msgid_of(const char *);
+extern const char *pline_msgid;
+
 /* Translate an assembled-message PREFIX (e.g. "You ", "Your ", "The ") used by
    pline.c's You()/Your()/pline_The()/... helpers. Returns the localized prefix
    ONLY when the accompanying `line` is itself translated (detected as containing

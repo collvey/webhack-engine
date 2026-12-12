@@ -172,15 +172,30 @@ emit_event(const char *kind, const char *json_data)
     fflush(g_out);
 }
 
+/* msgid: the English original of a pline() message (WebHack-Steam#77), or
+   NULL. The client binds its effects to it, whatever the UI language. */
 static void
-emit_message(const char *text, const char *style)
+emit_message_id(const char *text, const char *style, const char *msgid)
 {
     char escaped[8192];
     json_escape(text, escaped, sizeof(escaped));
     
     char buf[16384];
-    snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\"}", escaped, style);
+    if (msgid && *msgid) {
+        char escaped_id[4096];
+        json_escape(msgid, escaped_id, sizeof(escaped_id));
+        snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\",\"msgid\":\"%s\"}",
+                 escaped, style, escaped_id);
+    } else {
+        snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\"}", escaped, style);
+    }
     emit_event("MESSAGE", buf);
+}
+
+static void
+emit_message(const char *text, const char *style)
+{
+    emit_message_id(text, style, (const char *) 0);
 }
 
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
@@ -851,7 +866,7 @@ headless_putstr(winid window, int attr, const char *text)
             strncpy(g_last_message, text, sizeof g_last_message - 1);
             g_last_message[sizeof g_last_message - 1] = '\0';
         }
-        emit_message(text, style);
+        emit_message_id(text, style, window == WIN_MESSAGE ? pline_msgid : (const char *) 0);
     }
 }
 
