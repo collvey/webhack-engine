@@ -399,7 +399,8 @@ emit_map_frame_ex(int force)
     pos += snprintf(buf + pos, sizeof(buf) - pos, "]");
 
     /* Hit points of the monsters the hero can see that have taken damage
-     * ("mons":[{"x","y","hp","max"}]).  The client draws a thin health bar
+     * ("mons":[{"x","y","hp","max","id"}]; id: the monster's m_id, so the
+     * client can follow one monster from square to square).  The client draws a thin health bar
      * over a monster once it has been hurt and floats the damage dealt
      * (hp difference between frames).  Unhurt monsters are left out, and
      * nothing is sent while hallucinating (the hero cannot tell them apart). */
@@ -415,8 +416,9 @@ emit_map_frame_ex(int force)
                 if (mtmp->mhp >= mtmp->mhpmax || mtmp->mhpmax <= 0) continue;
                 if (sizeof(buf) - pos < 64) break;
                 pos += snprintf(buf + pos, sizeof(buf) - pos,
-                                "%s{\"x\":%d,\"y\":%d,\"hp\":%d,\"max\":%d}",
-                                first ? "" : ",", x, y, mtmp->mhp, mtmp->mhpmax);
+                                "%s{\"x\":%d,\"y\":%d,\"hp\":%d,\"max\":%d,\"id\":%u}",
+                                first ? "" : ",", x, y, mtmp->mhp, mtmp->mhpmax,
+                                mtmp->m_id);
                 first = 0;
             }
         }

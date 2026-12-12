@@ -1898,6 +1898,9 @@ prayer_done() /* M. Stephenson (1.0.3b) */
 {
     aligntyp alignment = p_aligntyp;
 
+    /* WebHack-Steam#77: how the prayer went, before the god's answer */
+    wh_note((p_type == -1 || p_type == 1 || Inhell) ? "pray-angry"
+            : (p_type == 0) ? "pray-upset" : "pray-pleased", -1, "");
     u.uinvulnerable = FALSE;
     if (p_type == -1) {
         godvoice(alignment,

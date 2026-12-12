@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 #include "whinteract.h"
 
 extern const char *const destroy_strings[][3]; /* from zap.c */
@@ -956,6 +957,25 @@ unsigned trflags;
            name (which won't occur when hallucinating) */
         if (has_mname(u.usteed) && !Hallucination)
             steed_article = ARTICLE_NONE;
+    }
+
+    /* WebHack-Steam#77: which trap goes off, for the effects pack
+       ("trap-<kind>" at the trap; text: its name as the player reads it) */
+    {
+        static const char *const trapnote[] = {
+            "", "arrow", "dart", "falling-rock", "squeaky-board", "bear",
+            "land-mine", "rolling-boulder", "sleeping-gas", "rust", "fire",
+            "pit", "spiked-pit", "hole", "trap-door", "teleport",
+            "level-teleport", "magic-portal", "web", "statue", "magic",
+            "anti-magic", "polymorph", "vibrating-square"
+        };
+        char noteid[64];
+
+        if (ttype > 0 && ttype < (int) SIZE(trapnote)) {
+            Sprintf(noteid, "trap-%s", trapnote[ttype]);
+            wh_note_at(noteid, trap->tx, trap->ty, -1,
+                       _(defsyms[trap_to_defsym(ttype)].explanation));
+        }
     }
 
     switch (ttype) {
