@@ -70,6 +70,7 @@ jobs:
           node test/native/tutorial-route.test.mjs monk
           node test/native/tutorial-route.test.mjs ranger
           node test/native/tutorial-rules.test.mjs
+          node test/native/twoweapon.test.mjs
 
       - name: Write release manifest
         run: |
