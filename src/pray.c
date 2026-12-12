@@ -1876,6 +1876,12 @@ dopray()
             u.ugangr = 0;
             if (p_type < 2)
                 p_type = 3;
+            /* TEST BUILD ONLY (test/wizard-77, never merged or released):
+               a pious hero at top luck, so that a prayer can crown
+               (WebHack-Steam#77 crowning check) */
+            if (u.ualign.record < PIOUS)
+                u.ualign.record = PIOUS;
+            u.uluck = LUCKMAX, u.moreluck = LUCKADD;
         }
     }
     nomul(-3);
