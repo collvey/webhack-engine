@@ -5355,7 +5355,7 @@ makewish()
 
         /* WebHack-Steam#77: the wish card; before hold_another_object(),
            which may merge otmp away */
-        wh_note("wish", OBJ_NAME(objects[otmp->otyp]), doname(otmp));
+        wh_note("wish", obj_to_glyph(otmp, rn2_on_display_rng), doname(otmp));
         /* The(aobjnam()) is safe since otmp is unidentified -dlc */
         (void) hold_another_object(otmp, oops_msg,
                                    /* zh: the msgstr carries its own verb */

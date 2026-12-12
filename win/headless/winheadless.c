@@ -201,15 +201,14 @@ emit_message(const char *text, const char *style)
 
 /* WebHack-Steam#77: see whnote.h */
 void
-wh_note(const char *id, const char *obj, const char *text)
+wh_note(const char *id, int glyph, const char *text)
 {
-    char eid[256], eobj[512], etext[2048], buf[3200];
+    char eid[256], etext[2048], buf[2600];
 
     json_escape(id ? id : "", eid, sizeof eid);
-    json_escape(obj ? obj : "", eobj, sizeof eobj);
     json_escape(text ? text : "", etext, sizeof etext);
-    snprintf(buf, sizeof buf, "{\"id\":\"%s\",\"obj\":\"%s\",\"text\":\"%s\"}",
-             eid, eobj, etext);
+    snprintf(buf, sizeof buf, "{\"id\":\"%s\",\"glyph\":%d,\"text\":\"%s\"}",
+             eid, glyph, etext);
     emit_event("NOTE", buf);
 }
 
