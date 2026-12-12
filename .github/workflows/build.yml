@@ -52,6 +52,12 @@ jobs:
           version: ${{ env.EMSDK_VERSION }}
           actions-cache-folder: emsdk-cache
 
+      # The data archives are committed binaries; make sure the tutorial levels in
+      # them are exactly what dat/tut-*.des compile to (and that the pipeline still
+      # reproduces levels that already ship).
+      - name: Check the tutorial levels in the data archives
+        run: node scripts/levels/build-tutorial-levels.mjs --check
+
       - name: Build
         run: bash scripts/build-wasm.sh
 

@@ -1,0 +1,255 @@
+# WebHack tutorial, level 1 (collvey/webhack-engine#44, tracker collvey/WebHack-Steam#84)
+#
+# The layout and the 26 teaching stations follow NetHack 5.0's dat/tut-1.lua
+# (Copyright (c) by the NetHack DevTeam; NetHack may be freely redistributed,
+# see license), rewritten in the 3.6.7 level-description language. What had to
+# change, and why, is in the design doc linked from the tracker issue:
+#   - engravings are type "burn": 3.6.7 has no "degrade = false", and burned
+#     engravings are never scuffed by walking over them
+#   - monsters are "asleep": 3.6.7 level files have no "waiting"
+#   - the lava wall ('Z', 5.0 only) in the farlook gallery is a fountain
+#   - no "UNDER CONSTRUCTION" corner and no Ctrl-key display notes (tty-only)
+#   - role-specific bits (Knight's jump note, Monk's gloves instead of armour)
+#     cannot be expressed here; the tutorial-game code and the client do them
+#   - 5.0's level flags nomongen/nodeathdrops/noautosearch and "seen" portals
+#     do not exist in 3.6.7; the tutorial-game code supplies them
+#
+# The map is 75x18 and is placed at level column 2, row 2: a map coordinate
+# (x,y) below is level square (x+2, y+2). The client's station table relies on
+# that offset, so keep GEOMETRY and the map size as they are.
+#
+# Key names in the engravings are the default bindings. The client shows its
+# own teaching cards; these texts are the in-world landmarks and the fallback.
+
+MAZE:"tut-1",' '
+FLAGS:noteleport
+GEOMETRY:center,center
+MAP
+---------------------------------------------------------------------------
+|-.--|.......|......|..S....|.F.......|.............|........|............|
+|.-..........|......|--|....|.F.....|.|S-------.....|.....................|
+||.--|.......|..T......|....|.F.....|.|.......|.....|........|............|
+||.|.|.......|......|-.|....|.F.....|.|.......|.....|---------............|
+||.|.|.......|......||.|-.-----------.-.......|-S----.....................|
+|-+-S---------..---.||........................|...|.......................|
+|......|          |.-------------------.......|...|....--S----............|
+|......|  ######  |.........|      |..S.......|...|....|.....|............|
+|----.-| -+-   #  |.....---.|######+..|.......S...|....|.....|............|
+|----+----.----+---.|.--|.|.|#     ------------...|....|.....F............|
+|........|.|......|.|...F...|#  ........|.....+...|....|.....|............|
+|.P......-S|......|------.---# .........|.....|...|....-------........----|
+|..........|......+.|...|.|.S# ..--S-----.....|LLL|..................|..| |
+|.W......---......|.|.|.|.|.|# ..|......|.....|LLL|..................|..--|
+|....{.L.S.F......|.|.|.|.---#   |......+.....|...|..................|..|.|
+|........|--......|...|.....|####+......|.....|...+..................||...|
+---------------------------------------------------------------------------
+ENDMAP
+
+# Everything is lit except the two corridors and the spellcasting room.
+REGION:(00,00,74,17),lit,"ordinary"
+REGION:(08,07,17,09),unlit,"ordinary"
+REGION:(29,08,34,10),unlit,"ordinary"
+REGION:(29,11,30,16),unlit,"ordinary"
+REGION:(31,11,31,11),unlit,"ordinary"
+REGION:(31,15,32,16),unlit,"ordinary"
+REGION:(53,01,60,03),unlit,"ordinary"
+
+NON_DIGGABLE:(00,00,74,17)
+
+# The hero arrives here (there are no up stairs).
+TELEPORT_REGION:(09,03,09,03),(0,0,0,0)
+
+#
+# Compulsory route: stations 1-12
+#
+
+# 1  Moving
+ENGRAVING:(09,03),burn,"Move around with the arrow keys or h j k l"
+# 2  Moving diagonally (the zigzag west of the start room)
+ENGRAVING:(05,02),burn,"Move diagonally with Shift+arrow keys or y u b n"
+
+# 3  Opening and closing a door
+ENGRAVING:(02,04),burn,"Some actions may require multiple tries before succeeding"
+ENGRAVING:(02,05),burn,"Open the door by moving into it"
+DOOR:closed,(02,06)
+ENGRAVING:(02,07),burn,"Close the door with 'c'"
+
+# Early exit, behind the secret door at (04,06)
+ENGRAVING:(04,05),burn,"You can leave the tutorial via the magic portal."
+TRAP:"magic portal",(04,04)
+
+# 4  Kicking a locked door open
+ENGRAVING:(05,09),burn,"This door is locked. Kick it with Ctrl-D"
+DOOR:locked,(05,10)
+
+# 5  Looking around (pool, water, fountain and lava are the exhibits)
+ENGRAVING:(05,12),burn,"Look around the map with ';', press ESC when you're done"
+
+# 6  Searching for secret doors: the right one is (10,12), the wrong one (09,15)
+ENGRAVING:(10,13),burn,"Use 's' to search for secret doors"
+ENGRAVING:(10,15),burn,"Wrong secret"
+
+# 7  The dark corridor; each door is locked half of the time
+ENGRAVING:(10,10),burn,"Behind this door is a dark corridor"
+IF [50%] {
+  DOOR:locked,(10,09)
+} ELSE {
+  DOOR:closed,(10,09)
+}
+IF [50%] {
+  DOOR:locked,(15,10)
+} ELSE {
+  DOOR:closed,(15,10)
+}
+
+# 8  Finding traps: four of the five squares around (15,11), then a web
+ENGRAVING:(15,11),burn,"There are four traps next to you! Search for them."
+$trapspot = { (14,11),(14,12),(15,12),(16,12),(16,11) }
+SHUFFLE:$trapspot
+IF [50%] {
+  TRAP:"sleep gas",$trapspot[0]
+} ELSE {
+  TRAP:"board",$trapspot[0]
+}
+IF [50%] {
+  TRAP:"sleep gas",$trapspot[1]
+} ELSE {
+  TRAP:"board",$trapspot[1]
+}
+IF [50%] {
+  TRAP:"sleep gas",$trapspot[2]
+} ELSE {
+  TRAP:"board",$trapspot[2]
+}
+IF [50%] {
+  TRAP:"sleep gas",$trapspot[3]
+} ELSE {
+  TRAP:"board",$trapspot[3]
+}
+ENGRAVING:(15,15),burn,"Some traps can be disabled with #untrap"
+TRAP:"web",(15,16)
+
+# 9  Picking up and wearing; the armour is cursed on purpose (station 14)
+DOOR:closed,(18,13)
+ENGRAVING:(19,13),burn,"Pick up items with ','"
+OBJECT:('[',"leather armor"),(19,14),cursed,0
+ENGRAVING:(19,15),burn,"Wear armor with 'W'"
+
+# 10 Wielding
+OBJECT:(')',"dagger"),(21,15),uncursed,0
+ENGRAVING:(21,14),burn,"Wield weapons with 'w'"
+
+# 11 Melee
+ENGRAVING:(22,13),burn,"Hit monsters by walking into them."
+MONSTER:('F',"lichen"),(23,15),asleep
+
+# 12 Graduation
+ENGRAVING:(24,16),burn,"Now you know the very basics. You can leave the tutorial via the magic portal."
+ENGRAVING:(26,16),burn,"Step into this portal to leave the tutorial"
+TRAP:"magic portal",(27,16)
+
+#
+# Advanced stations: 13-26
+#
+
+# 13 Boulders
+ENGRAVING:(25,13),burn,"Push boulders by moving into them"
+OBJECT:('`',"boulder"),(25,12)
+
+# 14 Cursed items and reading a scroll
+ENGRAVING:(27,09),burn,"Take off armor with 'T'"
+OBJECT:('?',"remove curse"),(23,11),blessed
+ENGRAVING:(22,11),burn,"Some items have shuffled descriptions, different each game"
+ENGRAVING:(23,11),burn,"Pick up this scroll, read it with 'r', and try to remove the armor again"
+ENGRAVING:(19,10),burn,"Another magic portal, a way to leave this tutorial"
+TRAP:"magic portal",(19,11)
+
+# 15 Being burdened, dropping
+OBJECT:('*',"rock"),(14,05),quantity:49 + 1d50
+OBJECT:('*',"rock"),(15,05),quantity:9 + 1d21
+OBJECT:('*',"rock"),(14,04),quantity:9 + 1d21
+OBJECT:('*',"rock"),(15,06),quantity:29 + 1d31
+OBJECT:('*',"rock"),(14,06),quantity:29 + 1d31
+OBJECT:('`',"boulder"),(14,06)
+IF [50%] {
+  DOOR:open,(20,03)
+} ELSE {
+  DOOR:closed,(20,03)
+}
+ENGRAVING:(21,03),burn,"Avoid being burdened, it slows you down"
+ENGRAVING:(22,03),burn,"Drop items with 'd'"
+ENGRAVING:(22,04),burn,"You can drop partial stacks by prefixing the item slot letter with a number"
+
+# 16 Throwing; a portal behind the secret door at (23,01)
+MONSTER:('F',"yellow mold"),(26,02),asleep
+ENGRAVING:(25,05),burn,"Throw items with 't'"
+TRAP:"magic portal",(21,01)
+
+# 17 Firing from a launcher at the wolf behind the iron bars
+MONSTER:('d',"wolf"),(29,02),hostile,asleep
+ENGRAVING:(37,04),burn,"Missiles, such as rocks, work better when fired from appropriate launcher"
+OBJECT:(')',"sling"),(37,03),uncursed,9
+ENGRAVING:(37,03),burn,"Wield the sling"
+ENGRAVING:(36,01),burn,"Use 'f' to fire missiles with the wielded launcher"
+ENGRAVING:(35,04),burn,"Firing launches items from your quiver; Use 'Q' to put items in it"
+ENGRAVING:(33,04),burn,"You can wait a turn with '.'"
+
+# 18 Containers and wands
+DOOR:closed,(38,06)
+ENGRAVING:(39,06),burn,"You loot containers with #loot"
+CONTAINER:('(',"large box"),(41,06),broken,not_trapped {
+  OBJECT:('/',"secret door detection"),uncursed,30
+}
+ENGRAVING:(42,06),burn,"Containers can also be emptied with #tip"
+ENGRAVING:(45,06),burn,"Magic wands are used with 'z'"
+
+# 19 Running and travelling; a portal behind the secret door at (28,13)
+DOOR:nodoor,(35,09)
+ENGRAVING:(34,09),burn,"You can run by prefixing a movement key with 'G'"
+DOOR:nodoor,(33,16)
+ENGRAVING:(35,15),burn,"Travel across the level with '_'"
+TRAP:"magic portal",(27,14)
+
+# 20 Eating
+ENGRAVING:(48,01),burn,"Use 'e' to eat edible things"
+OBJECT:('%',"apple"),(50,03),uncursed
+OBJECT:('%',"candy bar"),(50,03),uncursed
+OBJECT:('%',"corpse"),(50,03),uncursed,montype:"lichen"
+
+# 21 Two weapons, swapping
+DOOR:closed,(46,11)
+ENGRAVING:(43,11),burn,"Use 'X' to use two weapons at once"
+OBJECT:(')',"knife"),(43,13),uncursed
+OBJECT:(')',"dagger"),(43,14),blessed
+ENGRAVING:(43,16),burn,"Swap weapons quickly with 'x'"
+DOOR:random,(40,15)
+
+# 22 Accessories: levitate over the lava, then take the ring off
+OBJECT:('=',"levitation"),(48,07),uncursed
+ENGRAVING:(48,10),burn,"Put on accessories with 'P'"
+ENGRAVING:(48,16),burn,"Remove accessories with 'R'"
+DOOR:closed,(50,16)
+
+# 23 Spells (the room is dark so that the light spell shows)
+ENGRAVING:(61,02),burn,"Spellcasting"
+ENGRAVING:(59,02),burn,"Use '+' to see what spells you know."
+ENGRAVING:(57,02),burn,"Pick up the spellbook with ','"
+OBJECT:('+',"light"),(57,02),blessed
+ENGRAVING:(55,02),burn,"Read the spellbook with 'r'"
+ENGRAVING:(53,02),burn,"Use 'Z' to cast a spell"
+
+# 24 Stairs down to tut-2
+ENGRAVING:(58,09),burn,"Use '>' to go down the stairs"
+STAIR:(58,10),down
+
+# 25 Potions
+ENGRAVING:(72,02),burn,"You 'quaff' potions with 'q'"
+OBJECT:('!',"object detection"),(72,02),blessed
+
+# 26 Squeezing through, dropping many things, the hidden trap door to tut-2
+ENGRAVING:(69,12),burn,"Can't get through?  You're carrying too much."
+ENGRAVING:(70,13),burn,"Drop multiple items with 'D'"
+OBJECT:('`',"boulder"),(71,16)
+OBJECT:('`',"boulder"),(72,16)
+OBJECT:('`',"boulder"),(73,16)
+TRAP:"trap door",(73,15)
