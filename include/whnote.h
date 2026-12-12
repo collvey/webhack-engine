@@ -11,5 +11,8 @@
 
 /* winheadless.c */
 extern void FDECL(wh_note, (const char *, int, const char *));
+/* the same at a map square: NOTE {id, x, y, glyph, text} ("poly": an object
+   a polymorph zap changed, where the hero can see it) */
+extern void FDECL(wh_note_at, (const char *, int, int, int, const char *));
 
 #endif /* WHNOTE_H */

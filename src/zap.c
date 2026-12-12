@@ -1916,6 +1916,10 @@ struct obj *obj, *otmp;
             }
             obj = poly_obj(obj, STRANGE_OBJECT);
             newsym(obj->ox, obj->oy);
+            /* WebHack-Steam#77: the polypile effect, on each object seen to change */
+            if (obj->where == OBJ_FLOOR && cansee(obj->ox, obj->oy))
+                wh_note_at("poly", obj->ox, obj->oy,
+                           obj_to_glyph(obj, rn2_on_display_rng), "");
             break;
         case WAN_PROBING:
             res = !obj->dknown;
