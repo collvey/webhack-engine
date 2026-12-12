@@ -272,6 +272,49 @@ wh_getpos_end(void)
     emit_event("GETPOS", "{\"active\":false}");
 }
 
+/* Beams (WebHack-Steam#77): buzz() draws a ray one square at a time with
+ * zap glyphs (tmp_at) and erases it before the game waits for input, so no
+ * MAP_FRAME ever shows it. The squares are kept here in drawing order
+ * (bounces included) and reported as one EVENT RAY {kind, cells:[[x,y],...]}
+ * before the next frame; kind is the zap type (0 magic missile ... 7 acid). */
+#define RAY_MAX 160
+static struct { int x, y; } g_ray[RAY_MAX];
+static int g_ray_len = 0;
+static int g_ray_kind = -1;
+
+static void
+flush_ray(void)
+{
+    char buf[RAY_MAX * 12 + 64];
+    int i, n;
+
+    if (!g_ray_len) return;
+    n = snprintf(buf, sizeof buf, "{\"kind\":%d,\"cells\":[", g_ray_kind);
+    for (i = 0; i < g_ray_len && n < (int) sizeof buf - 16; i++)
+        n += snprintf(buf + n, sizeof buf - n, "%s[%d,%d]", i ? "," : "",
+                      g_ray[i].x, g_ray[i].y);
+    snprintf(buf + n, sizeof buf - n, "]}");
+    g_ray_len = 0;
+    g_ray_kind = -1;
+    emit_event("RAY", buf);
+}
+
+static void
+note_ray_glyph(int x, int y, int glyph)
+{
+    int kind;
+
+    if (glyph < GLYPH_ZAP_OFF || glyph >= GLYPH_SWALLOW_OFF) return;
+    kind = (glyph - GLYPH_ZAP_OFF) >> 2;
+    if (g_ray_len && kind != g_ray_kind) flush_ray(); /* another beam */
+    g_ray_kind = kind;
+    if (g_ray_len < RAY_MAX) {
+        g_ray[g_ray_len].x = x;
+        g_ray[g_ray_len].y = y;
+        g_ray_len++;
+    }
+}
+
 /* M2: Emit map frame with all glyphs
  * If force is TRUE, emit even if map isn't dirty (for cursor-only updates)
  */
@@ -280,6 +323,7 @@ emit_map_frame_ex(int force)
 {
     int y, x;
     
+    flush_ray();
     if (!g_map_dirty && !force) return;
     
     /* Build JSON for map frame with full cell data (char, color, special) */
@@ -920,6 +964,8 @@ headless_print_glyph(winid window, XCHAR_P x, XCHAR_P y, int glyph, int bkglyph)
         return;
     }
     
+    note_ray_glyph(x, y, glyph);
+
     /* Update map buffer */
     g_map[y][x].glyph = glyph;
     g_map[y][x].bkglyph = bkglyph;
