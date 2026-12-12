@@ -293,7 +293,7 @@ register struct obj *obj;
         if (!Hallucination)
             obj->bknown = 1; /* ok to bypass set_bknown() */
     } else {
-        pline(_("%s %s on the altar."), Doname2(obj), otense(obj, _("land")));
+        pline(_("%s %s on the altar."), Doname2(obj), otense(obj, NC_("verb", "land")));
         if (obj->oclass != COIN_CLASS)
             obj->bknown = 1; /* ok to bypass set_bknown() */
     }
