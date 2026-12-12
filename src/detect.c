@@ -9,6 +9,7 @@
  */
 
 #include "hack.h"
+#include "whnote.h"
 #include "artifact.h"
 
 extern boolean known; /* from read.c */
@@ -1709,6 +1710,9 @@ register int aflag; /* intrinsic autosearch vs explicit searching */
     register struct trap *trap;
     register struct monst *mtmp;
 
+    /* WebHack-Steam#77: the player searched (not the intrinsic) */
+    if (!aflag)
+        wh_note_at("search", u.ux, u.uy, -1, "");
     if (u.uswallow) {
         if (!aflag)
             pline(_("What are you looking for?  The exit?"));

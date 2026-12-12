@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 #define is_bigfoot(x) ((x) == &mons[PM_SASQUATCH])
 #define martial()                                 \
@@ -645,8 +646,11 @@ xchar x, y;
      * from its current position
      */
     if (range < 2) {
-        if (!Is_box(kickedobj))
+        if (!Is_box(kickedobj)) {
+            /* WebHack-Steam#77: the effect plays on the object, not the hero */
+            wh_note_at("kick-thump", x, y, -1, "");
             pline(_("Thump!"));
+        }
         return (!rn2(3) || martial());
     }
 
@@ -1283,10 +1287,13 @@ dokick()
             maploc->doormask = D_NODOOR;
             b_trapped(_("door"), FOOT);
         } else if (ACURR(A_STR) > 18 && !rn2(5) && !shopdoor) {
+            /* WebHack-Steam#77: the effect plays on the door, not the hero */
+            wh_note_at("door-break", x, y, -1, "");
             pline(_("As you kick the door, it shatters to pieces!"));
             exercise(A_STR, TRUE);
             maploc->doormask = D_NODOOR;
         } else {
+            wh_note_at("door-break", x, y, -1, "");
             pline(_("As you kick the door, it crashes open!"));
             exercise(A_STR, TRUE);
             maploc->doormask = D_BROKEN;
@@ -1312,6 +1319,7 @@ dokick()
         if (Blind)
             feel_location(x, y); /* we know we hit it */
         exercise(A_STR, TRUE);
+        wh_note_at("door-kick", x, y, -1, ""); /* WebHack-Steam#77 */
         pline(_("WHAMMM!!!"));
         if (in_town(x, y))
             for (mtmp = fmon; mtmp; mtmp = mtmp->nmon) {

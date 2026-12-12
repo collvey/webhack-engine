@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 extern boolean notonhead; /* for long worms */
 
@@ -463,6 +464,8 @@ struct obj *obj;
     } else if (Underwater) {
         You(_("blow bubbles through %s."), yname(obj));
     } else {
+        /* WebHack-Steam#77: the effects pack's whistle */
+        wh_note_at("whistle", u.ux, u.uy, -1, "");
         if (Deaf)
             You_feel(_("rushing air tickle your %s."), body_part(NOSE));
         else
@@ -488,6 +491,9 @@ struct obj *obj;
     } else {
         int pet_cnt = 0, omx, omy;
 
+        /* WebHack-Steam#77: the effects pack's magic whistle, then each
+           pet it brings next to the hero ("pet-called") */
+        wh_note_at("magic-whistle", u.ux, u.uy, -1, "");
         /* it's magic!  it works underwater too (at a higher pitch) */
         You(_(Deaf ? alt_whistle_str : whistle_str),
             Hallucination ? _("normal")
@@ -515,8 +521,10 @@ struct obj *obj;
                 mnexto(mtmp);
                 if (mtmp->mx != omx || mtmp->my != omy) {
                     mtmp->mundetected = 0; /* reveal non-mimic hider */
-                    if (canspotmon(mtmp))
+                    if (canspotmon(mtmp)) {
                         ++pet_cnt;
+                        wh_note_at("pet-called", mtmp->mx, mtmp->my, -1, "");
+                    }
                     if (mintrap(mtmp) == 2)
                         change_luck(-1);
                 }
