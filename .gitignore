@@ -7,3 +7,6 @@ release-notes.md
 .vs/
 .DS_Store
 Thumbs.db
+
+# native test build (test/native/build.sh)
+build/

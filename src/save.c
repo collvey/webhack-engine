@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "lev.h"
 
 #ifndef NO_SIGNAL
@@ -92,6 +93,11 @@ dosave()
 {
     if (iflags.debug_fuzzer)
         return 0;
+    /* a tutorial game is never saved (whtutorial.h) */
+    if (wh_tutorial) {
+        pline(_("There is nothing to save in the tutorial."));
+        return 0;
+    }
     clear_nhwindow(WIN_MESSAGE);
     if (yn(_("Really save?")) == 'n') {
         clear_nhwindow(WIN_MESSAGE);

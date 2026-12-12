@@ -6,6 +6,7 @@
 #define NEED_VARARGS /* comment line for pre-compiled headers */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "lev.h"
 #ifndef NO_SIGNAL
 #include <signal.h>
@@ -1113,6 +1114,21 @@ done(how)
 int how;
 {
     boolean survive = FALSE;
+
+    /* A tutorial game (whtutorial.h) has no tombstone and no score. #quit
+       leaves it the way a portal does; anything that would kill the hero
+       puts them back on their feet instead, so that a lesson gone wrong can
+       be tried again. */
+    if (wh_tutorial && how != PANICKED && how != TRICKED
+        && !program_state.panicking) {
+        if (how == QUIT || how == ESCAPED)
+            wh_tutorial_exit();
+        killer.name[0] = '\0';
+        killer.format = 0;
+        savelife(how);
+        pline(_("That would have killed you.  In the tutorial you get back up."));
+        return;
+    }
 
     if (how == TRICKED) {
         if (killer.name[0]) {

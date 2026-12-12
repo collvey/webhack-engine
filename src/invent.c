@@ -43,6 +43,14 @@ STATIC_DCL char FDECL(obj_to_let, (struct obj *));
 
 static int lastinvnr = 51; /* 0 ... 51 (never saved&restored) */
 
+/* WebHack tutorial game (whtutorial.c): after the starting pack has been
+   taken away, the first thing picked up gets the letter 'a' */
+void
+wh_reset_invlet()
+{
+    lastinvnr = 51;
+}
+
 /* wizards can wish for venom, which will become an invisible inventory
  * item without this.  putting it in inv_order would mean venom would
  * suddenly become a choice for all the inventory-class commands, which

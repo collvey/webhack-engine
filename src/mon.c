@@ -9,6 +9,7 @@
 #endif
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "mfndpos.h"
 #include <ctype.h>
 
@@ -2431,7 +2432,9 @@ int xkill_flags; /* 1: suppress message, 2: suppress corpse, 4: pacifist */
         int otyp;
 
         /* illogical but traditional "treasure drop" */
-        if (!rn2(6) && !(mvitals[mndx].mvflags & G_NOCORPSE)
+        /* (not in a tutorial game, 5.0's "nodeathdrops": the pack there
+           holds only what the lessons hand out) */
+        if (!wh_tutorial && !rn2(6) && !(mvitals[mndx].mvflags & G_NOCORPSE)
             /* no extra item from swallower or steed */
             && (x != u.ux || y != u.uy)
             /* no extra item from kops--too easy to abuse */

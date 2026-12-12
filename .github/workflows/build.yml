@@ -61,6 +61,16 @@ jobs:
       - name: Build
         run: bash scripts/build-wasm.sh
 
+      # The same C sources built as a native program and played through
+      # stdin: the tutorial game (collvey/webhack-engine#45), start to exit.
+      - name: Native tests
+        run: |
+          bash test/native/build.sh
+          node test/native/tutorial-route.test.mjs valkyrie
+          node test/native/tutorial-route.test.mjs monk
+          node test/native/tutorial-route.test.mjs ranger
+          node test/native/tutorial-rules.test.mjs
+
       - name: Write release manifest
         run: |
           cd dist
