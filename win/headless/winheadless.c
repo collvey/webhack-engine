@@ -774,7 +774,10 @@ int apply_character_options_from_js(void)
                 && check_user_string(sysopt.explorers))
                 wizard = FALSE, discover = TRUE;
         } else if (strcmp(playModeStr, "normal") == 0) {
-            wizard = FALSE, discover = FALSE;
+            /* TEST BUILD ONLY (branch test/wizard-77, never merged or
+               released): every new game is a debug (wizard) game, to check
+               the effects of WebHack-Steam#77 in real games */
+            wizard = TRUE, discover = FALSE;
         }
         free(playModeStr);
     }
