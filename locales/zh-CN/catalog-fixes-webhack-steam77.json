@@ -3,5 +3,7 @@
   "%s appears at your feet!": "%s出现在你的脚边！",
   "%s appears beneath your feet!": "%s出现在你的脚下！",
   "%s lands at your feet!": "%s落在你的脚边！",
-  "%s lands beneath your feet!": "%s落在你的脚下！"
+  "%s lands beneath your feet!": "%s落在你的脚下！",
+  "verb\u0004land": "落",
+  "%s %s on the altar.": "%s%s在祭坛上。"
 }

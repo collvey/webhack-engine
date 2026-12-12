@@ -1235,7 +1235,7 @@ unsigned trflags;
                                        SUPPRESS_SADDLE, FALSE)),
                       conj_pit ? _("steps") : _("lands"), predicament);
             } else
-                You(_("%s %s!"), conj_pit ? _("step") : _("land"), predicament);
+                You(_("%s %s!"), conj_pit ? _("step") : NC_("verb", "land"), predicament);
         }
         /* FIXME:
          * if hero gets killed here, setting u.utrap in advance will
