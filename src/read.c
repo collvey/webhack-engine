@@ -2203,6 +2203,7 @@ int how;
     register int mndx;
     register struct permonst *ptr;
     const char *which;
+    const char *dispname = buf; /* the name shown to the player */
 
     if (how & PLAYER) {
         mndx = u.umonster; /* non-polymorphed mon num */
@@ -2284,12 +2285,16 @@ int how;
         Strcpy(buf, ptr->mname); /* make sure we have standard singular */
         if ((ptr->geno & G_UNIQ) && ptr != &mons[PM_HIGH_PRIEST])
             which = !type_is_pname(ptr) ? "the " : "";
+        /* what the player reads: the localized name (WebHack-Steam#77) */
+        dispname = PM_DISPLAY_NAME(monsndx(ptr));
     }
     if (how & REALLY) {
         /* setting no-corpse affects wishing and random tin generation */
         mvitals[mndx].mvflags |= (G_GENOD | G_NOCORPSE);
-        pline(_("Wiped out %s%s."), which,
-              (*which != 'a') ? buf : makeplural(buf));
+        if (*which == 'a')
+            pline(_("Wiped out all %s."), makeplural(dispname));
+        else
+            pline(_("Wiped out %s%s."), *which ? _("the ") : "", dispname);
 
         if (killplayer) {
             /* might need to wipe out dual role */
@@ -2346,7 +2351,7 @@ int how;
                assume bringing in new mon(s) didn't remove any old ones */
             cnt = monster_census(FALSE) - census;
             pline(_("Sent in %s%s."), (cnt > 1) ? _("some ") : "",
-                  (cnt > 1) ? makeplural(buf) : an(buf));
+                  (cnt > 1) ? makeplural(dispname) : an(dispname));
         } else
             pline1(nothing_happens);
     }
