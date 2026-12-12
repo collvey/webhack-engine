@@ -1618,7 +1618,8 @@ unsigned cxn_flags; /* bitmask of CXN_xxx values */
         Strcat(nambuf, _(" corpse"));
         /* makeplural(nambuf) => append "s" to "corpse" */
         if (otmp->quan > 1L && !ignore_quan) {
-            Strcat(nambuf, "s");
+            if (nhi18n_uses_plurals()) /* zh: no plural suffix */
+                Strcat(nambuf, "s");
             any_prefix = FALSE; /* avoid "a newt corpses" */
         }
     }

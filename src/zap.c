@@ -4230,7 +4230,7 @@ boolean say; /* Announce out of sight hit/miss events if true */
                 if (Reflecting) {
                     if (!Blind) {
                         (void) ureflects(_("But %s reflects from your %s!"),
-                                         "it");
+                                         _("it"));
                     } else
                         pline(_("For some reason you are not affected."));
                     dx = -dx;

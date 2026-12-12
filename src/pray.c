@@ -755,6 +755,13 @@ const char *str;
         /* barrier between you and the floor */
         pline(_("%s %s into %s %s."), str, vtense(str, _("drop")),
               s_suffix(mon_nam(u.ustuck)), mbodypart(u.ustuck, STOMACH));
+    } else if (!nhi18n_uses_plurals()) {
+        /* zh: one whole sentence per case, not English pieces in a row */
+        pline(Blind ? (Levitation ? _("%s lands beneath your feet!")
+                                  : _("%s lands at your feet!"))
+                    : (Levitation ? _("%s appears beneath your feet!")
+                                  : _("%s appears at your feet!")),
+              str);
     } else {
         pline(_("%s %s %s your %s!"), str,
               Blind ? _("lands") : vtense(str, _("appear")),
