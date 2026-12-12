@@ -83,6 +83,28 @@ const char *line;
     putstr(WIN_MESSAGE, attr, line);
 }
 
+/* WebHack-Steam#77: the English original (msgid) of the message being
+   printed.  A You()-family wrapper composes it from its English prefix and
+   the msgid of its fragment before calling vpline(); a plain pline() takes
+   the msgid of its format.  pline_msgid points at it only while putmesg()
+   runs, so the window port can send it along with the text. */
+const char *pline_msgid = (const char *) 0;
+static char wh_msgid[BUFSZ];
+static boolean wh_msgid_decided = FALSE;
+
+static void
+wh_note_msgid(prefix, line, suffix)
+const char *prefix, *line, *suffix;
+{
+    const char *id = nhi18n_msgid_of(line);
+
+    wh_msgid_decided = TRUE;
+    if (!id || strlen(prefix) + strlen(id) + strlen(suffix) >= sizeof wh_msgid)
+        wh_msgid[0] = '\0';
+    else
+        Sprintf(wh_msgid, "%s%s%s", prefix, id, suffix);
+}
+
 /* Note that these declarations rely on knowledge of the internals
  * of the variable argument handling stuff in "tradstdc.h"
  */
@@ -129,7 +151,22 @@ VA_DECL(const char *, line)
     int vlen = 0;
 #endif
     boolean no_repeat;
+    char msgid[BUFSZ];
+    const char *outer_msgid;
     /* Do NOT use VA_START and VA_END in here... see above */
+
+    /* WebHack-Steam#77: the msgid of this message (see wh_note_msgid) */
+    if (wh_msgid_decided) {
+        Strcpy(msgid, wh_msgid);
+    } else {
+        const char *id = nhi18n_msgid_of(line);
+
+        if (id && strlen(id) < sizeof msgid)
+            Strcpy(msgid, id);
+        else
+            msgid[0] = '\0';
+    }
+    wh_msgid_decided = FALSE;
 
     if (!line || !*line)
         return;
@@ -208,7 +245,10 @@ VA_DECL(const char *, line)
     if (u.ux)
         flush_screen(1); /* %% */
 
+    outer_msgid = pline_msgid;
+    pline_msgid = *msgid ? msgid : (const char *) 0;
     putmesg(line);
+    pline_msgid = outer_msgid;
 
 #if defined(MSGHANDLER) && (defined(POSIX_TYPES) || defined(__GNUC__))
     execplinehandler(line);
@@ -303,6 +343,7 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     pfx = nhi18n_prefix("You ", line);
+    wh_note_msgid("You ", line, "");
     vpline(YouMessage(tmp, pfx, line), VA_ARGS);
     VA_END();
 }
@@ -317,6 +358,7 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     pfx = nhi18n_prefix("Your ", line);
+    wh_note_msgid("Your ", line, "");
     vpline(YouMessage(tmp, pfx, line), VA_ARGS);
     VA_END();
 }
@@ -330,9 +372,9 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     if (Unaware)
-        YouPrefix(tmp, nhi18n_prefix("You dream that you feel ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You dream that you feel ", line), line), wh_note_msgid("You dream that you feel ", line, "");
     else
-        YouPrefix(tmp, nhi18n_prefix("You feel ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You feel ", line), line), wh_note_msgid("You feel ", line, "");
     vpline(strcat(tmp, line), VA_ARGS);
     VA_END();
 }
@@ -347,6 +389,7 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     pfx = nhi18n_prefix("You can't ", line);
+    wh_note_msgid("You can't ", line, "");
     vpline(YouMessage(tmp, pfx, line), VA_ARGS);
     VA_END();
 }
@@ -361,6 +404,7 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     pfx = nhi18n_prefix("The ", line);
+    wh_note_msgid("The ", line, "");
     vpline(YouMessage(tmp, pfx, line), VA_ARGS);
     VA_END();
 }
@@ -375,6 +419,7 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     pfx = nhi18n_prefix("There ", line);
+    wh_note_msgid("There ", line, "");
     vpline(YouMessage(tmp, pfx, line), VA_ARGS);
     VA_END();
 }
@@ -390,11 +435,11 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     if (Underwater)
-        YouPrefix(tmp, nhi18n_prefix("You barely hear ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You barely hear ", line), line), wh_note_msgid("You barely hear ", line, "");
     else if (Unaware)
-        YouPrefix(tmp, nhi18n_prefix("You dream that you hear ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You dream that you hear ", line), line), wh_note_msgid("You dream that you hear ", line, "");
     else
-        YouPrefix(tmp, nhi18n_prefix("You hear ", line), line);  /* Deaf-aware */
+        YouPrefix(tmp, nhi18n_prefix("You hear ", line), line), wh_note_msgid("You hear ", line, ""); /* Deaf-aware */
     vpline(strcat(tmp, line), VA_ARGS);
     VA_END();
 }
@@ -408,11 +453,11 @@ VA_DECL(const char *, line)
     VA_START(line);
     VA_INIT(line, const char *);
     if (Unaware)
-        YouPrefix(tmp, nhi18n_prefix("You dream that you see ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You dream that you see ", line), line), wh_note_msgid("You dream that you see ", line, "");
     else if (Blind) /* caller should have caught this... */
-        YouPrefix(tmp, nhi18n_prefix("You sense ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You sense ", line), line), wh_note_msgid("You sense ", line, "");
     else
-        YouPrefix(tmp, nhi18n_prefix("You see ", line), line);
+        YouPrefix(tmp, nhi18n_prefix("You see ", line), line), wh_note_msgid("You see ", line, "");
     vpline(strcat(tmp, line), VA_ARGS);
     VA_END();
 }
@@ -433,6 +478,7 @@ VA_DECL(const char *, line)
     Strcpy(tmp, "\"");
     Strcat(tmp, line);
     Strcat(tmp, "\"");
+    wh_note_msgid("\"", line, "\"");
     vpline(tmp, VA_ARGS);
     VA_END();
 }
