@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 /* Disintegration rays have special treatment; corpses are never left.
  * But the routine which calculates the damage is separate from the routine
@@ -5352,6 +5353,9 @@ makewish()
                             ? _("Oops!  %s away from you!")
                             : _("Oops!  %s to the floor!"));
 
+        /* WebHack-Steam#77: the wish card; before hold_another_object(),
+           which may merge otmp away */
+        wh_note("wish", obj_to_glyph(otmp, rn2_on_display_rng), doname(otmp));
         /* The(aobjnam()) is safe since otmp is unidentified -dlc */
         (void) hold_another_object(otmp, oops_msg,
                                    /* zh: the msgstr carries its own verb */

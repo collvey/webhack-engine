@@ -6,6 +6,7 @@
 #include "func_tab.h"  /* For extcmdlist[] */
 #include "whinteract.h" /* INTERACT / ACTION (WebHack-Steam#35) */
 #include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
+#include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
 
 #ifdef HEADLESS
 
@@ -196,6 +197,19 @@ static void
 emit_message(const char *text, const char *style)
 {
     emit_message_id(text, style, (const char *) 0);
+}
+
+/* WebHack-Steam#77: see whnote.h */
+void
+wh_note(const char *id, int glyph, const char *text)
+{
+    char eid[256], etext[2048], buf[2600];
+
+    json_escape(id ? id : "", eid, sizeof eid);
+    json_escape(text ? text : "", etext, sizeof etext);
+    snprintf(buf, sizeof buf, "{\"id\":\"%s\",\"glyph\":%d,\"text\":\"%s\"}",
+             eid, glyph, etext);
+    emit_event("NOTE", buf);
 }
 
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
