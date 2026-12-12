@@ -1,7 +1,7 @@
 /* WebHack-Steam#77: moments the effects pack wants that no message marks.
  *
  * wh_note() emits a NOTE event {id, glyph, text}: id names the moment
- * ("wish"), glyph the thing's glyph as the map would show it (-1 for none;
+ * ("wish", "gift": a sacrifice gift), glyph the thing's glyph as the map would show it (-1 for none;
  * a glyph, not a name, so an unidentified item is not given away), text
  * what the player is shown (in the UI language). The client turns it into
  * an effects "achievement" event; nothing in the game changes.
