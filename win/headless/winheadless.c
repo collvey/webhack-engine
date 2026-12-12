@@ -212,6 +212,19 @@ wh_note(const char *id, int glyph, const char *text)
     emit_event("NOTE", buf);
 }
 
+void
+wh_note_at(const char *id, int x, int y, int glyph, const char *text)
+{
+    char eid[256], etext[2048], buf[2700];
+
+    json_escape(id ? id : "", eid, sizeof eid);
+    json_escape(text ? text : "", etext, sizeof etext);
+    snprintf(buf, sizeof buf,
+             "{\"id\":\"%s\",\"x\":%d,\"y\":%d,\"glyph\":%d,\"text\":\"%s\"}",
+             eid, x, y, glyph, etext);
+    emit_event("NOTE", buf);
+}
+
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
    just shown ("Where do you want to center the cloud?"), goal what getpos()
    asks for, <x,y> the starting cursor, valid whether '$' can show the valid
