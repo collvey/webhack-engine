@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whinteract.h"
 
 STATIC_PTR int NDECL(eatmdone);
@@ -2700,7 +2701,11 @@ doeat()
         }
 
         context.victual.reqtime = objects[otmp->otyp].oc_delay;
-        if (otmp->otyp != FORTUNE_COOKIE
+        /* Tutorial games: the apple and the candy bar of the eating
+           station have been lying there since the level was made, and one
+           time in seven that makes old food "rotten" (blindness, fainting).
+           The station teaches eating, not that. */
+        if (otmp->otyp != FORTUNE_COOKIE && !wh_tutorial
             && (otmp->cursed || (!nonrotting_food(otmp->otyp)
                                  && (monstermoves - otmp->age)
                                         > (otmp->blessed ? 50L : 30L)
