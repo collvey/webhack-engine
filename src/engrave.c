@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "lev.h"
 
 STATIC_VAR NEARDATA struct engr *head_engr;
@@ -378,6 +379,11 @@ int x, y;
             } else {
                 et = ep->engr_txt;
             }
+            /* The tutorial levels teach through their engravings
+               (dat/tut-1.des); show them in the player's language.
+               Elsewhere an engraving is shown as it was written. */
+            if (wh_tutorial)
+                et = (char *) _(et);
             You(_("%s: \"%s\"."), (Blind) ? _("feel the words") : _("read"), et);
             if (context.run > 0)
                 nomul(0);

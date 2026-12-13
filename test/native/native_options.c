@@ -4,7 +4,7 @@
  *   WH_NAME, WH_ROLE, WH_RACE, WH_GENDER, WH_ALIGN   as the client sends them
  *   WH_GAME_MODE=first-time|classic                  default classic
  *   WH_TUTORIAL=1                                    a tutorial game
- *   WH_SEED=<n>                                      fixed random seed
+ *   WH_LANG=zh-CN                                    the game text language
  */
 #include "hack.h"
 #include "whtutorial.h"
@@ -34,5 +34,7 @@ wh_native_character_options(void)
     wizard = FALSE, discover = FALSE;
     if ((s = getenv("WH_TUTORIAL")) != 0 && *s == '1')
         wh_tutorial = TRUE;
+    if ((s = getenv("WH_LANG")) != 0 && *s)
+        nhi18n_set_language(!strcmp(s, "zh-CN") ? LANG_ZH_CN : LANG_EN);
     return 1;
 }
