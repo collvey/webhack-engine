@@ -74,6 +74,7 @@ jobs:
           node test/native/tutorial-advanced.test.mjs samurai
           node test/native/tutorial-rules.test.mjs
           node test/native/twoweapon.test.mjs
+          node test/native/partial-stack.test.mjs
           node test/native/tutorial-zh.test.mjs
 
       - name: Write release manifest

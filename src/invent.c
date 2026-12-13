@@ -1486,8 +1486,15 @@ register const char *let, *word;
     Loot *sortedinvent, *srtinv;
 
     /* WebHack (WebHack-Steam#35): the object was already chosen */
-    if ((otmp = wh_presel_invent(let)) != 0)
+    if ((otmp = wh_presel_invent(let)) != 0) {
+        /* part of the stack, where the command takes a count (as "d5a") */
+        cnt = wh_presel_count();
+        if (cnt > 0L && *let == ALLOW_COUNT && otmp != &zeroobj
+            && cnt < otmp->quan && !welded(otmp)
+            && !(otmp->otyp == LOADSTONE && otmp->cursed))
+            otmp = splitobj(otmp, cnt);
         return otmp;
+    }
 
     if (*let == ALLOW_COUNT)
         let++, allowcnt = 1;
