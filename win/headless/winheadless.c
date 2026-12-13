@@ -1509,6 +1509,7 @@ headless_select_menu(winid window, int how, MENU_ITEM_P **selected)
     if (g_menu.deferred) {
         int i, n = 0;
         MENU_ITEM_P *pick;
+        long part = wh_presel_count();
 
         g_menu.deferred = FALSE;
         if (how != PICK_NONE)
@@ -1529,6 +1530,9 @@ headless_select_menu(winid window, int how, MENU_ITEM_P **selected)
                     if (++n == 1 && how == PICK_ONE)
                         break;
                 }
+            /* part of the one stack chosen (pick up 5 of 30 rocks) */
+            if (n == 1 && part > 0L)
+                pick[0].count = part;
             *selected = pick;
             g_menu.active = FALSE;
             return n;

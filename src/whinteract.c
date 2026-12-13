@@ -879,6 +879,7 @@ static struct {
     int key;              /* "cmd": the command key */
     char ext[32];         /* "cmd": or the extended command's name */
     char hand;            /* 'l' / 'r': which ring finger */
+    long cnt;             /* "n": this many of the stack, 0 = all of it */
 } pending;
 
 static struct {
@@ -892,6 +893,7 @@ static struct {
     int letpos;
     char a[32];
     char hand;
+    long cnt;
     boolean pos;
     coord cc;
 } pre;
@@ -998,6 +1000,7 @@ const char *json;
     pending.terrain = json_bool(json, "terrain");
     pending.trap = json_bool(json, "trap");
     pending.key = (int) json_int(json, "key", 0L);
+    pending.cnt = json_int(json, "n", 0L);
     if ((p = json_find(json, "ext")) != 0) {
         while (*p == ' ')
             p++;
@@ -1033,6 +1036,7 @@ presel_from_pending()
     Strcpy(pre.lets, pending.lets);
     pre.letpos = 0;
     Strcpy(pre.a, pending.a);
+    pre.cnt = pending.cnt > 0L ? pending.cnt : 0L;
     pre.hand = pending.hand;
 }
 
@@ -1110,6 +1114,20 @@ struct obj *o;
         if (pre.ids[i] == o->o_id)
             return TRUE;
     return FALSE;
+}
+
+/* part of a stack (collvey/webhack-client#87): the count sent with the
+   action, for the one object it names; asked for once, then forgotten */
+long
+wh_presel_count()
+{
+    long n;
+
+    if (!pre.active)
+        return 0L;
+    n = pre.cnt;
+    pre.cnt = 0L;
+    return n;
 }
 
 /* getobj(): the next chosen inventory object of an acceptable class */
@@ -1322,6 +1340,14 @@ wh_action_cmd()
         pending.valid = FALSE;
         return cmd;
     }
+    /* 一直走: the run prefix and the direction, as "G" and a direction
+       key do (collvey/webhack-client#87: no mouse way to run) */
+    if (!strcmp(pending.a, "run") && (dx || dy)) {
+        cmd[0] = Cmd.spkeys[NHKF_RUN];
+        cmd[1] = dirkey(dx, dy, 0);
+        pending.valid = FALSE;
+        return cmd;
+    }
     cmd[0] = (char) WH_ACTION_KEY;
     return cmd;
 }
@@ -1463,8 +1489,35 @@ dowhaction(VOID_ARGS)
     else if (is(a, "dig")) {
         queue_dir(0, 0, 1);
         res = doapply();
-    } else if (is(a, "pickup"))
+    } else if (is(a, "pickup")) {
+        /* part of the one stack chosen: the count the pick-up command
+           itself takes ("5,") */
+        long part = wh_presel_count();
+
+        if (part > 0L && pre.nids == 1) {
+            struct obj *o;
+
+            for (o = level.objects[u.ux][u.uy]; o; o = o->nexthere)
+                if (o->o_id == pre.ids[0])
+                    break;
+            if (o && part < o->quan) {
+                /* dopickup() reads its count as parse() leaves it: one
+                   less in multi, the command itself in save_cm */
+                static char cm[2];
+                char *old_cm = save_cm;
+
+                cm[0] = cmd_from_func(dopickup);
+                multi = (int) part - 1;
+                save_cm = cm;
+                res = dopickup();
+                save_cm = old_cm;
+                goto picked;
+            }
+        }
         res = dopickup();
+ picked:
+        ;
+    }
     else if (is(a, "eat"))
         res = doeat();
     else if (is(a, "tin"))

@@ -40,6 +40,7 @@ extern void FDECL(wh_queue_keys, (const char *));
 extern boolean NDECL(wh_presel_active);
 extern boolean FDECL(wh_presel_is, (struct obj *));
 extern struct obj *FDECL(wh_presel_invent, (const char *));
+extern long NDECL(wh_presel_count);
 extern char FDECL(wh_presel_ynq, (struct obj *, const char *, int));
 extern char FDECL(wh_presel_yn_terrain, (const char *));
 extern boolean NDECL(wh_presel_trap_only);
