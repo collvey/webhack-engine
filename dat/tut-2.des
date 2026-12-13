@@ -1,0 +1,31 @@
+# WebHack tutorial, level 2 (collvey/webhack-engine#44, tracker collvey/WebHack-Steam#84)
+#
+# After NetHack 5.0's dat/tut-2.lua (Copyright (c) by the NetHack DevTeam;
+# NetHack may be freely redistributed, see license). One room that teaches
+# going up stairs; the portal ends the tutorial.
+#
+# The 14x8 map is centred; by the rule that puts tut-1's map (9,3) on level
+# square (12,6), a map coordinate (x,y) below should be level square
+# (x+34, y+8). No test walks this level yet, so check before relying on it.
+
+MAZE:"tut-2",' '
+FLAGS:noteleport
+GEOMETRY:center,center
+MAP
+--------------
+|............|
+|............|
+|............|
+|............|
+|............|
+|............|
+--------------
+ENDMAP
+
+REGION:(00,00,13,07),lit,"ordinary"
+NON_DIGGABLE:(00,00,13,07)
+
+STAIR:(02,02),up
+ENGRAVING:(01,01),burn,"Use '<' to go up the stairs"
+
+TRAP:"magic portal",(11,05)
