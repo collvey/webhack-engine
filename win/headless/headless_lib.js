@@ -190,9 +190,15 @@ mergeInto(LibraryManager.library, {
       var asyncifyResult = Asyncify.handleSleep(function(wakeUp) {
         result.then(function(keycode) {
           wakeUp(keycode);
-        }).catch(function(err) {
+        }, function(err) {
           logger.error('Promise rejected: ' + err);
           throw new Error('[headless_lib.js] Input promise failed: ' + err);
+        }).catch(function(err) {
+          // wakeUp() runs the program on. When the program ends there,
+          // exit() throws ExitStatus through it: that is the normal end of
+          // a game, not a failed input.
+          if (err && err.name === 'ExitStatus') return;
+          throw err;
         });
       });
       return asyncifyResult;
@@ -263,9 +269,17 @@ mergeInto(LibraryManager.library, {
           // Convert JS string to C string in WASM memory
           var strPtr = stringToNewUTF8(lineStr);
           wakeUp(strPtr);
-        }).catch(function(err) {
+        }, function(err) {
           logger.error('stdin line Promise rejected: ' + err);
           wakeUp(0); // Return NULL on error
+        }).catch(function(err) {
+          // wakeUp() runs the program on, and a game that ends after this
+          // answer ("Really quit?" y) throws ExitStatus through it. That used
+          // to land in the rejection handler, which woke the finished
+          // program a second time: "memory access out of bounds" at every
+          // such exit (collvey/WebHack-Steam#98). Nothing is left to wake.
+          if (err && err.name === 'ExitStatus') return;
+          throw err;
         });
       });
       
