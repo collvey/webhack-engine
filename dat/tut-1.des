@@ -223,7 +223,9 @@ ENGRAVING:(43,11),burn,"Use 'X' to use two weapons at once"
 OBJECT:(')',"knife"),(43,13),uncursed
 OBJECT:(')',"dagger"),(43,14),blessed
 ENGRAVING:(43,16),burn,"Swap weapons quickly with 'x'"
-DOOR:random,(40,15)
+# (closed, not random as in 5.0: a door that is locked one game in five,
+# with no word about it on this station, is no lesson)
+DOOR:closed,(40,15)
 
 # 22 Accessories: levitate over the lava, then take the ring off
 OBJECT:('=',"levitation"),(48,07),uncursed
