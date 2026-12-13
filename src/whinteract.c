@@ -805,9 +805,26 @@ wh_interact_json()
     act_add(&self, "pray");
     if (Upolyd)
         act_add(&self, "monster");
+    /* Two weapons (collvey/webhack-engine#46): swapping the wielded and the
+       alternate weapon ('x') is always offered. #twoweapon ('X') is offered
+       only to a form that can fight with two weapons at all (wield.c
+       can_twoweapon(): could_twoweap(), which follows the current form, so
+       a polymorphed hero gains or loses it). The same command leaves
+       two-weapon combat, and leaving is always allowed (dotwoweapon()), so
+       it stays offered while u.twoweap is set. */
+    act_add(&self, "swap");
+    if (u.twoweap || could_twoweap(youmonst.data))
+        act_add(&self, "twoweapon");
     act_add(&self, "look");
     jb_put(&b, "\"self\":{");
     jb_acts(&b, &self);
+    /* twoweap: fighting with two weapons now; hands: both the wielded and
+       the alternate slot hold something (the interface then puts "two
+       weapons" on the first level of the menu; whether the engine accepts
+       is still dotwoweapon()'s to say: a shield, a two-hander, ...) */
+    jb_printf(&b, ",\"twoweap\":%s,\"hands\":%s",
+              u.twoweap ? "true" : "false",
+              (uwep && uswapwep) ? "true" : "false");
     jb_put(&b, "},");
 
     /* underfoot */
@@ -1457,6 +1474,10 @@ dowhaction(VOID_ARGS)
         res = doforce();
     else if (is(a, "monster"))
         res = domonability();
+    else if (is(a, "twoweapon"))
+        res = dotwoweapon(); /* starts or stops two-weapon combat */
+    else if (is(a, "swap"))
+        res = doswapweapon();
     else if (is(a, "attributes"))
     {
         wh_cmdfn f = cmd_func(0, "attributes");

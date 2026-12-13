@@ -49,6 +49,7 @@ identical flags, kept for reference.
 test/native/build.sh                           # the engine as a native program, in build/native
 node test/native/tutorial-route.test.mjs       # plays the tutorial's compulsory route with keys
 node test/native/tutorial-rules.test.mjs       # hunger, death and #quit in a tutorial game
+node test/native/twoweapon.test.mjs            # #twoweapon and the weapon swap as INTERACT actions
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host
