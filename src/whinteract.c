@@ -1340,6 +1340,14 @@ wh_action_cmd()
         pending.valid = FALSE;
         return cmd;
     }
+    /* 一直走: the run prefix and the direction, as "G" and a direction
+       key do (collvey/webhack-client#87: no mouse way to run) */
+    if (!strcmp(pending.a, "run") && (dx || dy)) {
+        cmd[0] = Cmd.spkeys[NHKF_RUN];
+        cmd[1] = dirkey(dx, dy, 0);
+        pending.valid = FALSE;
+        return cmd;
+    }
     cmd[0] = (char) WH_ACTION_KEY;
     return cmd;
 }
