@@ -58,7 +58,8 @@ check('taking the armour off fails: it is cursed', since(m, /You can't\.  (It is
 await go(23, 11);
 await pickup(/scroll/);
 const scroll = letter(/scroll/);
-check('a scroll with a shuffled label is picked up', !!scroll && !since(m, /scroll of remove curse/), tail(m));
+// (a Wizard may already know the scroll: the role starts with random scrolls identified)
+check('the scroll is picked up, under a shuffled label unless the role knows it', !!scroll && (role === 'wizard' || !since(m, /scroll of remove curse/)), tail(m));
 m = mark();
 await type('r'); await type(scroll);
 check('reading it helps, and no "Call it" question follows', since(m, /You feel like someone is helping you/) && !pending(), w.last.filter((e) => e.type === 'REQ').map((e) => e.kind + ' ' + JSON.stringify(e.data)).join(' '));
