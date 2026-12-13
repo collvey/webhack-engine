@@ -285,6 +285,11 @@ struct monst **mp;
     }
     if (glyph_is_invisible(glyph))
         return AK_INVIS;
+    /* Traps first: a trap's glyph is in the cmap range as well
+       (glyph_is_cmap() is true for it), so the test below would call a
+       displayed trap plain floor and its menu would never offer #untrap. */
+    if (glyph_is_trap(glyph))
+        return AK_TRAP;
     if (glyph_is_cmap(glyph)) {
         int cm = glyph_to_cmap(glyph);
 
@@ -298,8 +303,6 @@ struct monst **mp;
             return AK_WALL;
         return AK_FLOOR;
     }
-    if (glyph_is_trap(glyph))
-        return AK_TRAP;
     if (glyph_is_object(glyph) && glyph_to_obj(glyph) == BOULDER)
         return AK_BOULDER;
     return AK_FLOOR;
