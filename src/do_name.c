@@ -6,6 +6,10 @@
 #include "hack.h"
 #include "whinteract.h"
 #include "whgetpos.h"
+#include "whtutorial.h"
+
+/* set while the player asked to name something (#name, C); see docall() */
+static boolean wh_asked_to_call = FALSE;
 
 STATIC_DCL char *NDECL(nextmbuf);
 STATIC_DCL void FDECL(getpos_help, (BOOLEAN_P, const char *));
@@ -1454,7 +1458,9 @@ docallcmd()
                 You(_("know those as well as you ever will."));
 #endif
             } else {
+                wh_asked_to_call = TRUE;
                 docall(obj);
+                wh_asked_to_call = FALSE;
             }
         }
         break;
@@ -1513,6 +1519,11 @@ struct obj *obj;
 
     if (!obj->dknown)
         return; /* probably blind */
+    /* A tutorial game does not stop to ask "Call a scroll labeled FOO:"
+       after an item was used without revealing what it is (the remove curse
+       scroll of station 14 does that). Naming on request still works. */
+    if (wh_tutorial && !wh_asked_to_call)
+        return;
     flush_screen(1); /* buffered updates might matter to player's response */
 
     if (obj->oclass == POTION_CLASS && obj->fromsink)
@@ -1619,7 +1630,9 @@ namefloorobj()
         You(_("don't know %s %s well enough to name %s."),
             use_plural ? _("those") : _("that"), buf, use_plural ? _("them") : _("it"));
     } else {
+        wh_asked_to_call = TRUE;
         docall(obj);
+        wh_asked_to_call = FALSE;
     }
     if (fakeobj) {
         obj->where = OBJ_FREE; /* object_from_map() sets it to OBJ_FLOOR */

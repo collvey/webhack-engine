@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whinteract.h"
 
 /* spellmenu arguments; 0 thru n-1 used as spl_book[] index when swapping */
@@ -447,8 +448,11 @@ register struct obj *spellbook;
     boolean confused = (Confusion != 0);
     boolean too_hard = FALSE;
 
-    /* attempting to read dull book may make hero fall asleep */
-    if (!confused && !Sleep_resistance
+    /* attempting to read dull book may make hero fall asleep; not in a
+       tutorial game, where the one spellbook gets the "dull" cover in one
+       game out of forty and the spell station would then put the hero to
+       sleep instead of teaching the spell */
+    if (!confused && !Sleep_resistance && !wh_tutorial
         && !strcmp(OBJ_DESCR(objects[booktype]), "dull")) {
         const char *eyes;
         int dullbook = rnd(25) - ACURR(A_WIS);

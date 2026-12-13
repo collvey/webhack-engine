@@ -69,6 +69,9 @@ jobs:
           node test/native/tutorial-route.test.mjs valkyrie
           node test/native/tutorial-route.test.mjs monk
           node test/native/tutorial-route.test.mjs ranger
+          node test/native/tutorial-advanced.test.mjs valkyrie
+          node test/native/tutorial-advanced.test.mjs wizard
+          node test/native/tutorial-advanced.test.mjs samurai
           node test/native/tutorial-rules.test.mjs
           node test/native/twoweapon.test.mjs
           node test/native/tutorial-zh.test.mjs
