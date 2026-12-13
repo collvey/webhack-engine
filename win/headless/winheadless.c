@@ -7,6 +7,7 @@
 #include "whinteract.h" /* INTERACT / ACTION (WebHack-Steam#35) */
 #include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
 #include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
+#include "whtutorial.h"
 
 #ifdef HEADLESS
 
@@ -630,6 +631,12 @@ headless_init_nhwindows(int *argcp, char **argv)
 EMSCRIPTEN_KEEPALIVE
 int apply_character_options_from_js(void)
 {
+#ifdef WH_NATIVE_TEST
+    /* test/native: the options come from the environment (native_lib.c) */
+    extern int wh_native_character_options(void);
+
+    return wh_native_character_options();
+#endif
     /* Check if character options exist */
     int has_options = EM_ASM_INT({
         if (typeof Module.characterOptions !== "undefined" && 
@@ -778,6 +785,11 @@ int apply_character_options_from_js(void)
         }
         free(playModeStr);
     }
+
+    /* A tutorial game (whtutorial.h; collvey/webhack-engine#45): the hero
+       just created, an empty pack, the two tutorial levels, never saved. */
+    if (EM_ASM_INT({ return Module.characterOptions.tutorial ? 1 : 0; }))
+        wh_tutorial = TRUE;
 
     return 1;
 }

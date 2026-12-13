@@ -43,6 +43,20 @@ files byte for byte on Windows and Linux alike (`nethack.js` embeds the output
 directory name, so always build into `dist/`). `scripts/build_wasm_simple.cmd` is the original Windows script with
 identical flags, kept for reference.
 
+## Tests
+
+```sh
+test/native/build.sh                           # the engine as a native program, in build/native
+node test/native/tutorial-route.test.mjs       # plays the tutorial's compulsory route with keys
+node test/native/tutorial-rules.test.mjs       # hunger, death and #quit in a tutorial game
+```
+
+No Emscripten is needed: `test/native/` compiles the same sources with the host
+compiler, turns the JavaScript snippets into no-ops and feeds the engine from
+stdin, so the C code that runs in the browser (including `INTERACT` and
+`ACTION`) can be driven turn by turn from a Node script. CI runs these after
+the WebAssembly build.
+
 ## Layout
 
 - `src/`, `include/`, `dat/` — NetHack 3.6.7 engine (with WebHack modifications, e.g. `nhi18n.c` for runtime translation)

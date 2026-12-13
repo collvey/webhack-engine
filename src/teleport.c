@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 
 STATIC_DCL boolean FDECL(tele_jump_ok, (int, int, int, int));
 STATIC_DCL boolean FDECL(teleok, (int, int, BOOLEAN_P));
@@ -1030,6 +1031,14 @@ domagicportal(ttmp)
 register struct trap *ttmp;
 {
     struct d_level target_level;
+
+    /* every portal of a tutorial game is a way out of it (whtutorial.h);
+       level files give their portals no destination */
+    if (wh_tutorial) {
+        You(_("activated a magic portal!"));
+        wh_tutorial_exit();
+        /*NOTREACHED*/
+    }
 
     if (u.utrap && u.utraptype == TT_BURIEDBALL)
         buried_ball_to_punishment();

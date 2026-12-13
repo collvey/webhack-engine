@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 
 /* for UNIX, Rand #def'd to (long)lrand48() or (long)random() */
 /* croom->lx etc are schar (width <= int), so % arith ensures that */
@@ -663,7 +664,14 @@ makelevel()
 
     {
         register s_level *slev = Is_special(&u.uz);
+        const char *tutlev = wh_tutorial_level();
 
+        /* a tutorial game: its two fixed levels (whtutorial.h) */
+        if (tutlev) {
+            makemaz(tutlev);
+            wh_tutorial_level_made();
+            return;
+        }
         /* check for special levels */
         if (slev && !Is_rogue_level(&u.uz)) {
             makemaz(slev->proto);
@@ -1388,7 +1396,9 @@ coord *tm;
        should prevent cases where that might not happen) but be paranoid */
     kind = t ? t->ttyp : NO_TRAP;
 
-    if (kind == WEB)
+    /* (a tutorial game: the web is there to be disarmed, without its spider,
+       5.0's "spider_on_web = false") */
+    if (kind == WEB && !wh_tutorial)
         (void) makemon(&mons[PM_GIANT_SPIDER], m.x, m.y, NO_MM_FLAGS);
 
     /* The hero isn't the only person who's entered the dungeon in
@@ -1413,6 +1423,9 @@ coord *tm;
        Finally, pits are excluded because it's weird to see an item
        in a pit and yet not be able to identify that the pit is there. */
     if (kind != NO_TRAP && lvl <= (unsigned) rnd(4)
+        /* (not in a tutorial game, 5.0's "victim = false": a corpse on a
+           trap would give away the traps the player is to search for) */
+        && !wh_tutorial
         && kind != SQKY_BOARD && kind != RUST_TRAP
         /* rolling boulder trap might not have a boulder if there was no
            viable path (such as when placed in the corner of a room), in

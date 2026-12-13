@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "sp_lev.h"
 #include "lev.h" /* save & restore info */
 
@@ -535,7 +536,8 @@ fixup_special()
     }
 
     /* place dungeon branch if not placed above */
-    if (!added_branch && Is_branchlev(&u.uz)) {
+    /* (a tutorial level never gets the Mines branch stairs: whtutorial.h) */
+    if (!added_branch && Is_branchlev(&u.uz) && !wh_tutorial_level()) {
         place_lregion(0, 0, 0, 0, 0, 0, 0, 0, LR_BRANCH, (d_level *) 0);
     }
 

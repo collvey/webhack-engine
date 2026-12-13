@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whnote.h"
 #include "whinteract.h"
 
@@ -473,7 +474,8 @@ unsigned ftflags;
     newlevel = dunlev(&u.uz); /* current level */
     do {
         newlevel++;
-    } while (!rn2(4) && newlevel < bottom);
+        /* (a tutorial game: one level only, tut-1's trap door leads to tut-2) */
+    } while (!wh_tutorial && !rn2(4) && newlevel < bottom);
 
     if (td) {
         t = t_at(u.ux, u.uy);

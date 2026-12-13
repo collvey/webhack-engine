@@ -6,6 +6,7 @@
 /* various code that was replicated in *main.c */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include <ctype.h>
 
 #ifndef NO_SIGNAL
@@ -121,7 +122,9 @@ boolean resuming;
                     /* occasionally add another monster; since this takes
                        place after movement has been allotted, the new
                        monster effectively loses its first turn */
-                    if (!rn2(u.uevent.udemigod ? 25
+                    /* (never in a tutorial game: 5.0's "nomongen") */
+                    if (!wh_tutorial
+                        && !rn2(u.uevent.udemigod ? 25
                              : (depth(&u.uz) > depth(&stronghold_level)) ? 50
                                : 70))
                         (void) makemon((struct permonst *) 0, 0, 0,
@@ -271,8 +274,12 @@ boolean resuming;
                         }
                     }
 
-                    if (Searching && multi >= 0)
+                    /* (not in a tutorial game, 5.0's "noautosearch": the
+                       secret doors and traps there are for the player
+                       to find with the search command) */
+                    if (Searching && multi >= 0 && !wh_tutorial)
                         (void) dosearch0(1);
+                    wh_tutorial_turn();
                     if (Warning)
                         warnreveal();
                     mkot_trap_warn();
@@ -617,8 +624,13 @@ newgame()
     load_qtlist();          /* load up the quest text info */
     /* quest_init();  --  Now part of role_init() */
 
+    if (wh_tutorial)
+        wh_tutorial_strip_hero();
     mklev();
-    u_on_upstairs();
+    if (wh_tutorial)
+        u_on_rndspot(0); /* tut-1 has no stairs up; its arrival region */
+    else
+        u_on_upstairs();
     if (wizard)
         obj_delivery(FALSE); /* finish wizkit */
     vision_reset();          /* set up internals for level (after mklev) */
@@ -626,10 +638,11 @@ newgame()
 
     if (MON_AT(u.ux, u.uy))
         mnexto(m_at(u.ux, u.uy));
-    (void) makedog();
+    if (!wh_tutorial) /* no pet in a tutorial game */
+        (void) makedog();
     docrt();
 
-    if (flags.legacy) {
+    if (flags.legacy && !wh_tutorial) { /* (no "Book of ..." before a tutorial game) */
         flush_screen(1);
         com_pager(1);
     }
