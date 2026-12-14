@@ -28,3 +28,8 @@ STAIR:(02,02),up
 ENGRAVING:(01,01),burn,"Use '<' to go up the stairs"
 
 TRAP:"magic portal",(11,05)
+
+# A hero who falls in from tut-1 (the trap door of station 26, or a hole) lands
+# in the middle of the room: never on the stairs, and never on the portal,
+# which would ask at once whether to leave the tutorial.
+TELEPORT_REGION:(04,01,09,06),(0,0,0,0),down
