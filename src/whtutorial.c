@@ -10,6 +10,9 @@ boolean wh_tutorial = FALSE;
    map (23,15) of tut-1.des. See wh_tutorial_foe() at the end of the file. */
 #define WH_TUT_FOE_X (23 + 3)
 #define WH_TUT_FOE_Y (15 + 3)
+/* The wolf behind the bars of station 17: map (29,2). */
+#define WH_TUT_WOLF_X (29 + 3)
+#define WH_TUT_WOLF_Y (2 + 3)
 static boolean wh_tut_foe_missed = FALSE;
 
 extern void NDECL(wh_reset_invlet); /* invent.c */
@@ -52,6 +55,16 @@ wh_tutorial_level_made()
             foe->mcanmove = 0; /* with mfrozen 0: for good */
             foe->mfrozen = 0;
             foe->mpeaceful = 0;
+        }
+        /* The wolf behind the bars of station 17 is a target to fire at
+           from its own row. Asleep it could be woken (a kicked door is
+           enough) and wander off the row, and then every rock flew past
+           it without a word (collvey/webhack-client#120). It stays put. */
+        foe = m_at(WH_TUT_WOLF_X, WH_TUT_WOLF_Y);
+        if (foe) {
+            foe->msleeping = 0;
+            foe->mcanmove = 0;
+            foe->mfrozen = 0;
         }
     }
 
