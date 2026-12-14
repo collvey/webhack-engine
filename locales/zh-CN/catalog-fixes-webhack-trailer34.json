@@ -1,0 +1,15 @@
+{
+  "%s the %s with your %s.": "用你的%3$s在%2$s上%1$s。",
+  "%s demands that you pay %s, but you refuse...": "%1$s要你付钱，但你拒绝了……",
+  "%s hissing!": "%s嘶嘶声！",
+  "%s%s and %s a %s in the %s!": "%1$s%2$s%5$s上的%4$s，把它%3$s了！",
+  "is %s flash as %s %s the altar.": "%2$s%3$s祭坛，闪过一道%1$s的光。",
+  "mount %s.": "骑上%s。",
+  "mount %s while %s's trapped in %s.": "骑上%s，此时%s被困在%s中。",
+  "dismount %s.": "从%s上下来。",
+  "dig a pit in the %s.": "在%s上挖了一个坑。",
+  "dig a hole through the %s.": "把%s挖穿了一个洞。",
+  "%s bounces!": "%s反弹了！",
+  "%s %s%s.": "%s%s%s。",
+  "%s %s on the %s!": "%s%s在%s上！"
+}
