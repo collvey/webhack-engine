@@ -199,6 +199,19 @@ await pickup(/ring/);
 const ring = letter(/ring/);
 await go(48, 12);
 check('station 22: a ring, and lava ahead', !!ring && since(m, /Put on accessories with 'P'/) && shown(48, 13) === '}', `${shown(48, 13)}`);
+// collvey/webhack-engine#60: without the ring the lava puts the hero back at the lesson's door
+{
+  const inv = interact().self;
+  const hp0 = status().hp, m60 = mark();
+  let back = 0;
+  for (let i = 0; i < 20; i++) {
+    await go(48, 12); await type('j');
+    if (pos().x === 47 && pos().y === 11) back++;
+  }
+  check('station 22: walking into the lava 20 times puts the hero back at the door (47,11) every time', back === 20 && since(m60, /you are back at the start of this lesson/), `${back}/20; ${tail(m60)}`);
+  check('and it costs nothing: hit points and the ring are kept', status().hp === hp0 && JSON.stringify(interact().self) === JSON.stringify(inv) && !since(m60, /into flame|would have killed|solid land/i), `hp ${status().hp}/${hp0}`);
+  await go(48, 12);
+}
 await type('P'); await type(ring);
 if (pending('PROMPT_YN')) await type('r');
 check('putting it on lifts the hero', since(m, /You start to float in the air/), tail(m));

@@ -6,6 +6,7 @@
  *   test/native/build.sh && node test/native/tutorial-rules.test.mjs
  */
 import { Session, Game } from './lib.mjs';
+import { startWalk } from './tutorial-walker.mjs';
 
 const OFF = 3;
 const CTRL_D = String.fromCharCode(4);
@@ -49,6 +50,23 @@ async function game(role = 'valkyrie') {
   for (let i = 0; i < 3 && !g.s.exited && g.s.lastBatch.some((e) => e.type === 'REQ'); i++) await g.type('y');
   const code = await g.s.close();
   check('#quit ends the tutorial with NOTE tutorial-exit and status 0', code === 0 && g.s.events.some((e) => e.kind === 'NOTE' && e.data.id === 'tutorial-exit'), `status ${code}`);
+}
+
+// --- lava: back to the way into the lesson, not a random square (collvey/webhack-engine#60) ---
+{
+  const w = await startWalk('valkyrie');
+  await w.go(6, 15);
+  const hp0 = w.status().hp;
+  let back = 0;
+  for (let i = 0; i < 20; i++) {
+    await w.go(6, 15);
+    await w.type('l'); // the lava of station 5 is at (7,15)
+    if (w.pos().x === 5 && w.pos().y === 11) back++;
+  }
+  check('station 5: walking into the lava 20 times puts the hero just inside the door (5,11) every time', back === 20, `${back}/20`);
+  check('the hero is told what happened', w.log.some((m) => /You fall into the lava!/.test(m)) && w.log.some((m) => /you are back at the start of this lesson/.test(m)));
+  check('nothing burns and nobody "would have died"', w.status().hp === hp0 && !w.log.some((m) => /into flame|would have killed|solid land/i.test(m)), `hp ${w.status().hp}/${hp0}`);
+  await w.s.close();
 }
 
 console.log(`\n${checks.filter(Boolean).length} of ${checks.length} checks passed`);

@@ -28,6 +28,8 @@ extern void NDECL(wh_tutorial_level_made);
 extern void NDECL(wh_tutorial_strip_hero);
 /* allmain.c: once per turn */
 extern void NDECL(wh_tutorial_turn);
+/* trap.c lava_effects(): put the hero back at the lesson's way in; TRUE if done */
+extern boolean NDECL(wh_tutorial_lava);
 /* trap.c (a magic portal), end.c (#quit): end the tutorial game; no return */
 extern void NDECL(wh_tutorial_exit);
 

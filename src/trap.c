@@ -5299,6 +5299,9 @@ lava_effects()
     burn_away_slime();
     if (likes_lava(youmonst.data))
         return FALSE;
+    /* a tutorial game: back to the way into this lesson (whtutorial.c) */
+    if (wh_tutorial && wh_tutorial_lava())
+        return TRUE;
 
     usurvive = Fire_resistance || (Wwalking && dmg < u.uhp);
     /*
