@@ -1960,7 +1960,8 @@ const char *verb;
         bp = strprepend(bp, prefix);
     }
     if (verb) {
-        Strcat(bp, " ");
+        if (nhi18n_uses_articles()) /* zh: no space between the noun and its verb */
+            Strcat(bp, " ");
         Strcat(bp, otense(otmp, verb));
     }
     return bp;
@@ -2007,7 +2008,8 @@ const char *verb;
     char *bp = The(xname(otmp));
 
     if (verb) {
-        Strcat(bp, " ");
+        if (nhi18n_uses_articles()) /* zh: no space between the noun and its verb */
+            Strcat(bp, " ");
         Strcat(bp, otense(otmp, verb));
     }
     return bp;
