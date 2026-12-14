@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 
 STATIC_DCL boolean FDECL(known_hitum, (struct monst *, struct obj *, int *,
                                        int, int, struct attack *, int));
@@ -284,7 +285,7 @@ int *attk_count, *role_roll_penalty;
     }
     if (!mtmp->mcanmove) {
         tmp += 4;
-        if (!rn2(10)) {
+        if (!rn2(10) && !wh_tutorial_foe(mtmp)) {
             mtmp->mcanmove = 1;
             mtmp->mfrozen = 0;
         }
@@ -612,6 +613,10 @@ struct attack *uattk;
     int dieroll = rnd(20);
     int mhit = (tmp > dieroll || u.uswallow);
 
+    /* the tutorial's first fight goes the same way for everyone */
+    if (wh_tutorial_foe(mon))
+        mhit = wh_tutorial_foe_hit(mon);
+
     /* Cleaver attacks three spots, 'mon' and one on either side of 'mon';
        it can't be part of dual-wielding but we guard against that anyway;
        cleave return value reflects status of primary target ('mon') */
@@ -635,6 +640,8 @@ struct attack *uattk;
                                &armorpenalty);
         dieroll = rnd(20);
         mhit = (tmp > dieroll || u.uswallow);
+        if (wh_tutorial_foe(mon))
+            mhit = wh_tutorial_foe_hit(mon);
         malive = known_hitum(mon, uswapwep, &mhit, tmp, armorpenalty, uattk,
                              dieroll);
         /* second passive counter-attack only occurs if second attack hits */
@@ -1169,7 +1176,7 @@ int dieroll;
             obj = 0;
         }
         /* avoid migrating a dead monster */
-        if (mon->mhp > tmp) {
+        if (mon->mhp > tmp && !wh_tutorial_foe(mon)) {
             mhurtle(mon, u.dx, u.dy, 1);
             mdat = mon->data; /* in case of a polymorph trap */
             if (DEADMONSTER(mon))
@@ -1184,7 +1191,7 @@ int dieroll;
                 pline(_("%s %s from your powerful strike!"), Monnam(mon),
                       makeplural(stagger(mon->data, _("stagger"))));
             /* avoid migrating a dead monster */
-            if (mon->mhp > tmp) {
+            if (mon->mhp > tmp && !wh_tutorial_foe(mon)) {
                 mhurtle(mon, u.dx, u.dy, 1);
                 mdat = mon->data; /* in case of a polymorph trap */
                 if (DEADMONSTER(mon))
@@ -1194,6 +1201,9 @@ int dieroll;
         }
     }
 
+    /* the tutorial's first fight: every blow that lands counts the same */
+    if (!already_killed && !thrown && wh_tutorial_foe(mon))
+        tmp = wh_tutorial_foe_damage(mon);
     if (!already_killed)
         mon->mhp -= tmp;
     /* adjustments might have made tmp become less than what

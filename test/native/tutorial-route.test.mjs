@@ -174,13 +174,39 @@ check('the dagger is wielded', said(last, /dagger \(weapon in hand\)/), log.at(-
 // --- 11: melee ---------------------------------------------------------------
 await go(23, 14);
 check('station 11 engraving', log.some((m) => /Hit monsters by walking into them/.test(m)));
-check('a lichen waits at (23,15)', interact().adj.some((a) => a.dx === 0 && a.dy === 1 && /lichen/.test(a.n || '')), JSON.stringify(interact().adj.filter((a) => a.k !== 'floor' && a.k !== 'wall')));
-const turn0 = status().turn;
-for (let i = 0; i < 200 && !log.some((m) => /You kill the lichen|You destroy the lichen/.test(m)); i++) await type('Fj');
-check('the lichen dies', log.some((m) => /You kill the lichen/.test(m)), `${status().turn - turn0} turns`);
+const foe = () => interact().adj.find((a) => a.dx === 0 && a.dy === 1);
+check('a jackal waits at (23,15), awake and hostile', /jackal/.test(foe()?.n || '') && foe()?.k === 'hostile', JSON.stringify(interact().adj.filter((a) => a.k !== 'floor' && a.k !== 'wall')));
+// collvey/webhack-engine#59: it stands still and does not strike while the hero waits beside it
+{
+  const hp0 = status().hp, n0 = log.length;
+  await type('n50s');
+  check('fifty turns beside it: it has not moved and has not attacked', /jackal/.test(foe()?.n || '') && status().hp === hp0 && !log.slice(n0).some((m) => /jackal (bites|misses)|You (dodge|are hit)/i.test(m)), log.slice(n0).join(' | ').slice(-160));
+}
+// a thrown dagger and a kick do not touch it
+{
+  const n0 = log.length;
+  await type('tbj');
+  check('a thrown dagger misses it', log.slice(n0).some((m) => /misses the jackal/.test(m)) && /jackal/.test(foe()?.n || ''), log.slice(n0).join(' | '));
+  const n1 = log.length;
+  await type(CTRL_D + 'j');
+  check('a kick misses it', log.slice(n1).some((m) => /You miss the jackal/.test(m)) && /jackal/.test(foe()?.n || ''), log.slice(n1).join(' | '));
+  // the dagger lies on the jackal's square or bounced: fight on with whatever is in hand
+}
+// the fight goes the same way for everyone: hit, hit, miss, kill
+{
+  const outcome = [];
+  for (let i = 0; i < 4; i++) {
+    const n0 = log.length;
+    await type('Fj');
+    const said = log.slice(n0).join(' | ');
+    outcome.push(/You kill the jackal/.test(said) ? 'kill' : /You miss the jackal/.test(said) ? 'miss' : /You (hit|kick|strike|smite|bash|thrust|slash|stab|punch|bludgeon|whack) the jackal|jackal/.test(said) ? 'hit' : `? ${said}`);
+  }
+  check('four blows: hit, hit, miss, kill', outcome.join(',') === 'hit,hit,miss,kill', outcome.join(',') + (process.env.DBG ? ' <- ' + log.slice(-16).join(' | ') : ''));
+  check('the jackal is gone and the way is free', !/jackal/.test(foe()?.n || ''));
+}
 
 // --- the tutorial rules over the whole route ---------------------------------
-check('no monster other than the lichen was ever met', !log.some((m) => /You (kill|hit|miss) (?!the lichen|it)/.test(m)));
+check('no monster other than the jackal was ever met', !log.some((m) => /You (kill|hit|miss) (?!the jackal|it)/.test(m)));
 await type('S');
 check('saving is refused', said(last, /There is nothing to save in the tutorial/), log.at(-1));
 
