@@ -118,7 +118,8 @@ check('a wolf is displayed behind the iron bars', [1, 2, 3, 4].some((y) => shown
 m = mark();
 let shots = 0;
 for (; shots < 6; shots++) { await type('f'); if (!pending('PROMPT_YN') || !/direction/.test(w.last.findLast((e) => e.type === 'REQ').data.q)) { await w.send(ESC); break; } await type('h'); }
-check('"f" fires west through the bars at the wolf', shots >= 3 && since(m, /rock (hits|misses) the wolf/), `${shots} shots; ${tail(m)}`);
+// a role that fires volleys (a Samurai) can empty the quiver in fewer than three commands
+check('"f" fires west through the bars at the wolf', (shots >= 3 || since(m, /You have no ammunition readied/)) && since(m, /rock (hits|misses) the wolf/), `${shots} shots; ${tail(m)}`);
 const t0 = status().turn;
 await type('.');
 check('"." waits: at most a turn passes and the hero stays put', status().turn - t0 <= 1 && pos().x === 31 && pos().y === 2, `${status().turn - t0}`);
