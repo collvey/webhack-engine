@@ -109,7 +109,7 @@ async function go(x, y) {
     await type(',');
     await type('wb');
     await go(23, 14);
-    for (let i = 0; i < 200 && !log.some((m) => /You kill the lichen/.test(m)); i++) await type('Fj');
+    for (let i = 0; i < 12 && !log.some((m) => /You kill the jackal/.test(m)); i++) await type('Fj');
     await go(23, 16);
   }
   return {

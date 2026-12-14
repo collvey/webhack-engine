@@ -30,6 +30,11 @@ extern void NDECL(wh_tutorial_strip_hero);
 extern void NDECL(wh_tutorial_turn);
 /* trap.c lava_effects(): put the hero back at the lesson's way in; TRUE if done */
 extern boolean NDECL(wh_tutorial_lava);
+/* The foe of the first fight (whtutorial.c): is this it; does this blow in
+   melee land; what does a blow that landed take off */
+extern boolean FDECL(wh_tutorial_foe, (struct monst *));
+extern boolean FDECL(wh_tutorial_foe_hit, (struct monst *));
+extern int FDECL(wh_tutorial_foe_damage, (struct monst *));
 /* trap.c (a magic portal), end.c (#quit): end the tutorial game; no return */
 extern void NDECL(wh_tutorial_exit);
 

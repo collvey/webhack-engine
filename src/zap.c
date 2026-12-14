@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whnote.h"
 
 /* Disintegration rays have special treatment; corpses are never left.
@@ -153,6 +154,12 @@ struct obj *otmp;
 
     notonhead = (mtmp->mx != bhitpos.x || mtmp->my != bhitpos.y);
     skilled_spell = (otmp && otmp->oclass == SPBOOK_CLASS && otmp->blessed);
+
+    /* the foe of the tutorial's first fight is beaten in melee only */
+    if (wh_tutorial_foe(mtmp)) {
+        miss((otmp && otmp->oclass == WAND_CLASS) ? _("wand") : _("spell"), mtmp);
+        return 0;
+    }
 
     switch (otyp) {
     case WAN_STRIKING:
@@ -4138,7 +4145,7 @@ boolean say; /* Announce out of sight hit/miss events if true */
                 mon->mstrategy &= ~STRAT_WAITMASK;
  buzzmonst:
             notonhead = (mon->mx != bhitpos.x || mon->my != bhitpos.y);
-            if (zap_hit(find_mac(mon), spell_type)) {
+            if (!wh_tutorial_foe(mon) && zap_hit(find_mac(mon), spell_type)) {
                 if (mon_reflects(mon, (char *) 0)) {
                     if (cansee(mon->mx, mon->my)) {
                         hit(fltxt, mon, exclam(0));

@@ -6,6 +6,7 @@
 /* Contains code for 't' (throw) */
 
 #include "hack.h"
+#include "whtutorial.h"
 
 STATIC_DCL int FDECL(throw_obj, (struct obj *, int));
 STATIC_DCL boolean FDECL(ok_to_throw, (int *));
@@ -1552,6 +1553,11 @@ register struct obj *obj; /* thrownobj or kickedobj or uwep */
      * Certain items which don't in themselves do damage ignore 'tmp'.
      * Distance and monster size affect chance to hit.
      */
+    /* the foe of the tutorial's first fight is beaten in melee only */
+    if (wh_tutorial_foe(mon)) {
+        tmiss(obj, mon, TRUE);
+        return 0;
+    }
     tmp = -1 + Luck + find_mac(mon) + u.uhitinc
           + maybe_polyd(youmonst.data->mlevel, u.ulevel);
     if (ACURR(A_DEX) < 4)

@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whnote.h"
 
 #define is_bigfoot(x) ((x) == &mons[PM_SASQUATCH])
@@ -39,6 +40,12 @@ boolean clumsy;
     int dmg = (ACURRSTR + ACURR(A_DEX) + ACURR(A_CON)) / 15;
     int specialdmg, kick_skill = P_NONE;
     boolean trapkilled = FALSE;
+
+    /* the foe of the tutorial's first fight is beaten with a weapon in hand */
+    if (wh_tutorial_foe(mon)) {
+        You(_("miss %s."), mon_nam(mon));
+        return;
+    }
 
     if (uarmf && uarmf->otyp == KICKING_BOOTS)
         dmg += 5;

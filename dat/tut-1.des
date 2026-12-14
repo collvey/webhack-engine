@@ -142,7 +142,7 @@ ENGRAVING:(21,14),burn,"Wield weapons with 'w'"
 
 # 11 Melee
 ENGRAVING:(22,13),burn,"Hit monsters by walking into them."
-MONSTER:('F',"lichen"),(23,15),asleep
+MONSTER:('d',"jackal"),(23,15),hostile
 
 # 12 Graduation
 ENGRAVING:(24,16),burn,"Now you know the very basics. You can leave the tutorial via the magic portal."

@@ -6,6 +6,12 @@
 
 boolean wh_tutorial = FALSE;
 
+/* The foe of the first fight (station 11), by the square it never leaves:
+   map (23,15) of tut-1.des. See wh_tutorial_foe() at the end of the file. */
+#define WH_TUT_FOE_X (23 + 3)
+#define WH_TUT_FOE_Y (15 + 3)
+static boolean wh_tut_foe_missed = FALSE;
+
 extern void NDECL(wh_reset_invlet); /* invent.c */
 
 /* Levels 1 and 2 of the main dungeon are the two tutorial levels. */
@@ -33,6 +39,21 @@ wh_tutorial_level_made()
     for (ttmp = ftrap; ttmp; ttmp = ttmp->ntrap)
         if (ttmp->ttyp == MAGIC_PORTAL)
             ttmp->tseen = 1;
+
+    /* the foe of the first fight stands still and takes exactly three hits
+       (below); it is awake, so that it does not look like scenery */
+    wh_tut_foe_missed = FALSE;
+    if (!strcmp(wh_tutorial_level(), "tut-1")) {
+        struct monst *foe = m_at(WH_TUT_FOE_X, WH_TUT_FOE_Y);
+
+        if (foe) {
+            foe->mhp = foe->mhpmax = 3;
+            foe->msleeping = 0;
+            foe->mcanmove = 0; /* with mfrozen 0: for good */
+            foe->mfrozen = 0;
+            foe->mpeaceful = 0;
+        }
+    }
 
     /* 5.0 gives a Monk leather gloves to wear instead of leather armour:
        body armour would spoil a Monk's martial arts */
@@ -148,4 +169,50 @@ wh_tutorial_lava()
         return TRUE;
     }
     return FALSE;
+}
+
+/* collvey/webhack-engine#59: the first fight teaches what a hit, a miss and
+ * a kill look like, so it goes the same way for every hero: two blows land,
+ * the third misses, the fourth kills. The foe cannot move or strike back,
+ * and nothing but a blow in melee touches it (a thrown dagger, a kick, a
+ * spell or a wand all miss), so the lesson cannot be skipped or spoilt.
+ *
+ * The foe is known by its square, which it never leaves, and the count is
+ * kept in its hit points (3, 2, 1) so that it needs no bookkeeping of its
+ * own beyond "has the miss happened yet". */
+boolean
+wh_tutorial_foe(mtmp)
+struct monst *mtmp;
+{
+    const char *lev;
+
+    if (!wh_tutorial || !mtmp || mtmp == &youmonst)
+        return FALSE;
+    lev = wh_tutorial_level();
+    return (boolean) (lev && !strcmp(lev, "tut-1")
+                      && mtmp->mx == WH_TUT_FOE_X && mtmp->my == WH_TUT_FOE_Y
+                      && !mtmp->mtame && !mtmp->mcanmove);
+}
+
+/* uhitm.c, once per blow in melee: does this one land? */
+boolean
+wh_tutorial_foe_hit(mtmp)
+struct monst *mtmp;
+{
+    if (mtmp->mhp > 1)
+        return TRUE; /* the first two blows */
+    if (!wh_tut_foe_missed) {
+        wh_tut_foe_missed = TRUE;
+        return FALSE; /* the third */
+    }
+    return TRUE; /* the fourth, and any after it */
+}
+
+/* uhitm.c hmon_hitmon(): what a blow that landed takes off: one hit point
+   while the foe has more than one, then all that is left */
+int
+wh_tutorial_foe_damage(mtmp)
+struct monst *mtmp;
+{
+    return (mtmp->mhp > 1) ? 1 : mtmp->mhp;
 }
