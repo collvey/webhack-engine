@@ -214,10 +214,20 @@ check('saving is refused', said(last, /There is nothing to save in the tutorial/
 await go(26, 16);
 check('station 12 engravings', log.some((m) => /Now you know the very basics/.test(m)) && log.some((m) => /Step into this portal to leave the tutorial/.test(m)));
 check('the exit portal at (27,16) is displayed without searching', shown(27, 16) === '^', `shows '${shown(27, 16)}'`);
+// collvey/webhack-client#114: the portal asks first; "no" keeps the hero in the tutorial
 await type('l');
+const asked = () => last.some((e) => e.type === 'REQ' && e.kind === 'PROMPT_YN' && /Leave the tutorial and start the real game\?/.test(e.data.q));
+check('stepping into the portal sends NOTE tutorial-portal and asks whether to leave', asked() && s.events.some((e) => e.kind === 'NOTE' && e.data.id === 'tutorial-portal'), JSON.stringify(last.filter((e) => e.type === 'REQ').map((e) => e.data)));
+await type('n');
+check('"no": the hero stays in the tutorial, standing on the portal, and is told how to leave later', !s.exited && pos().x === 27 && pos().y === 16 && !s.events.some((e) => e.kind === 'NOTE' && e.data.id === 'tutorial-exit') && log.some((m) => /You stay in the tutorial/.test(m)), JSON.stringify(pos()));
+await type('h');
+check('the game goes on: the hero can walk off the portal', pos().x === 26 && pos().y === 16, JSON.stringify(pos()));
+await type('l');
+check('stepping in again asks again', asked());
+await type('y');
 const code = await s.close();
 const exit = s.events.filter((e) => e.kind === 'NOTE' && e.data.id === 'tutorial-exit');
-check('stepping into the portal sends NOTE tutorial-exit', exit.length === 1);
+check('"yes" sends NOTE tutorial-exit', exit.length === 1);
 check('the engine then exits cleanly, with an EXIT event and status 0', code === 0 && s.events.some((e) => e.kind === 'EXIT'), `status ${code}`);
 check('no tombstone and no score were shown', !log.some((m) => /REST IN PEACE|Goodbye|You (died|quit)/i.test(m)));
 check('nothing was saved', fs.readdirSync('/nethack_data').every((f) => !/save|record|bon/i.test(f)), fs.readdirSync('/nethack_data').join(' '));

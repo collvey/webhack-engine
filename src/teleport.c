@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "whtutorial.h"
+#include "whnote.h"
 
 STATIC_DCL boolean FDECL(tele_jump_ok, (int, int, int, int));
 STATIC_DCL boolean FDECL(teleok, (int, int, BOOLEAN_P));
@@ -1036,6 +1037,14 @@ register struct trap *ttmp;
        level files give their portals no destination */
     if (wh_tutorial) {
         You(_("activated a magic portal!"));
+        /* collvey/webhack-client#114: ask first, so that a player who walked
+           in by mistake can go back to the lessons. The note lets the client
+           show its own two buttons for the question that follows. */
+        wh_note("tutorial-portal", -1, "");
+        if (yn(_("Leave the tutorial and start the real game?")) != 'y') {
+            pline(_("You stay in the tutorial.  Step into the portal again when you want to leave."));
+            return;
+        }
         wh_tutorial_exit();
         /*NOTREACHED*/
     }

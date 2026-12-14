@@ -315,6 +315,7 @@ await type('>');
 check('">" goes down again, onto the stairs', status().dlvl === 2 && interact().hx === up.x && interact().hy === up.y, `Dlvl ${status().dlvl}`);
 await walkTo({ x: portal.x - 1, y: portal.y });
 await type('l');
+await type('y'); // the portal asks first (collvey/webhack-client#114)
 const code = await s.close();
 check('the portal of the second level ends the tutorial', s.events.filter((e) => e.kind === 'NOTE' && e.data.id === 'tutorial-exit').length === 1 && code === 0, `status ${code}`);
 
