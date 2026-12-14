@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "mfndpos.h"
 #include "artifact.h"
 
@@ -188,7 +189,10 @@ mon_regen(mon, digest_meal)
 struct monst *mon;
 boolean digest_meal;
 {
-    if (mon->mhp < mon->mhpmax && (moves % 20 == 0 || regenerates(mon->data)))
+    /* (the foe of the tutorial's first fight keeps count of the blows in its
+       hit points: they do not come back) */
+    if (mon->mhp < mon->mhpmax && (moves % 20 == 0 || regenerates(mon->data))
+        && !wh_tutorial_foe(mon))
         mon->mhp++;
     if (mon->mspec_used)
         mon->mspec_used--;

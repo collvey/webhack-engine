@@ -1471,7 +1471,8 @@ boolean mon_notices;
     /* ditto for immobilized target */
     if (!mon->mcanmove || !mon->data->mmove) {
         tmp += 4;
-        if (mon_notices && mon->data->mmove && !rn2(10)) {
+        if (mon_notices && mon->data->mmove && !rn2(10)
+            && !wh_tutorial_foe(mon)) {
             mon->mcanmove = 1;
             mon->mfrozen = 0;
         }

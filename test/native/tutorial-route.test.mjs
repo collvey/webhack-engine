@@ -201,7 +201,7 @@ check('a jackal waits at (23,15), awake and hostile', /jackal/.test(foe()?.n || 
     const said = log.slice(n0).join(' | ');
     outcome.push(/You kill the jackal/.test(said) ? 'kill' : /You miss the jackal/.test(said) ? 'miss' : /You (hit|kick|strike|smite|bash|thrust|slash|stab|punch|bludgeon|whack) the jackal|jackal/.test(said) ? 'hit' : `? ${said}`);
   }
-  check('four blows: hit, hit, miss, kill', outcome.join(',') === 'hit,hit,miss,kill', outcome.join(',') + (process.env.DBG ? ' 
+  check('four blows: hit, hit, miss, kill', outcome.join(',') === 'hit,hit,miss,kill', outcome.join(',') + (process.env.DBG ? ' <- ' + log.slice(-16).join(' | ') : ''));
   check('the jackal is gone and the way is free', !/jackal/.test(foe()?.n || ''));
 }
 

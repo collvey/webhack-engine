@@ -285,7 +285,7 @@ int *attk_count, *role_roll_penalty;
     }
     if (!mtmp->mcanmove) {
         tmp += 4;
-        if (!rn2(10)) {
+        if (!rn2(10) && !wh_tutorial_foe(mtmp)) {
             mtmp->mcanmove = 1;
             mtmp->mfrozen = 0;
         }

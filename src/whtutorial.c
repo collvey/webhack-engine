@@ -189,9 +189,16 @@ struct monst *mtmp;
     if (!wh_tutorial || !mtmp || mtmp == &youmonst)
         return FALSE;
     lev = wh_tutorial_level();
-    return (boolean) (lev && !strcmp(lev, "tut-1")
-                      && mtmp->mx == WH_TUT_FOE_X && mtmp->my == WH_TUT_FOE_Y
-                      && !mtmp->mtame && !mtmp->mcanmove);
+    if (!lev || strcmp(lev, "tut-1") || mtmp->mx != WH_TUT_FOE_X
+        || mtmp->my != WH_TUT_FOE_Y || mtmp->mtame)
+        return FALSE;
+    /* It is known by its square alone. Being attacked frees a helpless
+       monster one time in ten (find_roll_to_hit(), thitmonst()); whatever
+       else might, it stays put for as long as it is the foe. */
+    mtmp->mcanmove = 0;
+    mtmp->mfrozen = 0;
+    mtmp->msleeping = 0;
+    return TRUE;
 }
 
 /* uhitm.c, once per blow in melee: does this one land? */
