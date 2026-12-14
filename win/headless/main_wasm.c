@@ -166,6 +166,13 @@ int main(int argc, char* argv[]) {
     /* Initialize window port */
     init_nhwindows(&argc, argv);
     
+    /* This port never calls sys_early_init(), so the SEDUCE option was left at
+     * zero and succubi/incubi fell back to the SEDUCE=0 attacks (a life-draining
+     * bite and claws) instead of their encounter. Turn it on, as stock NetHack
+     * does by default; a SEDUCE=0 line in sysconf still turns it off. Must come
+     * before initoptions(), which reads sysconf. */
+    sysopt.seduce = 1;
+
     /* Set up options */
     initoptions();
     
