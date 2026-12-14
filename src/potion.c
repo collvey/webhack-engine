@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whtutorial.h"
 #include "whinteract.h"
 
 boolean notonhead = FALSE;
@@ -542,7 +543,10 @@ dodrink()
     otmp->in_use = TRUE; /* you've opened the stopper */
 
     potion_descr = OBJ_DESCR(objects[otmp->otyp]);
-    if (potion_descr) {
+    /* (a tutorial game: the potion of station 25 is a lesson; when it looked
+       milky or smoky it now and then let out a ghost, or a djinni with a
+       wish, in place of what the card says it does) */
+    if (potion_descr && !wh_tutorial) {
         if (!strcmp(potion_descr, "milky")
             && !(mvitals[PM_GHOST].mvflags & G_GONE)
             && !rn2(POTION_OCCUPANT_CHANCE(mvitals[PM_GHOST].born))) {

@@ -114,10 +114,13 @@ await type('Q'); await type(rocks);
 check('rocks go into the quiver', since(m, /rocks? \(in quiver/), tail(m));
 await go(36, 1); await go(35, 4); await go(33, 4); await go(31, 2);
 check('the engravings on firing, the quiver and waiting', since(m, /Use 'f' to fire missiles/) && since(m, /Use 'Q' to put items in it/) && since(m, /You can wait a turn with '\.'/));
-check('a wolf is displayed behind the iron bars', [1, 2, 3, 4].some((y) => shown(29, y) === 'd') && shown(30, 2) === '#', `${[1, 2, 3, 4].map((y) => shown(29, y)).join('')} ${shown(30, 2)}`);
+// the wolf stays on its square, in line with the firing row (collvey/webhack-client#120)
+check('the wolf is on (29,2), behind the iron bars', shown(29, 2) === 'd' && shown(30, 2) === '#', `${[1, 2, 3, 4].map((y) => shown(29, y)).join('')} ${shown(30, 2)}`);
 m = mark();
 let shots = 0;
-for (; shots < 6; shots++) { await type('f'); if (!pending('PROMPT_YN') || !/direction/.test(w.last.findLast((e) => e.type === 'REQ').data.q)) { await w.send(ESC); break; } await type('h'); }
+// With an empty quiver "f" asks "What do you want to throw?". That question is a request, and a
+// request is answered (Esc as its answer); a bare Esc key leaves it open and the game waits on.
+for (; shots < 6; shots++) { await type('f'); if (!pending('PROMPT_YN') || !/direction/.test(w.last.findLast((e) => e.type === 'REQ').data.q)) { for (let i = 0; i < 4 && pending(); i++) await type(String.fromCharCode(27)); break; } await type('h'); }
 // a role that fires volleys (a Samurai) can empty the quiver in fewer than three commands
 check('"f" fires west through the bars at the wolf', (shots >= 3 || since(m, /You have no ammunition readied/)) && since(m, /rock (hits|misses) the wolf/), `${shots} shots; ${tail(m)}`);
 const t0 = status().turn;
