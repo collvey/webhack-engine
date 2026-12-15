@@ -9,6 +9,7 @@
 #include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
 #include "whtutorial.h"
 #include "whestimate.h"
+extern int FDECL(wh_light_sources_json, (char *, int));
 
 #ifdef HEADLESS
 
@@ -425,7 +426,56 @@ emit_map_frame_ex(int force)
             }
         }
     }
-    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}");
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]");
+
+    /* What the client's lighting needs (collvey/webhack-engine#72):
+     *   "seen": per row, 80 bits in hex: the squares in sight now (cansee);
+     *   "lit":  the same shape: a square in sight is lit now (the room's own
+     *           light or a light source reaching it); a square seen before
+     *           is as the hero remembers it; a square never seen is 0;
+     *   "src":  the light sources the hero knows of (light.c).
+     * Nothing here shows more than the map does: a square never seen has no
+     * bit in either. */
+    if (sizeof(buf) - pos > 4096) {
+        static const char hex[] = "0123456789abcdef";
+        int pass, sight = !(u.uswallow || Blind);
+
+        pos += snprintf(buf + pos, sizeof(buf) - pos, ",\"light\":{");
+        for (pass = 0; pass < 2; pass++) {
+            pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"%s\":[", pass ? "," : "", pass ? "lit" : "seen");
+            for (y = 0; y < MAP_ROWS && y < ROWNO; y++) {
+                char row[COLNO / 4 + 2];
+                int nib = 0, bits = 0, len = 0;
+
+                for (x = 0; x < COLNO; x++) {
+                    int on = 0;
+
+                    if (isok(x, y)) {
+                        int insight = sight && cansee(x, y);
+
+                        if (!pass)
+                            on = insight;
+                        else if (insight)
+                            on = levl[x][y].lit || templit(x, y);
+                        else if (levl[x][y].seenv)
+                            on = levl[x][y].waslit;
+                    }
+                    nib = (nib << 1) | (on ? 1 : 0);
+                    if (++bits == 4) {
+                        row[len++] = hex[nib];
+                        nib = bits = 0;
+                    }
+                }
+                row[len] = '\0';
+                pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"%s\"", y ? "," : "", row);
+            }
+            pos += snprintf(buf + pos, sizeof(buf) - pos, "]");
+        }
+        pos += snprintf(buf + pos, sizeof(buf) - pos, ",\"src\":[");
+        pos += wh_light_sources_json(buf + pos, (int) (sizeof(buf) - pos) - 8);
+        pos += snprintf(buf + pos, sizeof(buf) - pos, "]}");
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "}");
 
     emit_event("MAP_FRAME", buf);
     g_map_dirty = 0;

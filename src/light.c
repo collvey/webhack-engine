@@ -811,4 +811,82 @@ wiz_light_sources()
     return 0;
 }
 
+/*
+ * WebHack (collvey/webhack-engine#72): the light sources the hero knows of,
+ * as the items of a JSON array, for the client's lighting. A source is
+ * listed when the hero carries it or when its square is in sight; a light
+ * carried or shed by a monster only when the hero senses that monster.
+ * k: "hero" (carried by the hero), "floor" (an object lying somewhere),
+ * "mon" (a monster that sheds light, or one carrying a light).
+ * Reads only; ls->x and ls->y are left as the last vision pass set them.
+ * Returns the number of characters written.
+ */
+int
+wh_light_sources_json(buf, size)
+char *buf;
+int size;
+{
+    light_source *ls;
+    int pos = 0, n = 0;
+    xchar x, y;
+
+    buf[0] = '\0';
+    if (u.uswallow || Blind)
+        return 0;
+    for (ls = light_base; ls; ls = ls->next) {
+        const char *kind = 0;
+        int what = -1;
+        struct monst *mtmp = 0;
+
+        if (size - pos < 96)
+            break;
+        if (ls->flags & LSF_NEEDS_FIXUP)
+            continue;
+        if (ls->type == LS_OBJECT) {
+            struct obj *obj = ls->id.a_obj;
+
+            if (!obj || !get_obj_location(obj, &x, &y, 0))
+                continue;
+            what = obj->otyp;
+            if (obj->where == OBJ_INVENT) {
+                kind = "hero";
+            } else if (obj->where == OBJ_MINVENT) {
+                mtmp = obj->ocarry;
+                kind = "mon";
+            } else {
+                kind = "floor";
+            }
+        } else if (ls->type == LS_MONSTER) {
+            mtmp = ls->id.a_monst;
+            if (!mtmp || !get_mon_location(mtmp, &x, &y, 0))
+                continue;
+            if (mtmp == &youmonst) {
+                kind = "hero";
+            } else {
+                kind = "mon";
+                what = monsndx(mtmp->data);
+            }
+        } else {
+            continue;
+        }
+        if (!isok(x, y))
+            continue;
+        if (strcmp(kind, "hero")) {
+            if (!cansee(x, y))
+                continue;
+            if (mtmp && mtmp != &youmonst && !canspotmon(mtmp))
+                continue;
+        }
+        pos += snprintf(buf + pos, (size_t) (size - pos),
+                        "%s{\"x\":%d,\"y\":%d,\"r\":%d,\"k\":\"%s\"",
+                        n ? "," : "", (int) x, (int) y, (int) ls->range, kind);
+        if (what >= 0)
+            pos += snprintf(buf + pos, (size_t) (size - pos), ",\"%s\":%d",
+                            (ls->type == LS_OBJECT) ? "o" : "m", what);
+        pos += snprintf(buf + pos, (size_t) (size - pos), "}");
+        n++;
+    }
+    return pos;
+}
+
 /*light.c*/

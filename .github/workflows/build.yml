@@ -78,6 +78,7 @@ jobs:
           node test/native/run-action.test.mjs
           node test/native/tutorial-zh.test.mjs
           node test/native/estimate.test.mjs
+          node test/native/light.test.mjs
 
       - name: Write release manifest
         run: |
