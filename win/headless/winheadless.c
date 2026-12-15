@@ -231,7 +231,8 @@ wh_note_at(const char *id, int x, int y, int glyph, const char *text)
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
    just shown ("Where do you want to center the cloud?"), goal what getpos()
    asks for, <x,y> the starting cursor, valid whether '$' can show the valid
-   positions, shown whether they are showing now (wh_getpos_hilite). */
+   positions, shown whether they are showing now (wh_getpos_hilite), browse
+   the TER_ bits while browse_map() is only showing the map (else 0). */
 static char g_getpos_prompt[1024], g_getpos_goal[1024];
 static int g_getpos_x, g_getpos_y, g_getpos_valid;
 
@@ -241,9 +242,14 @@ emit_getpos(int shown)
     char buf[2600];
 
     snprintf(buf, sizeof buf,
-             "{\"active\":true,\"prompt\":\"%s\",\"goal\":\"%s\",\"x\":%d,\"y\":%d,\"valid\":%s,\"shown\":%s}",
+             "{\"active\":true,\"prompt\":\"%s\",\"goal\":\"%s\",\"x\":%d,\"y\":%d,\"valid\":%s,\"shown\":%s,\"browse\":%d}",
              g_getpos_prompt, g_getpos_goal, g_getpos_x, g_getpos_y,
-             g_getpos_valid ? "true" : "false", shown ? "true" : "false");
+             g_getpos_valid ? "true" : "false", shown ? "true" : "false",
+             /* browse_map(): the player is only looking at what a detection or
+                #terrain shows, no position is wanted.  The TER_ bits say what
+                is shown (1 map, 2 traps, 4 objects, 8 monsters, 16 by magic);
+                0 for an ordinary getpos (collvey/webhack-client#126) */
+             (int) iflags.terrainmode);
     emit_event("GETPOS", buf);
 }
 
