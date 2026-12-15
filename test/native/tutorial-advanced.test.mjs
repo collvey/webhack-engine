@@ -266,6 +266,11 @@ await pickup(/potion/);
 const potion = letter(/potion/);
 await type('q'); await type(potion);
 check('the potion shows objects and lets the player browse the map', since(m, /You detect the presence of objects/) && w.last.some((e) => e.kind === 'GETPOS'), tail(m));
+{
+  // browse has TER_DETECT (16) and TER_OBJ (4) set; an ordinary getpos says 0 (collvey/webhack-client#126)
+  const g = w.last.filter((e) => e.kind === 'GETPOS' && e.data.active).pop();
+  check('the GETPOS event says the player is browsing detected objects', !!g && (g.data.browse & 20) === 20, JSON.stringify(g?.data));
+}
 await w.send(ESC);
 check('Esc ends the browsing', !pending() && pos().x === 72);
 
