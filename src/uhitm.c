@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "whtutorial.h"
+#include "whestimate.h"
 
 STATIC_DCL boolean FDECL(known_hitum, (struct monst *, struct obj *, int *,
                                        int, int, struct attack *, int));
@@ -23,7 +24,7 @@ STATIC_DCL void NDECL(end_engulf);
 STATIC_DCL int FDECL(gulpum, (struct monst *, struct attack *));
 STATIC_DCL boolean FDECL(hmonas, (struct monst *));
 STATIC_DCL void FDECL(nohandglow, (struct monst *));
-STATIC_DCL boolean FDECL(shade_aware, (struct obj *));
+/* (shade_aware() is declared in whestimate.h: the damage estimate uses it) */
 
 extern boolean notonhead; /* for long worms */
 
@@ -270,7 +271,8 @@ int *attk_count, *role_roll_penalty;
     /* some actions should occur only once during multiple attacks */
     if (!(*attk_count)++) {
         /* knight's chivalry or samurai's giri */
-        check_caitiff(mtmp);
+        if (!wh_estimating)
+            check_caitiff(mtmp);
     }
 
     /* adjust vs. (and possibly modify) monster state */
@@ -280,12 +282,14 @@ int *attk_count, *role_roll_penalty;
         tmp += 2;
 
     if (mtmp->msleeping) {
-        mtmp->msleeping = 0;
+        if (!wh_estimating)
+            mtmp->msleeping = 0;
         tmp += 2;
     }
     if (!mtmp->mcanmove) {
         tmp += 4;
-        if (!rn2(10) && !wh_tutorial_foe(mtmp)) {
+        /* (an estimate changes nothing and rolls nothing) */
+        if (!wh_estimating && !rn2(10) && !wh_tutorial_foe(mtmp)) {
             mtmp->mcanmove = 1;
             mtmp->mfrozen = 0;
         }
@@ -1359,7 +1363,7 @@ int dieroll;
     return destroyed ? FALSE : TRUE;
 }
 
-STATIC_OVL boolean
+boolean
 shade_aware(obj)
 struct obj *obj;
 {
