@@ -7,7 +7,10 @@
 
 #include "hack.h"
 #include "whtutorial.h"
+#include "whestimate.h"
 
+STATIC_DCL int FDECL(thit_base, (struct monst *, struct obj *, BOOLEAN_P, BOOLEAN_P));
+STATIC_DCL int FDECL(thit_weapon, (struct monst *, struct obj *, int, BOOLEAN_P));
 STATIC_DCL int FDECL(throw_obj, (struct obj *, int));
 STATIC_DCL boolean FDECL(ok_to_throw, (int *));
 STATIC_DCL void NDECL(autoquiver);
@@ -29,83 +32,25 @@ static NEARDATA const char bullets[] = { ALLOW_COUNT, COIN_CLASS, ALL_CLASSES,
 
 /* thrownobj (decl.c) tracks an object until it lands */
 
-extern boolean notonhead; /* for long worms */
-
-/* Throw the selected object, asking for direction */
-STATIC_OVL int
-throw_obj(obj, shotlimit)
+/*
+ * The largest volley `obj' allows, before the dice are rolled (throw_obj()
+ * rolls rnd() of it; the damage estimate of whestimate.c reports 1..limit).
+ * *volley: the object is thrown as a volley at all (more than one in the
+ * stack, the launcher fits, the hero is not confused or stunned).
+ * *slow: a crossbow without the strength to load it quickly, which rolls a
+ * second time.
+ */
+int
+wh_volley_limit(obj, volley, slow)
 struct obj *obj;
-int shotlimit;
+boolean *volley, *slow;
 {
-    struct obj *otmp;
     int multishot;
     schar skill;
-    long wep_mask;
-    boolean twoweap, weakmultishot;
+    boolean weakmultishot;
 
-    /* ask "in what direction?" */
-    if (!getdir((char *) 0)) {
-        /* No direction specified, so cancel the throw;
-         * might need to undo an object split.
-         * We used to use freeinv(obj),addinv(obj) here, but that can
-         * merge obj into another stack--usually quiver--even if it hadn't
-         * been split from there (possibly triggering a panic in addinv),
-         * and freeinv+addinv potentially has other side-effects.
-         */
-        if (obj->o_id == context.objsplit.parent_oid
-            || obj->o_id == context.objsplit.child_oid)
-            (void) unsplitobj(obj);
-        return 0; /* no time passes */
-    }
-
-    /*
-     * Throwing money is usually for getting rid of it when
-     * a leprechaun approaches, or for bribing an oncoming
-     * angry monster.  So throw the whole object.
-     *
-     * If the money is in quiver, throw one coin at a time,
-     * possibly using a sling.
-     */
-    if (obj->oclass == COIN_CLASS && obj != uquiver)
-        return throw_gold(obj);
-
-    if (!canletgo(obj, "throw"))
-        return 0;
-    if (obj->oartifact == ART_MJOLLNIR && obj != uwep) {
-        pline(_("%s must be wielded before it can be thrown."), The(xname(obj)));
-        return 0;
-    }
-    if ((obj->oartifact == ART_MJOLLNIR && ACURR(A_STR) < STR19(25))
-        || (obj->otyp == BOULDER && !throws_rocks(youmonst.data))) {
-        pline(_("It's too heavy."));
-        return 1;
-    }
-    if (!u.dx && !u.dy && !u.dz) {
-        You(_("cannot throw an object at yourself."));
-        return 0;
-    }
-    u_wipe_engr(2);
-    if (!uarmg && obj->otyp == CORPSE && touch_petrifies(&mons[obj->corpsenm])
-        && !Stone_resistance) {
-        You(_("throw %s with your bare %s."),
-            corpse_xname(obj, (const char *) 0, CXN_PFX_THE),
-            /* throwing with one hand, but pluralize since the
-               expression "with your bare hands" sounds better */
-            makeplural(body_part(HAND)));
-        Sprintf(killer.name, _("throwing %s bare-handed"), killer_xname(obj));
-        instapetrify(killer.name);
-    }
-    if (welded(obj)) {
-        weldmsg(obj);
-        return 1;
-    }
-    if (is_wet_towel(obj))
-        dry_a_towel(obj, -1, FALSE);
-
-    /* Multishot calculations
-     * (potential volley of up to N missiles; default for N is 1)
-     */
     multishot = 1;
+    *volley = *slow = FALSE;
     skill = objects[obj->otyp].oc_skill;
     if (obj->quan > 1L /* no point checking if there's only 1 */
         /* ammo requires corresponding launcher be wielded */
@@ -186,12 +131,95 @@ int shotlimit;
                 break; /* No bonus */
             }
 
+        *volley = TRUE;
+        *slow = (multishot > 1 && skill == -P_CROSSBOW
+                 && ammo_and_launcher(obj, uwep)
+                 && (int) ACURRSTR < (Race_if(PM_GNOME) ? 16 : 18));
+    }
+    return multishot;
+}
+
+extern boolean notonhead; /* for long worms */
+
+/* Throw the selected object, asking for direction */
+STATIC_OVL int
+throw_obj(obj, shotlimit)
+struct obj *obj;
+int shotlimit;
+{
+    struct obj *otmp;
+    int multishot;
+    long wep_mask;
+    boolean twoweap, volley, slow;
+
+    /* ask "in what direction?" */
+    if (!getdir((char *) 0)) {
+        /* No direction specified, so cancel the throw;
+         * might need to undo an object split.
+         * We used to use freeinv(obj),addinv(obj) here, but that can
+         * merge obj into another stack--usually quiver--even if it hadn't
+         * been split from there (possibly triggering a panic in addinv),
+         * and freeinv+addinv potentially has other side-effects.
+         */
+        if (obj->o_id == context.objsplit.parent_oid
+            || obj->o_id == context.objsplit.child_oid)
+            (void) unsplitobj(obj);
+        return 0; /* no time passes */
+    }
+
+    /*
+     * Throwing money is usually for getting rid of it when
+     * a leprechaun approaches, or for bribing an oncoming
+     * angry monster.  So throw the whole object.
+     *
+     * If the money is in quiver, throw one coin at a time,
+     * possibly using a sling.
+     */
+    if (obj->oclass == COIN_CLASS && obj != uquiver)
+        return throw_gold(obj);
+
+    if (!canletgo(obj, "throw"))
+        return 0;
+    if (obj->oartifact == ART_MJOLLNIR && obj != uwep) {
+        pline(_("%s must be wielded before it can be thrown."), The(xname(obj)));
+        return 0;
+    }
+    if ((obj->oartifact == ART_MJOLLNIR && ACURR(A_STR) < STR19(25))
+        || (obj->otyp == BOULDER && !throws_rocks(youmonst.data))) {
+        pline(_("It's too heavy."));
+        return 1;
+    }
+    if (!u.dx && !u.dy && !u.dz) {
+        You(_("cannot throw an object at yourself."));
+        return 0;
+    }
+    u_wipe_engr(2);
+    if (!uarmg && obj->otyp == CORPSE && touch_petrifies(&mons[obj->corpsenm])
+        && !Stone_resistance) {
+        You(_("throw %s with your bare %s."),
+            corpse_xname(obj, (const char *) 0, CXN_PFX_THE),
+            /* throwing with one hand, but pluralize since the
+               expression "with your bare hands" sounds better */
+            makeplural(body_part(HAND)));
+        Sprintf(killer.name, _("throwing %s bare-handed"), killer_xname(obj));
+        instapetrify(killer.name);
+    }
+    if (welded(obj)) {
+        weldmsg(obj);
+        return 1;
+    }
+    if (is_wet_towel(obj))
+        dry_a_towel(obj, -1, FALSE);
+
+    /* Multishot calculations
+     * (potential volley of up to N missiles; default for N is 1)
+     */
+    multishot = wh_volley_limit(obj, &volley, &slow);
+    if (volley) {
         /* crossbows are slow to load and probably shouldn't allow multiple
            shots at all, but that would result in players never using them;
            instead, high strength is necessary to load and shoot quickly */
-        if (multishot > 1 && skill == -P_CROSSBOW
-            && ammo_and_launcher(obj, uwep)
-            && (int) ACURRSTR < (Race_if(PM_GNOME) ? 16 : 18))
+        if (slow)
             multishot = rnd(multishot);
 
         multishot = rnd(multishot);
@@ -1091,6 +1119,80 @@ struct obj *obj;
     }
 }
 
+/*
+ * How many squares `obj' flies when the hero throws or fires it (throwit();
+ * also the damage estimate of whestimate.c). *urangep: the recoil when
+ * levitating or on the Plane of Air.
+ */
+int
+wh_throw_range(obj, tethered_weapon, urangep)
+struct obj *obj;
+boolean tethered_weapon;
+int *urangep;
+{
+    int range, urange;
+    boolean crossbowing;
+
+    /* crossbow range is independent of strength */
+    crossbowing = (ammo_and_launcher(obj, uwep)
+                   && weapon_type(uwep) == P_CROSSBOW);
+    urange = (crossbowing ? 18 : (int) ACURRSTR) / 2;
+    /* balls are easy to throw or at least roll;
+     * also, this insures the maximum range of a ball is greater
+     * than 1, so the effects from throwing attached balls are
+     * actually possible
+     */
+    if (obj->otyp == HEAVY_IRON_BALL)
+        range = urange - (int) (obj->owt / 100);
+    else
+        range = urange - (int) (obj->owt / 40);
+    if (obj == uball) {
+        if (u.ustuck)
+            range = 1;
+        else if (range >= 5)
+            range = 5;
+    }
+    if (range < 1)
+        range = 1;
+
+    if (is_ammo(obj)) {
+        if (ammo_and_launcher(obj, uwep)) {
+            if (crossbowing)
+                range = BOLT_LIM;
+            else
+                range++;
+        } else if (obj->oclass != GEM_CLASS)
+            range /= 2;
+    }
+
+    if (Is_airlevel(&u.uz) || Levitation) {
+        /* action, reaction... */
+        urange -= range;
+        if (urange < 1)
+            urange = 1;
+        range -= urange;
+        if (range < 1)
+            range = 1;
+    }
+
+    if (obj->otyp == BOULDER)
+        range = 20; /* you must be giant */
+    else if (obj->oartifact == ART_MJOLLNIR)
+        range = (range + 1) / 2; /* it's heavy */
+    else if (tethered_weapon) /* primary weapon is aklys */
+        /* if an aklys is going to return, range is limited by the
+           length of the attached cord [implicit aspect of item] */
+        range = min(range, BOLT_LIM / 2);
+    else if (obj == uball && u.utrap && u.utraptype == TT_INFLOOR)
+        range = 1;
+
+    if (Underwater)
+        range = 1;
+
+    *urangep = urange;
+    return range;
+}
+
 /* throw an object, NB: obj may be consumed in the process */
 void
 throwit(obj, wep_mask, twoweap)
@@ -1100,7 +1202,7 @@ boolean twoweap; /* used to restore twoweapon mode if wielded weapon returns */
 {
     register struct monst *mon;
     int range, urange;
-    boolean crossbowing, clear_thrownobj = FALSE,
+    boolean clear_thrownobj = FALSE,
             impaired = (Confusion || Stunned || Blind
                         || Hallucination || Fumbling),
             tethered_weapon = (obj->otyp == AKLYS && (wep_mask & W_WEP) != 0);
@@ -1211,61 +1313,7 @@ boolean twoweap; /* used to restore twoweapon mode if wielded weapon returns */
             goto throwit_return;
         }
     } else {
-        /* crossbow range is independent of strength */
-        crossbowing = (ammo_and_launcher(obj, uwep)
-                       && weapon_type(uwep) == P_CROSSBOW);
-        urange = (crossbowing ? 18 : (int) ACURRSTR) / 2;
-        /* balls are easy to throw or at least roll;
-         * also, this insures the maximum range of a ball is greater
-         * than 1, so the effects from throwing attached balls are
-         * actually possible
-         */
-        if (obj->otyp == HEAVY_IRON_BALL)
-            range = urange - (int) (obj->owt / 100);
-        else
-            range = urange - (int) (obj->owt / 40);
-        if (obj == uball) {
-            if (u.ustuck)
-                range = 1;
-            else if (range >= 5)
-                range = 5;
-        }
-        if (range < 1)
-            range = 1;
-
-        if (is_ammo(obj)) {
-            if (ammo_and_launcher(obj, uwep)) {
-                if (crossbowing)
-                    range = BOLT_LIM;
-                else
-                    range++;
-            } else if (obj->oclass != GEM_CLASS)
-                range /= 2;
-        }
-
-        if (Is_airlevel(&u.uz) || Levitation) {
-            /* action, reaction... */
-            urange -= range;
-            if (urange < 1)
-                urange = 1;
-            range -= urange;
-            if (range < 1)
-                range = 1;
-        }
-
-        if (obj->otyp == BOULDER)
-            range = 20; /* you must be giant */
-        else if (obj->oartifact == ART_MJOLLNIR)
-            range = (range + 1) / 2; /* it's heavy */
-        else if (tethered_weapon) /* primary weapon is aklys */
-            /* if an aklys is going to return, range is limited by the
-               length of the attached cord [implicit aspect of item] */
-            range = min(range, BOLT_LIM / 2);
-        else if (obj == uball && u.utrap && u.utraptype == TT_INFLOOR)
-            range = 1;
-
-        if (Underwater)
-            range = 1;
+        range = wh_throw_range(obj, tethered_weapon, &urange);
 
         mon = bhit(u.dx, u.dy, range,
                    tethered_weapon ? THROWN_TETHERED_WEAPON : THROWN_WEAPON,
@@ -1523,42 +1571,19 @@ boolean maybe_wakeup;
      && mon->m_id == quest_status.leader_m_id)
 
 /*
- * Object thrown by player arrives at monster's location.
- * Return 1 if obj has disappeared or otherwise been taken care of,
- * 0 if caller must take care of it.
- * Also used for kicked objects and for polearms/grapnel applied at range.
+ * The to-hit number of an object thrown, fired, kicked or applied at `mon':
+ * the part every kind of object shares. thitmonst() adds thit_weapon() for
+ * weapons and rolls rnd(20) against the sum. `notices' as for omon_adj():
+ * FALSE changes nothing and rolls nothing (the damage estimate).
  */
-int
-thitmonst(mon, obj)
-register struct monst *mon;
-register struct obj *obj; /* thrownobj or kickedobj or uwep */
+STATIC_OVL int
+thit_base(mon, obj, guaranteed_hit, notices)
+struct monst *mon;
+struct obj *obj;
+boolean guaranteed_hit, notices;
 {
-    register int tmp;     /* Base chance to hit */
-    register int disttmp; /* distance modifier */
-    int otyp = obj->otyp, hmode;
-    boolean guaranteed_hit = (u.uswallow && mon == u.ustuck);
-    int dieroll;
+    int tmp, disttmp;
 
-    hmode = (obj == uwep) ? HMON_APPLIED
-              : (obj == kickedobj) ? HMON_KICKED
-                : HMON_THROWN;
-
-    /* Differences from melee weapons:
-     *
-     * Dex still gives a bonus, but strength does not.
-     * Polymorphed players lacking attacks may still throw.
-     * There's a base -1 to hit.
-     * No bonuses for fleeing or stunned targets (they don't dodge
-     *    melee blows as readily, but dodging arrows is hard anyway).
-     * Not affected by traps, etc.
-     * Certain items which don't in themselves do damage ignore 'tmp'.
-     * Distance and monster size affect chance to hit.
-     */
-    /* the foe of the tutorial's first fight is beaten in melee only */
-    if (wh_tutorial_foe(mon)) {
-        tmiss(obj, mon, TRUE);
-        return 0;
-    }
     tmp = -1 + Luck + find_mac(mon) + u.uhitinc
           + maybe_polyd(youmonst.data->mlevel, u.ulevel);
     if (ACURR(A_DEX) < 4)
@@ -1597,13 +1622,139 @@ register struct obj *obj; /* thrownobj or kickedobj or uwep */
         }
     }
 
-    tmp += omon_adj(mon, obj, TRUE);
+    tmp += omon_adj(mon, obj, notices);
     if (is_orc(mon->data)
         && maybe_polyd(is_elf(youmonst.data), Race_if(PM_ELF)))
         tmp++;
     if (guaranteed_hit) {
         tmp += 1000; /* Guaranteed hit */
     }
+    return tmp;
+}
+
+/* what a weapon, weapon-tool or gem adds to thit_base() */
+STATIC_OVL int
+thit_weapon(mon, obj, hmode, is_thrownobj)
+struct monst *mon;
+struct obj *obj;
+int hmode;
+boolean is_thrownobj;
+{
+    int tmp = 0;
+
+    if (hmode == HMON_KICKED) {
+        /* throwing adjustments and weapon skill bonus don't apply */
+        tmp -= (is_ammo(obj) ? 5 : 3);
+    } else if (is_ammo(obj)) {
+        if (!ammo_and_launcher(obj, uwep)) {
+            tmp -= 4;
+        } else {
+            tmp += uwep->spe - greatest_erosion(uwep);
+            tmp += weapon_hit_bonus(uwep);
+            if (uwep->oartifact)
+                tmp += spec_abon(uwep, mon);
+            /*
+             * Elves and Samurais are highly trained w/bows,
+             * especially their own special types of bow.
+             * Polymorphing won't make you a bow expert.
+             */
+            if ((Race_if(PM_ELF) || Role_if(PM_SAMURAI))
+                && (!Upolyd || your_race(youmonst.data))
+                && objects[uwep->otyp].oc_skill == P_BOW) {
+                tmp++;
+                if (Race_if(PM_ELF) && uwep->otyp == ELVEN_BOW)
+                    tmp++;
+                else if (Role_if(PM_SAMURAI) && uwep->otyp == YUMI)
+                    tmp++;
+            }
+        }
+    } else { /* thrown non-ammo or applied polearm/grapnel */
+        if (obj->otyp == BOOMERANG) /* arbitrary */
+            tmp += 4;
+        else if (throwing_weapon(obj)) /* meant to be thrown */
+            tmp += 2;
+        else if (is_thrownobj) /* not meant to be thrown */
+            tmp -= 2;
+        /* we know we're dealing with a weapon or weptool handled
+           by WEAPON_SKILLS once ammo objects have been excluded */
+        tmp += weapon_hit_bonus(obj);
+    }
+    return tmp;
+}
+
+/*
+ * For the damage estimate (whestimate.c): the number thitmonst() would roll
+ * against if `obj' were thrown or fired at `mon' now. Changes nothing.
+ * Returns 1 when the attack hits if the number >= rnd(20) (weapons, gems,
+ * iron balls, boulders); 2 when it hits if the hero's dexterity > rnd(25),
+ * whatever the number (eggs, pies, venom, potions); 0 when the object is
+ * not an attack on this monster (a gem at a unicorn, food at a pet, any
+ * other thing: it just misses).
+ */
+int
+wh_thit_number(mon, obj, tmpp)
+struct monst *mon;
+struct obj *obj;
+int *tmpp;
+{
+    int otyp = obj->otyp;
+    int tmp = thit_base(mon, obj, FALSE, FALSE);
+
+    *tmpp = tmp;
+    if (wh_tutorial_foe(mon))
+        return 0;
+    if (obj->oclass == GEM_CLASS && is_unicorn(mon->data))
+        return 0;
+    if (obj->oclass == WEAPON_CLASS || is_weptool(obj)
+        || obj->oclass == GEM_CLASS) {
+        *tmpp = tmp + thit_weapon(mon, obj, HMON_THROWN, TRUE);
+        return 1;
+    }
+    if (otyp == HEAVY_IRON_BALL || otyp == BOULDER)
+        return 1;
+    if (otyp == EGG || otyp == CREAM_PIE || otyp == BLINDING_VENOM
+        || otyp == ACID_VENOM || obj->oclass == POTION_CLASS)
+        return 2;
+    return 0;
+}
+
+/*
+ * Object thrown by player arrives at monster's location.
+ * Return 1 if obj has disappeared or otherwise been taken care of,
+ * 0 if caller must take care of it.
+ * Also used for kicked objects and for polearms/grapnel applied at range.
+ */
+int
+thitmonst(mon, obj)
+register struct monst *mon;
+register struct obj *obj; /* thrownobj or kickedobj or uwep */
+{
+    register int tmp;     /* Base chance to hit */
+    int otyp = obj->otyp, hmode;
+    boolean guaranteed_hit = (u.uswallow && mon == u.ustuck);
+    int dieroll;
+
+    hmode = (obj == uwep) ? HMON_APPLIED
+              : (obj == kickedobj) ? HMON_KICKED
+                : HMON_THROWN;
+
+    /* Differences from melee weapons:
+     *
+     * Dex still gives a bonus, but strength does not.
+     * Polymorphed players lacking attacks may still throw.
+     * There's a base -1 to hit.
+     * No bonuses for fleeing or stunned targets (they don't dodge
+     *    melee blows as readily, but dodging arrows is hard anyway).
+     * Not affected by traps, etc.
+     * Certain items which don't in themselves do damage ignore 'tmp'.
+     * Distance and monster size affect chance to hit.
+     */
+    /* the foe of the tutorial's first fight is beaten in melee only */
+    if (wh_tutorial_foe(mon)) {
+        tmiss(obj, mon, TRUE);
+        return 0;
+    }
+    tmp = thit_base(mon, obj, guaranteed_hit, TRUE);
 
     if (obj->oclass == GEM_CLASS && is_unicorn(mon->data)) {
         if (mon->msleeping || !mon->mcanmove) {
@@ -1654,43 +1805,7 @@ register struct obj *obj; /* thrownobj or kickedobj or uwep */
 
     if (obj->oclass == WEAPON_CLASS || is_weptool(obj)
         || obj->oclass == GEM_CLASS) {
-        if (hmode == HMON_KICKED) {
-            /* throwing adjustments and weapon skill bonus don't apply */
-            tmp -= (is_ammo(obj) ? 5 : 3);
-        } else if (is_ammo(obj)) {
-            if (!ammo_and_launcher(obj, uwep)) {
-                tmp -= 4;
-            } else {
-                tmp += uwep->spe - greatest_erosion(uwep);
-                tmp += weapon_hit_bonus(uwep);
-                if (uwep->oartifact)
-                    tmp += spec_abon(uwep, mon);
-                /*
-                 * Elves and Samurais are highly trained w/bows,
-                 * especially their own special types of bow.
-                 * Polymorphing won't make you a bow expert.
-                 */
-                if ((Race_if(PM_ELF) || Role_if(PM_SAMURAI))
-                    && (!Upolyd || your_race(youmonst.data))
-                    && objects[uwep->otyp].oc_skill == P_BOW) {
-                    tmp++;
-                    if (Race_if(PM_ELF) && uwep->otyp == ELVEN_BOW)
-                        tmp++;
-                    else if (Role_if(PM_SAMURAI) && uwep->otyp == YUMI)
-                        tmp++;
-                }
-            }
-        } else { /* thrown non-ammo or applied polearm/grapnel */
-            if (otyp == BOOMERANG) /* arbitrary */
-                tmp += 4;
-            else if (throwing_weapon(obj)) /* meant to be thrown */
-                tmp += 2;
-            else if (obj == thrownobj) /* not meant to be thrown */
-                tmp -= 2;
-            /* we know we're dealing with a weapon or weptool handled
-               by WEAPON_SKILLS once ammo objects have been excluded */
-            tmp += weapon_hit_bonus(obj);
-        }
+        tmp += thit_weapon(mon, obj, hmode, (boolean) (obj == thrownobj));
 
         if (tmp >= dieroll) {
             boolean wasthrown = (thrownobj != 0),

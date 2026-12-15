@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+/*
+ * collvey/webhack-engine#62: the damage estimate (src/whestimate.c).
+ *
+ *   test/native/build.sh && node test/native/estimate.test.mjs
+ *
+ * Each fight is arranged by the test hooks of the native build (a monster on
+ * a given square, a weapon in hand, missiles in the quiver), the estimate is
+ * asked, and then the real attack is made SAMPLES times with the game's own
+ * dice and functions (find_roll_to_hit() + hmon() for melee, thitmonst() for
+ * thrown and fired objects) on a target that cannot die of it. Checked:
+ *
+ *   - the estimated chance to hit is within one percentage point of the
+ *     share of real attacks that hit;
+ *   - every real hit's damage lies within the estimated range, and the
+ *     extremes of the range were both reached (the range is not too wide);
+ *   - the mean of the real damage is close to the estimated mean;
+ *   - the size of a volley stays within the estimated shots;
+ *   - asking changes nothing: the game's random generator and a checksum of
+ *     the hero, the pack and the monsters are the same before and after.
+ *
+ * SAMPLES=<n> (default 40000; the standard error of a share is then at most
+ * a quarter of a percentage point).
+ */
+import { Session } from './lib.mjs';
+
+const SAMPLES = Number(process.env.SAMPLES || 40000);
+const checks = [];
+function check(name, ok, detail = '') {
+  checks.push(ok);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+}
+async function game(role, extra = {}) {
+  const s = new Session({ WH_ROLE: role, WH_NAME: 'Tester', ...extra });
+  await s.start();
+  const hero = () => { const d = s.events.filter((e) => e.kind === 'INTERACT').at(-1).data; return { x: d.hx, y: d.hy }; };
+  const ask = async (q) => { const evs = await s.send('l ' + JSON.stringify({ q: 'estimate', ...q })); return evs.filter((e) => e.kind === 'ESTIMATE').at(-1)?.data; };
+  /** Arrange a fight `dx, dy` from the hero, turned the other way if that would leave the map; resolves to the target's square (and the setup's answer). */
+  const arrange = async (dx, dy, what) => {
+    const h = hero();
+    if (h.x + dx < 2 || h.x + dx > 77) dx = -dx;
+    if (h.y + dy < 2 || h.y + dy > 19) dy = -dy;
+    const r = await ask({ setup: 1, dx, dy, ...what });
+    return { x: h.x + dx, y: h.y + dy, inv: r?.inv };
+  };
+  return { s, hero, ask, arrange };
+}
+const fmt = (e) => (e.ok ? `hit ${e.hit}%, damage ${e.dmin}-${e.dmax} (mean ${(e.davg / 10).toFixed(1)})${e.est ? ', estimate' : ''}${e.shots ? `, shots ${e.shots.join('-')}` : ''}` : `not available: ${e.why}`);
+
+/** Ask, then make the real attack SAMPLES times and compare. */
+async function compare(g, label, q, { reachBoth = true } = {}) {
+  const before = await g.ask({ state: 1 });
+  const e = await g.ask(q);
+  const again = await g.ask(q);
+  const after = await g.ask({ state: 1 });
+  check(`${label}: answered`, !!e && e.ok === true, e ? fmt(e) : 'no ESTIMATE event');
+  if (!e?.ok) return e;
+  check(`${label}: asking twice gives the same answer`, JSON.stringify(e) === JSON.stringify(again));
+  check(`${label}: asking leaves the game's dice and the world as they were`, before.rng === after.rng && before.world === after.world, `rng ${before.rng}/${after.rng}, world ${before.world}/${after.world}`);
+  const r = await g.ask({ ...q, sample: SAMPLES });
+  const real = (100 * r.shits) / r.sample;
+  check(`${label}: chance to hit ${e.hit}% vs ${real.toFixed(2)}% of ${r.sample} real attacks`, Math.abs(real - e.hit) <= 1);
+  if (r.shits > 0) {
+    check(`${label}: real damage ${r.smin}-${r.smax} within the estimate ${e.dmin}-${e.dmax}`, r.smin >= e.dmin && r.smax <= e.dmax);
+    // (with few hits the rarest rolls may not have come up; then only the bounds are checked)
+    if (reachBoth && r.shits >= 8000) check(`${label}: both ends of the estimate were reached`, r.smin === e.dmin && r.smax === e.dmax, `real ${r.smin}-${r.smax}`);
+    const mean = r.ssum / r.shits;
+    check(`${label}: mean damage ${(e.davg / 10).toFixed(1)} vs real ${mean.toFixed(2)}`, Math.abs(mean - e.davg / 10) <= Math.max(0.25, mean * 0.05));
+  }
+  if (e.shots) check(`${label}: real volleys ${r.sshots.join('-')} within the estimated shots ${e.shots.join('-')}`, r.sshots[0] >= e.shots[0] && r.sshots[1] <= e.shots[1] && r.sshots[1] === e.shots[1]);
+  const rngAfter = await g.ask({ state: 1 });
+  check(`${label}: (the real attacks did roll the game's dice)`, rngAfter.rng !== after.rng);
+  return e;
+}
+
+// ---- melee: three sets of gear ------------------------------------------------
+{
+  const g = await game('valkyrie');
+  let at = await g.arrange(1, 0, { mon: 'jackal' });
+  await compare(g, 'melee, Valkyrie, +1 long sword vs jackal', { kind: 'melee', x: at.x, y: at.y });
+  at = await g.arrange(1, 0, { mon: 'soldier ant', wield: 'rusty -1 mace' });
+  await compare(g, 'melee, Valkyrie, rusty -1 mace vs soldier ant', { kind: 'melee', x: at.x, y: at.y });
+  at = await g.arrange(1, 0, { mon: 'human zombie', wield: 'blessed +3 silver saber', asleep: 1 });
+  await compare(g, 'melee, Valkyrie, blessed +3 silver saber vs sleeping human zombie', { kind: 'melee', x: at.x, y: at.y }, { reachBoth: false });
+  at = await g.arrange(3, 0, {});
+  const far = await g.ask({ kind: 'melee', x: at.x, y: at.y });
+  check('melee at a square with no monster: not available, with the reason', far.ok === false && far.why === 'noTarget', JSON.stringify(far));
+  at = await g.arrange(3, 0, { mon: 'jackal' });
+  const reach = await g.ask({ kind: 'melee', x: at.x, y: at.y });
+  check('melee at a monster three squares away: notAdjacent', reach.ok === false && reach.why === 'notAdjacent', JSON.stringify(reach));
+  await g.s.close();
+}
+{
+  // two weapons: both blows, each with its own numbers
+  const g = await game('samurai');
+  const at = await g.arrange(0, 1, { mon: 'gnome lord', twoweap: 1 });
+  const q = { kind: 'melee', x: at.x, y: at.y };
+  const e = await compare(g, 'melee, Samurai with two weapons vs gnome lord (main hand)', q);
+  check('two weapons: two blows are reported, main and off hand', e.attacks?.length === 2 && e.attacks[0].hand === 'main' && e.attacks[1].hand === 'off', JSON.stringify(e.attacks));
+  const r = await g.ask({ ...q, sample: SAMPLES, off: 1 });
+  const off = e.attacks[1];
+  check(`two weapons, off hand: ${off.hit}% vs ${((100 * r.shits) / r.sample).toFixed(2)}%, damage ${off.dmin}-${off.dmax} vs real ${r.smin}-${r.smax}`,
+    Math.abs((100 * r.shits) / r.sample - off.hit) <= 1 && r.smin >= off.dmin && r.smax <= off.dmax);
+  await g.s.close();
+}
+{
+  // bare hands with martial arts
+  const g = await game('monk');
+  const at = await g.arrange(-1, 0, { mon: 'newt', barehanded: 1 });
+  await compare(g, 'melee, Monk bare-handed vs newt', { kind: 'melee', x: at.x, y: at.y }, { reachBoth: false });
+  await g.s.close();
+}
+
+// ---- firing: three launchers ---------------------------------------------------
+{
+  const g = await game('samurai');
+  const at = await g.arrange(4, 0, { mon: 'jackal', wield: '+0 yumi', quiver: '30 +0 ya' });
+  const e = await compare(g, 'fire, Samurai, ya from a yumi vs jackal at 4', { kind: 'fire', x: at.x, y: at.y });
+  check('fire with the right launcher: launcher true, more than one shot possible', e.launcher === true && e.shots[1] > 1, JSON.stringify({ launcher: e.launcher, shots: e.shots }));
+  await g.s.close();
+}
+{
+  const g = await game('valkyrie');
+  let at = await g.arrange(0, 3, { mon: 'wolf', wield: '+2 sling', quiver: '20 rocks' });
+  await compare(g, 'fire, Valkyrie, rocks from a +2 sling vs wolf at 3', { kind: 'fire', x: at.x, y: at.y });
+  at = await g.arrange(2, 2, { mon: 'gnome', wield: 'crossbow', quiver: '12 +1 crossbow bolts' });
+  await compare(g, 'fire, Valkyrie, +1 bolts from a crossbow vs gnome on a diagonal', { kind: 'fire', x: at.x, y: at.y });
+  // arrows with no bow in hand: allowed, weak, and said so
+  at = await g.arrange(2, 0, { mon: 'jackal', wield: 'long sword', quiver: '10 arrows' });
+  const noBow = await compare(g, 'fire, arrows with a sword in hand vs jackal at 2', { kind: 'fire', x: at.x, y: at.y });
+  check('arrows without a bow: note noLauncher, launcher false, 1-2 damage before bonuses', noBow.notes.includes('noLauncher') && noBow.launcher === false, JSON.stringify(noBow.notes));
+  await g.s.close();
+}
+
+// ---- throwing: three objects ----------------------------------------------------
+{
+  const g = await game('valkyrie');
+  let at = await g.arrange(2, 0, { mon: 'yellow mold', carry: '5 +0 daggers' });
+  await compare(g, 'throw, daggers vs yellow mold at 2', { kind: 'throw', inv: at.inv, x: at.x, y: at.y });
+  at = await g.arrange(0, -2, { mon: 'jackal', carry: '+1 long sword' });
+  await compare(g, 'throw, a +1 long sword (not meant to be thrown) vs jackal at 2', { kind: 'throw', inv: at.inv, x: at.x, y: at.y });
+  at = await g.arrange(3, 0, { mon: 'gnome', carry: '8 rocks' });
+  await compare(g, 'throw, rocks by hand vs gnome at 3', { kind: 'throw', inv: at.inv, x: at.x, y: at.y });
+
+  // the reasons an attack cannot be made
+  const rocks = at.inv;
+  at = await g.arrange(3, 1, {});
+  const off = await g.ask({ kind: 'throw', inv: rocks, x: at.x, y: at.y });
+  check('throw at an empty square: noTarget', off.ok === false && off.why === 'noTarget', JSON.stringify(off));
+  at = await g.arrange(3, 1, { mon: 'jackal' });
+  const line = await g.ask({ kind: 'throw', inv: rocks, x: at.x, y: at.y });
+  check('throw at a monster not in line: notInLine', line.ok === false && line.why === 'notInLine', JSON.stringify(line));
+  at = await g.arrange(6, 0, { mon: 'jackal' });
+  const none = await g.ask({ kind: 'throw', inv: 'Z', x: at.x, y: at.y });
+  check('throw with a letter that is not in the pack: noItem', none.ok === false && none.why === 'noItem', JSON.stringify(none));
+  at = await g.arrange(9, 0, { mon: 'jackal', carry: 'plate mail' });
+  const tooFar = await g.ask({ kind: 'throw', inv: at.inv, x: at.x, y: at.y });
+  check('throw a suit of plate mail nine squares: outOfRange, with the range and the distance', tooFar.ok === false && tooFar.why === 'outOfRange' && tooFar.dist === 9 && tooFar.range < 9, JSON.stringify(tooFar));
+  // a second monster between the hero and the target
+  at = await g.arrange(4, 0, { mon: 'jackal' });
+  const far4 = { x: at.x, y: at.y };
+  const h = g.hero();
+  const mid = await g.ask({ setup: 1, mon: 'newt', dx: Math.sign(far4.x - h.x) * 2, dy: 0, keep: 1 });
+  void mid;
+  const behind = await g.ask({ kind: 'throw', inv: rocks, x: far4.x, y: far4.y });
+  check('throw at a monster behind another: blocked', behind.ok === false && behind.why === 'blocked', JSON.stringify(behind));
+  at = await g.arrange(2, 0, { mon: 'jackal' });
+  const emptyQuiver = await g.ask({ kind: 'fire', x: at.x, y: at.y });
+  check('fire with an empty quiver: noAmmo', emptyQuiver.ok === false && emptyQuiver.why === 'noAmmo', JSON.stringify(emptyQuiver));
+  await g.s.close();
+}
+
+// ---- what the hero has not learned -------------------------------------------------
+{
+  const g = await game('valkyrie');
+  let sq = await g.arrange(1, 0, { mon: 'jackal', wield: '+0 broadsword' });
+  const at = { kind: 'melee', x: sq.x, y: sq.y };
+  const plain = await g.ask(at);
+  sq = await g.arrange(1, 0, { mon: 'jackal', wield: '+5 broadsword' });
+  const known = await g.ask(at);
+  sq = await g.arrange(1, 0, { mon: 'jackal', wield: '+5 broadsword', unknown: 1 });
+  const veiled = await g.ask(at);
+  check('a learned +5 raises the numbers and is not marked an estimate', known.dmax === plain.dmax + 5 && known.hit > plain.hit && known.est === false, `${fmt(plain)} / ${fmt(known)}`);
+  check('an enchantment not learned counts as +0 and the answer is marked an estimate', veiled.dmin === plain.dmin && veiled.dmax === plain.dmax && veiled.hit === plain.hit && veiled.est === true, fmt(veiled));
+  const state = await g.ask({ state: 1 });
+  await g.ask(at);
+  const state2 = await g.ask({ state: 1 });
+  check('the +5 is still on the sword after asking', state.world === state2.world);
+  await g.s.close();
+}
+
+// ---- every role's starting gear: no crash, a sensible answer ---------------------------
+for (const role of ['archeologist', 'barbarian', 'caveman', 'healer', 'knight', 'monk', 'priest', 'rogue', 'ranger', 'samurai', 'tourist', 'valkyrie', 'wizard']) {
+  const g = await game(role);
+  let sq = await g.arrange(1, 0, { mon: 'jackal' });
+  const m = await g.ask({ kind: 'melee', x: sq.x, y: sq.y });
+  sq = await g.arrange(3, 0, { mon: 'jackal' });
+  const f = await g.ask({ kind: 'fire', x: sq.x, y: sq.y });
+  const sane = (e) => e && (e.ok ? e.hit >= 0 && e.hit <= 100 && e.dmin >= 0 && e.dmax >= e.dmin : typeof e.why === 'string');
+  check(`${role}: melee and fire with the starting gear`, sane(m) && sane(f) && m.ok === true, `melee: ${fmt(m)}; fire: ${fmt(f)}`);
+  await g.s.close();
+}
+
+console.log(`\n${checks.filter(Boolean).length} of ${checks.length} checks passed`);
+process.exit(checks.every(Boolean) ? 0 : 1);

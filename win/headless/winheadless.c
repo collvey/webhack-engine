@@ -8,6 +8,7 @@
 #include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
 #include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
 #include "whtutorial.h"
+#include "whestimate.h"
 
 #ifdef HEADLESS
 
@@ -1056,10 +1057,13 @@ headless_getkey(void)
     /* LOOKAT queries are answered in place; the wait goes on */
     while (keycode == WH_LOOKAT_KEYCODE) {
         char *q = headless_take_lookat_json();
-        char *a = wh_lookat_json(q);
+        /* the same channel carries the damage estimate's queries
+           (collvey/webhack-engine#62): {"q":"estimate",...} */
+        boolean estimate = (q && strstr(q, "\"q\":\"estimate\"")) ? TRUE : FALSE;
+        char *a = estimate ? wh_estimate_json(q) : wh_lookat_json(q);
 
         if (a) {
-            emit_event("LOOKAT", a);
+            emit_event(estimate ? "ESTIMATE" : "LOOKAT", a);
             free(a);
         }
         if (q)

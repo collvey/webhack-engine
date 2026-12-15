@@ -6,6 +6,7 @@
 
 #ifdef USE_ISAAC64
 #include "isaac64.h"
+#include "whestimate.h"
 
 #if 0
 static isaac64_ctx rng_state;
@@ -59,8 +60,28 @@ int FDECL((*fn), (int));
 static int
 RND(int x)
 {
+    /* an estimate is being worked out (whestimate.c): the game's dice are
+       not rolled; each roll is its lowest or highest value, or one drawn
+       from the estimate's own generator */
+    if (wh_rng_probe)
+        return wh_probe_roll(x);
     return (isaac64_next_uint64(&rnglist[CORE].rng_state) % x);
 }
+
+#ifdef WH_NATIVE_TEST
+/* tests: a checksum of the game's generator, to show a query left it alone */
+unsigned long
+wh_rng_checksum()
+{
+    const unsigned char *p = (const unsigned char *) &rnglist[CORE].rng_state;
+    unsigned long h = 2166136261UL;
+    size_t i;
+
+    for (i = 0; i < sizeof rnglist[CORE].rng_state; i++)
+        h = ((h ^ p[i]) * 16777619UL) & 0xFFFFFFFFUL;
+    return h;
+}
+#endif
 
 /* 0 <= rn2(x) < x, but on a different sequence from the "main" rn2;
    used in cases where the answer doesn't affect gameplay and we don't
