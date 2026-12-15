@@ -4847,26 +4847,26 @@ boolean disarm;
         switch (rn2(13)) {
         case 12:
         case 11:
-            msg = "explosive charge is a dud";
+            msg = _("explosive charge is a dud");
             break;
         case 10:
         case 9:
-            msg = "electric charge is grounded";
+            msg = _("electric charge is grounded");
             break;
         case 8:
         case 7:
-            msg = "flame fizzles out";
+            msg = _("flame fizzles out");
             break;
         case 6:
         case 5:
         case 4:
-            msg = "poisoned needle misses";
+            msg = _("poisoned needle misses");
             break;
         case 3:
         case 2:
         case 1:
         case 0:
-            msg = "gas cloud blows away";
+            msg = _("gas cloud blows away");
             break;
         default:
             impossible("chest disarm bug");
