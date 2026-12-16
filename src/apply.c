@@ -977,11 +977,9 @@ struct obj *obj;
         if (vis) {
             char buf[BUFSZ]; /* "She" or "He" */
 
-            /* the pronouns are arguments: translated here, or a translated
-               line shows "her" and "She" (collvey/webhack-client#104) */
-            pline(_("%s admires %sself in your %s."), Monnam(mtmp), _(mhim(mtmp)),
+            pline(_("%s admires %sself in your %s."), Monnam(mtmp), mhim(mtmp),
                   mirror);
-            pline(_("%s takes it!"), _(upstart(strcpy(buf, mhe(mtmp)))));
+            pline(_("%s takes it!"), upstart(strcpy(buf, mhe(mtmp))));
         } else
             pline(_("It steals your %s!"), mirror);
         setnotworn(obj); /* in case mirror was wielded */
