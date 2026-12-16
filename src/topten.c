@@ -1185,14 +1185,17 @@ get_rnd_toptenentry()
     register struct toptenentry *tt;
     static struct toptenentry tt_buf;
 
+    /* WebHack: a game with no record file, or one whose system options
+       were never read (tt_oname_maxrank 0, so rnd(0)), simply has no past
+       player to name a statue, a corpse or a ghost after.  Both used to
+       say "Program in disorder!" on arriving at Medusa's island, the
+       Valley of the Dead and other levels that make such things. */
     rfile = fopen_datafile(RECORD, "r", SCOREPREFIX);
-    if (!rfile) {
-        impossible("Cannot open record file!");
+    if (!rfile)
         return NULL;
-    }
 
     tt = &tt_buf;
-    rank = rnd(sysopt.tt_oname_maxrank);
+    rank = rnd(sysopt.tt_oname_maxrank > 0 ? sysopt.tt_oname_maxrank : 10);
 pickentry:
     for (i = rank; i; i--) {
         readentry(rfile, tt);

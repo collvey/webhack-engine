@@ -320,7 +320,7 @@ const char *line;
         return;
     }
     if (is(tok[1], "flag")) {
-        int v;
+        int v = -1;
         const char *f = ntok > 2 ? tok[2] : "";
 
         if (is(f, "noteleport")) {
@@ -341,7 +341,11 @@ const char *line;
                   level.flags.nommap, level.flags.shortsighted);
             return;
         }
-        pline("Level flag %s set.", f);
+        if (v < 0) {
+            pline("Say \"on\" or \"off\" after the flag.");
+            return;
+        }
+        pline("Level flag %s %s.", f, v ? "on" : "off");
         return;
     }
     if (num(tok[1], &n)) {
