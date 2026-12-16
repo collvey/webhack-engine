@@ -534,7 +534,7 @@ int trouble;
         if (Blinded) {
             if (eyecount(youmonst.data) != 1)
                 eyes = makeplural(eyes);
-            Sprintf(msgbuf, _("Your %s %s better"), eyes, vtense(eyes, _("feel")));
+            Sprintf(msgbuf, _("Your %s %s better"), eyes, vtense(eyes, NC_("sense", "feel")));
             u.ucreamed = 0;
             make_blinded(0L, FALSE);
         }
