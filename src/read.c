@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 #define Your_Own_Role(mndx)  \
     ((mndx) == urole.malenum \
@@ -1924,6 +1925,8 @@ genericptr_t val;
     struct litmon *gremlin;
 
     if (val) {
+        if (!levl[x][y].lit)
+            wh_reveal_cell(x, y);
         levl[x][y].lit = 1;
         if ((mtmp = m_at(x, y)) != 0 && mtmp->data == &mons[PM_GREMLIN]) {
             gremlin = (struct litmon *) alloc(sizeof *gremlin);
@@ -1991,6 +1994,8 @@ struct obj *obj;
     if (Punished && !on && !Blind)
         move_bc(1, 0, uball->ox, uball->oy, uchain->ox, uchain->oy);
 
+    if (on)
+        wh_reveal_begin(WH_REVEAL_LIGHT); /* REVEAL, whnote.h */
     if (Is_rogue_level(&u.uz)) {
         /* Can't use do_clear_area because MAX_RADIUS is too small */
         /* rogue lighting must light the entire room */
@@ -2010,6 +2015,8 @@ struct obj *obj;
                       (obj && obj->oclass == SCROLL_CLASS && obj->blessed)
                          ? 9 : 5,
                       set_lit, (genericptr_t) (on ? &is_lit : (char *) 0));
+    if (on)
+        wh_reveal_end();
 
     /*
      *  If we are not blind, then force a redraw on all positions in sight

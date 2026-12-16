@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 STATIC_DCL int FDECL(monmulti, (struct monst *, struct obj *, struct obj *));
 STATIC_DCL void FDECL(monshoot, (struct monst *, struct obj *, struct obj *));
@@ -556,6 +557,7 @@ struct obj *obj;         /* missile (or stack providing it) */
      * be careful not to use either one after it's been freed.
      */
     if (sym)
+        wh_missile_ctx(WH_MISSILE_MON, 0, mon->mx, mon->my);
         tmp_at(DISP_FLASH, obj_to_glyph(singleobj, rn2_on_display_rng));
     while (range-- > 0) { /* Actually the loop is always exited by break */
         bhitpos.x += dx;
@@ -612,6 +614,8 @@ struct obj *obj;         /* missile (or stack providing it) */
             case CREAM_PIE:
             case BLINDING_VENOM:
                 hitu = thitu(8, 0, &singleobj, (char *) 0);
+                wh_missile_target(u.ux, u.uy);
+                wh_missile_result(hitu);
                 break;
             default:
                 dam = dmgval(singleobj, &youmonst);
@@ -632,6 +636,8 @@ struct obj *obj;         /* missile (or stack providing it) */
                 if (dam < 1)
                     dam = 1;
                 hitu = thitu(hitv, dam, &singleobj, (char *) 0);
+                wh_missile_target(u.ux, u.uy);
+                wh_missile_result(hitu);
             }
             if (hitu && singleobj->opoisoned && is_poisonable(singleobj)) {
                 char onmbuf[BUFSZ], knmbuf[BUFSZ];

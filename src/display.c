@@ -122,6 +122,7 @@
  *                vertical.
  */
 #include "hack.h"
+#include "whnote.h"
 
 STATIC_DCL void FDECL(show_mon_or_warn, (int, int, int));
 STATIC_DCL void FDECL(display_monster,
@@ -983,6 +984,10 @@ int x, y;
         tglyph->sidx = 0;
         tglyph->style = x;
         tglyph->glyph = y;
+        /* an object in flight: its squares go to the client as one
+           MISSILE event (whnote.h) */
+        if ((x == DISP_FLASH || x == DISP_TETHER) && glyph_is_object(y))
+            wh_missile_begin(y);
         flush_screen(0); /* flush buffered glyphs */
         return;
 
@@ -1008,6 +1013,9 @@ int x, y;
         break;
 
     case DISP_END:
+        if ((tglyph->style == DISP_FLASH || tglyph->style == DISP_TETHER)
+            && glyph_is_object(tglyph->glyph))
+            wh_missile_stop();
         if (tglyph->style == DISP_BEAM || tglyph->style == DISP_ALL) {
             register int i;
 
@@ -1044,6 +1052,9 @@ int x, y;
     default: /* do it */
         if (!isok(x, y))
             break;
+        if ((tglyph->style == DISP_FLASH || tglyph->style == DISP_TETHER)
+            && glyph_is_object(tglyph->glyph) && cansee(x, y))
+            wh_missile_cell(x, y);
         if (tglyph->style == DISP_BEAM || tglyph->style == DISP_ALL) {
             if (tglyph->style != DISP_ALL && !cansee(x, y))
                 break;

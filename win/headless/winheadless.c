@@ -398,6 +398,166 @@ flush_ray(void)
     emit_event("RAY", buf);
 }
 
+/* Things in flight (collvey/webhack-client#127): see whnote.h. tmp_at()
+   reports the squares; the thrower's code says who and whether it hit. The
+   event waits for the next frame so the result can still be filled in. */
+#define MISSILE_MAX 80
+static struct { int x, y; } g_mis[MISSILE_MAX];
+static int g_mis_len = 0, g_mis_glyph = -1, g_mis_on = 0, g_mis_have = 0;
+static int g_mis_how = 0, g_mis_launcher = 0, g_mis_fx = -1, g_mis_fy = -1;
+static int g_mis_hit = -1;
+/* what the next flight is, said by the thrower before it starts */
+static int g_ctx_how = 0, g_ctx_launcher = 0, g_ctx_fx = -1, g_ctx_fy = -1;
+
+static void
+flush_missile(void)
+{
+    static const char *const hows[] = { "other", "throw", "fire", "mon" };
+    static const char *const launchers[] = { "", "bow", "crossbow", "sling" };
+    char buf[MISSILE_MAX * 12 + 200];
+    int i, n;
+
+    if (!g_mis_have) return;
+    g_mis_have = 0;
+    g_mis_on = 0;
+    if (!g_mis_len) return;
+    n = snprintf(buf, sizeof buf, "{\"how\":\"%s\",\"glyph\":%d",
+                 hows[g_mis_how & 3], g_mis_glyph);
+    if (g_mis_fx >= 0)
+        n += snprintf(buf + n, sizeof buf - n, ",\"from\":[%d,%d]",
+                      g_mis_fx, g_mis_fy);
+    if (g_mis_hit >= 0)
+        n += snprintf(buf + n, sizeof buf - n, ",\"hit\":%d", g_mis_hit);
+    if (g_mis_launcher > 0 && g_mis_launcher < 4)
+        n += snprintf(buf + n, sizeof buf - n, ",\"launcher\":\"%s\"",
+                      launchers[g_mis_launcher]);
+    n += snprintf(buf + n, sizeof buf - n, ",\"cells\":[");
+    for (i = 0; i < g_mis_len && n < (int) sizeof buf - 16; i++)
+        n += snprintf(buf + n, sizeof buf - n, "%s[%d,%d]", i ? "," : "",
+                      g_mis[i].x, g_mis[i].y);
+    snprintf(buf + n, sizeof buf - n, "]}");
+    g_mis_len = 0;
+    emit_event("MISSILE", buf);
+}
+
+void
+wh_missile_ctx(int how, int launcher, int fx, int fy)
+{
+    g_ctx_how = how;
+    g_ctx_launcher = launcher;
+    g_ctx_fx = fx;
+    g_ctx_fy = fy;
+}
+
+void
+wh_missile_begin(int glyph)
+{
+    flush_missile(); /* the one before it, in a volley */
+    g_mis_have = 1;
+    g_mis_on = 1;
+    g_mis_len = 0;
+    g_mis_glyph = glyph;
+    g_mis_hit = -1;
+    g_mis_how = g_ctx_how;
+    g_mis_launcher = g_ctx_launcher;
+    g_mis_fx = g_ctx_fx;
+    g_mis_fy = g_ctx_fy;
+    g_ctx_how = g_ctx_launcher = 0;
+    g_ctx_fx = g_ctx_fy = -1;
+}
+
+boolean
+wh_missile_flying(void)
+{
+    return g_mis_on ? TRUE : FALSE;
+}
+
+void
+wh_missile_cell(int x, int y)
+{
+    if (!g_mis_on) return;
+    if (g_mis_len && g_mis[g_mis_len - 1].x == x && g_mis[g_mis_len - 1].y == y)
+        return;
+    if (g_mis_len < MISSILE_MAX) {
+        g_mis[g_mis_len].x = x;
+        g_mis[g_mis_len].y = y;
+        g_mis_len++;
+    }
+}
+
+void
+wh_missile_stop(void)
+{
+    g_mis_on = 0;
+}
+
+/* 1: the missile that just flew struck its target; 0: it missed */
+void
+wh_missile_result(int hit)
+{
+    if (g_mis_have)
+        g_mis_hit = hit ? 1 : 0;
+}
+
+/* the square of whoever the missile reached: the engine stops drawing one
+   square short of it */
+void
+wh_missile_target(int x, int y)
+{
+    if (!g_mis_have) return;
+    if (g_mis_len && g_mis[g_mis_len - 1].x == x && g_mis[g_mis_len - 1].y == y)
+        return;
+    if (g_mis_len < MISSILE_MAX) {
+        g_mis[g_mis_len].x = x;
+        g_mis[g_mis_len].y = y;
+        g_mis_len++;
+    }
+}
+
+/* Squares a detection shows (collvey/webhack-client#127): see whnote.h. */
+#define REVEAL_MAX 600
+static struct { int x, y; } g_rev[REVEAL_MAX];
+static int g_rev_len = 0, g_rev_kind = 0;
+
+void
+wh_reveal_begin(int kind)
+{
+    g_rev_kind = kind;
+    g_rev_len = 0;
+}
+
+void
+wh_reveal_cell(int x, int y)
+{
+    int i;
+
+    if (!g_rev_kind || g_rev_len >= REVEAL_MAX) return;
+    for (i = g_rev_len - 1; i >= 0 && i >= g_rev_len - 8; i--)
+        if (g_rev[i].x == x && g_rev[i].y == y) return;
+    g_rev[g_rev_len].x = x;
+    g_rev[g_rev_len].y = y;
+    g_rev_len++;
+}
+
+void
+wh_reveal_end(void)
+{
+    static const char *const kinds[] = { "", "secret", "objects", "light" };
+    static char buf[REVEAL_MAX * 8 + 64];
+    int i, n;
+
+    if (!g_rev_kind) return;
+    n = snprintf(buf, sizeof buf, "{\"kind\":\"%s\",\"cells\":[",
+                 kinds[g_rev_kind & 3]);
+    for (i = 0; i < g_rev_len && n < (int) sizeof buf - 16; i++)
+        n += snprintf(buf + n, sizeof buf - n, "%s[%d,%d]", i ? "," : "",
+                      g_rev[i].x, g_rev[i].y);
+    snprintf(buf + n, sizeof buf - n, "]}");
+    g_rev_kind = 0;
+    g_rev_len = 0;
+    emit_event("REVEAL", buf);
+}
+
 static void
 note_ray_glyph(int x, int y, int glyph)
 {
@@ -423,6 +583,7 @@ emit_map_frame_ex(int force)
     int y, x;
     
     flush_ray();
+    flush_missile();
     if (!g_map_dirty && !force) return;
     
     /* Build JSON for map frame with full cell data (char, color, special) */
@@ -1205,6 +1366,10 @@ headless_getkey(void)
     /* Win32-style: Flush pending map/cursor updates before blocking for input.
      * This is where mswin_map_update() is called in Win32's mswin_main_loop().
      * By emitting here, we batch all curs()/print_glyph() calls into one frame. */
+    /* a beam or a missile that changed nothing on the map has no frame
+       to go before: send it now */
+    flush_ray();
+    flush_missile();
     if (g_map_dirty) {
         emit_map_frame();
         g_cursor_dirty = 0;
