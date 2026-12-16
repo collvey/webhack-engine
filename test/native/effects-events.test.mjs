@@ -56,13 +56,13 @@ await dbg('light on');
 // A straight run of floor from the hero: three squares in one of the four directions.
 const DIRS = [['l', 1, 0], ['h', -1, 0], ['j', 0, 1], ['k', 0, -1]];
 const h0 = hero();
-const run = (dx, dy) => { const g = new Game(s.events); let n = 0; while (n < 8 && g.ch(h0.x + dx * (n + 1), h0.y + dy * (n + 1)) === '.') n++; return n; };
+const run = (dx, dy) => { const g = new Game(s.events); let n = 0; while (n < 8 && !' |-'.includes(g.ch(h0.x + dx * (n + 1), h0.y + dy * (n + 1)))) n++; return n; };
 const inMap = ([, ax, ay]) => { const x = h0.x + ax * 4, y = h0.y + ay * 4; return x > 1 && x < 78 && y > 1 && y < 20; };
 const [key, dx, dy] = DIRS.filter(inMap).map((d) => [...d, run(d[1], d[2])]).sort((a, b) => b[3] - a[3])[0];
-// a small room: make the run four squares long (the level is random)
-for (let n = run(dx, dy) + 1; n <= 4; n++) {
+// make the run four squares long: floor where there is a wall, a door or rock (the level is random)
+for (let n = 1; n <= 4; n++) {
   const x = h0.x + dx * n, y = h0.y + dy * n;
-  if (x > 1 && x < 78 && y > 1 && y < 20) await dbg(`terrain ${x} ${y} floor`);
+  if (' |-+#'.includes(new Game(s.events).ch(x, y))) await dbg(`terrain ${x} ${y} floor`);
 }
 await dbg('light on');
 const len = run(dx, dy);
@@ -101,9 +101,11 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
     if (process.env.TRACE) console.log(i, JSON.stringify(of(evs, 'MISSILE')), msgsOf(evs).join(' / '), evs.filter((e) => e.type === 'REQ').map((e) => e.kind + ':' + (e.data?.prompt || e.prompt || '')).join(','));
     texts = texts.concat(msgsOf(evs));
   }
-  check('shooting arrows sends one MISSILE for each arrow', seen.length === texts.filter((t) => /arrow (hits|misses)/.test(t)).length && seen.length >= 6, `${seen.length} in 6 shots (arrows are "${arrows}")`);
+  // an arrow can slip ("The arrow misfires!"): it then flies a square some other way and meets nobody
+  const misfires = texts.filter((t) => /misfires/.test(t)).length;
+  check('shooting arrows sends one MISSILE for each arrow', seen.length === texts.filter((t) => /arrow (hits|misses|misfires)/.test(t)).length && seen.length >= 6, `${seen.length} in 6 shots (arrows are "${arrows}")`);
   check('each is "fire" with launcher "bow"', seen.length > 0 && seen.every((e) => e.how === 'fire' && e.launcher === 'bow'), JSON.stringify(seen[0]));
-  check('each ends on the monster\'s square with hit 0 or 1', seen.every((e) => e.cells.length === 3 && (e.hit === 0 || e.hit === 1)), JSON.stringify(seen.map((e) => [e.cells.length, e.hit])) + ' ' + texts.join(' | '));
+  check('each ends on the monster\'s square with hit 0 or 1 (a misfire meets nobody)', seen.filter((e) => e.cells.length === 3 && (e.hit === 0 || e.hit === 1)).length === seen.length - misfires && seen.filter((e) => e.hit === undefined).length === misfires, JSON.stringify(seen.map((e) => [e.cells.length, e.hit])) + ' ' + texts.join(' | '));
   const hits = seen.filter((e) => e.hit === 1).length, misses = seen.filter((e) => e.hit === 0).length;
   const saidMiss = texts.filter((t) => /misses/.test(t)).length;
   check('as many hit 0 as "misses" messages', misses === saidMiss, `${hits} hit, ${misses} missed, ${saidMiss} "misses" lines`);
@@ -112,7 +114,7 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
 // ---- a missile that meets nobody has no "hit"
 {
   const side = DIRS.filter((d) => d[0] !== key && inMap(d)).map((d) => [...d, run(d[1], d[2])]).sort((a, b) => b[3] - a[3])[0];
-  for (let n = side[3] + 1; n <= 2; n++) await dbg(`terrain ${h0.x + side[1] * n} ${h0.y + side[2] * n} floor`);
+  for (let n = 1; n <= 2; n++) { const x = h0.x + side[1] * n, y = h0.y + side[2] * n; if (' |-+#'.includes(new Game(s.events).ch(x, y))) await dbg(`terrain ${x} ${y} floor`); }
   const evs = await type('f' + side[0]);
   const m = of(evs, 'MISSILE');
   check('an arrow shot at nobody: MISSILE without "hit"', m.length >= 1 && m.every((e) => e.hit === undefined), JSON.stringify(m));
@@ -185,6 +187,25 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
   check('a lit potion of oil that shatters: EXPLODE "fiery" with its square', ex.length === 1 && ex[0].kind === 'fiery' && typeof ex[0].x === 'number' && typeof ex[0].y === 'number', JSON.stringify(ex) + ' ' + lit + ' || ' + msgsOf(evs).join(' | '));
   const order = evs.map((x) => x.kind);
   check('the missile comes before its explosion', order.indexOf('MISSILE') >= 0 && order.indexOf('MISSILE') < order.indexOf('EXPLODE'), order.join(','));
+}
+
+// ---- a ray that ends the turn with a question still comes before the question
+{
+  await dbg('char god off');
+  const wand = letterOf(await dbg('item add wand of fire'), /^(\w) - /);
+  let all = [];
+  // towards each wall in turn: a ray bounces straight back off a wall it meets head on
+  for (let i = 0; i < 8 && !all.some((e) => e.kind === 'MESSAGE' && /You die/.test(e.data.text)); i++) {
+    await dbg('char hp 1');
+    const evs = await s.type('z'); const evs2 = await s.type(wand); const evs3 = await s.type(DIRS[i % 4][0]);
+    all = [...evs, ...evs2, ...evs3];
+  }
+  const kinds = all.map((e) => (e.type === 'REQ' ? 'REQ' : e.kind));
+  const died = all.some((e) => e.kind === 'MESSAGE' && /You die/.test(e.data.text));
+  const ray = kinds.indexOf('RAY'), die = kinds.lastIndexOf('REQ');
+  check('the fire ray bounced back and killed the hero (debug mode asks "Die?")', died, kinds.join(','));
+  check('RAY comes before that question', ray >= 0 && die > ray, kinds.join(','));
+  if (died) await s.type('n');
 }
 
 await s.close();

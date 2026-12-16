@@ -978,10 +978,16 @@ dbg_terrain()
        door closed when it is found */
     if (typ == SDOOR) {
         int wm = IS_WALL(lev->typ) ? (lev->wall_info & WM_MASK) : 0;
+        /* which way the wall runs: its own type says for a straight piece;
+           a corner or a T, and anything that is not a wall, goes by the
+           squares to its left and right */
+#define WH_WALLISH(xx, yy) (isok(xx, yy) && (IS_WALL(levl[xx][yy].typ) \
+                                             || IS_DOOR(levl[xx][yy].typ) \
+                                             || levl[xx][yy].typ == SDOOR))
         int horiz = lev->typ == HWALL
-                    || (!IS_WALL(lev->typ) && isok(x - 1, y)
-                        && IS_WALL(levl[x - 1][y].typ) && isok(x + 1, y)
-                        && IS_WALL(levl[x + 1][y].typ));
+                    || (lev->typ != VWALL && WH_WALLISH(x - 1, y)
+                        && WH_WALLISH(x + 1, y));
+#undef WH_WALLISH
 
         lev->typ = SDOOR;
         lev->flags = wm;
