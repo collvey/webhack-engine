@@ -588,6 +588,36 @@ note_ray_glyph(int x, int y, int glyph)
     }
 }
 
+/* The hit points of the hurt monsters in view, as one number.  A blow that
+ * changes nothing on the map's picture (the monster stays where it is) left
+ * the map clean, so no frame went out and the client never learned of the
+ * hit: no health bar, no damage number, no hit effect until something else
+ * redrew the map (collvey/webhack-client#127).  The frame's "mons" list is
+ * part of the frame: when it would differ from the last one sent, the map
+ * is due. */
+static unsigned long g_mons_sent = 0;
+static unsigned long
+mons_hp_sum(void)
+{
+    unsigned long h = 5381UL;
+    struct monst *mtmp;
+
+    if (Hallucination) return 0UL;
+    for (mtmp = fmon; mtmp; mtmp = mtmp->nmon) {
+        if (DEADMONSTER(mtmp) || mtmp->mhpmax <= 0 || mtmp->mhp >= mtmp->mhpmax) continue;
+        if (!isok(mtmp->mx, mtmp->my) || !canspotmon(mtmp)) continue;
+        h = h * 33UL + (unsigned long) mtmp->m_id;
+        h = h * 33UL + (unsigned long) mtmp->mhp;
+        h = h * 33UL + (unsigned long) (mtmp->mx * 32 + mtmp->my);
+    }
+    return h;
+}
+static void
+note_mons_hp(void)
+{
+    if (!g_map_dirty && mons_hp_sum() != g_mons_sent) g_map_dirty = 1;
+}
+
 /* M2: Emit map frame with all glyphs
  * If force is TRUE, emit even if map isn't dirty (for cursor-only updates)
  */
@@ -599,6 +629,7 @@ emit_map_frame_ex(int force)
     flush_ray();
     flush_missile();
     if (!g_map_dirty && !force) return;
+    g_mons_sent = mons_hp_sum();
     
     /* Build JSON for map frame with full cell data (char, color, special) */
     /* Format: {"width":80,"height":21,"cursor":{"x":X,"y":Y},"cells":[{"x":X,"y":Y,"glyph":N,"ch":"C","color":N,"special":N},...]} */
@@ -1388,6 +1419,7 @@ headless_getkey(void)
        to go before: send it now */
     flush_ray();
     flush_missile();
+    note_mons_hp();
     if (g_map_dirty) {
         emit_map_frame();
         g_cursor_dirty = 0;
@@ -2275,6 +2307,7 @@ headless_mark_synch(void)
     /* Flush any batched map output.
      * Note: Primary emission now happens in nhgetch() before input.
      * mark_synch() is still called by NetHack in some cases. */
+    note_mons_hp();
     if (g_map_dirty) {
         emit_map_frame();
         g_cursor_dirty = 0;
