@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "lev.h"
+#include "whtutorial.h"
 #include "tcap.h" /* for TERMLIB and ASCIIGRAPH */
 
 #if defined(MICRO)
