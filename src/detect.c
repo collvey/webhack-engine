@@ -681,6 +681,7 @@ int class;            /* an object class, 0 for all */
     /*
      *  Map all buried objects first.
      */
+    wh_reveal_begin(WH_REVEAL_OBJECTS); /* REVEAL, whnote.h */
     for (obj = level.buriedobjlist; obj; obj = obj->nobj)
         if (!class || (otmp = o_in(obj, class)) != 0) {
             if (class) {
@@ -688,9 +689,9 @@ int class;            /* an object class, 0 for all */
                     otmp->ox = obj->ox;
                     otmp->oy = obj->oy;
                 }
-                map_object(otmp, 1);
+                wh_reveal_cell(otmp->ox, otmp->oy), map_object(otmp, 1);
             } else
-                map_object(obj, 1);
+                wh_reveal_cell(obj->ox, obj->oy), map_object(obj, 1);
         }
     /*
      * If we are mapping all objects, map only the top object of a pile or
@@ -710,9 +711,9 @@ int class;            /* an object class, 0 for all */
                             otmp->ox = obj->ox;
                             otmp->oy = obj->oy;
                         }
-                        map_object(otmp, 1);
+                        wh_reveal_cell(otmp->ox, otmp->oy), map_object(otmp, 1);
                     } else
-                        map_object(obj, 1);
+                        wh_reveal_cell(obj->ox, obj->oy), map_object(obj, 1);
                     break;
                 }
 
@@ -727,7 +728,7 @@ int class;            /* an object class, 0 for all */
                     otmp = obj;
                 otmp->ox = mtmp->mx; /* at monster location */
                 otmp->oy = mtmp->my;
-                map_object(otmp, 1);
+                wh_reveal_cell(otmp->ox, otmp->oy), map_object(otmp, 1);
                 break;
             }
         /* Allow a mimic to override the detected objects it is carrying. */
@@ -758,6 +759,7 @@ int class;            /* an object class, 0 for all */
         newsym(u.ux, u.uy);
         ter_typ |= TER_MON;
     }
+    wh_reveal_end();
     You(_("detect the %s of %s."), ct ? _("presence") : _("absence"), stuff);
 
     if (!ct)
@@ -1471,13 +1473,13 @@ genericptr_t num;
         cvt_sdoor_to_door(&levl[zx][zy]); /* .typ = DOOR */
         magic_map_background(zx, zy, 0);
         newsym(zx, zy);
-        (*(int *) num)++;
+        (*(int *) num)++, wh_reveal_cell(zx, zy);
     } else if (levl[zx][zy].typ == SCORR) {
         levl[zx][zy].typ = CORR;
         unblock_point(zx, zy);
         magic_map_background(zx, zy, 0);
         newsym(zx, zy);
-        (*(int *) num)++;
+        (*(int *) num)++, wh_reveal_cell(zx, zy);
     }
 
     if ((ttmp = t_at(zx, zy)) != 0 && !ttmp->tseen
@@ -1485,7 +1487,7 @@ genericptr_t num;
         && ttmp->ttyp != STATUE_TRAP) {
         ttmp->tseen = 1;
         newsym(zx, zy);
-        (*(int *) num)++;
+        (*(int *) num)++, wh_reveal_cell(zx, zy);
     }
 
     if ((mtmp = m_at(zx, zy)) != 0
@@ -1493,18 +1495,18 @@ genericptr_t num;
         && (!canspotmon(mtmp) || mtmp->mundetected || M_AP_TYPE(mtmp))) {
         if (M_AP_TYPE(mtmp)) {
             seemimic(mtmp);
-            (*(int *) num)++;
+            (*(int *) num)++, wh_reveal_cell(zx, zy);
         } else if (mtmp->mundetected && (is_hider(mtmp->data)
                                          || hides_under(mtmp->data)
                                          || mtmp->data->mlet == S_EEL)) {
             mtmp->mundetected = 0;
             newsym(zx, zy);
-            (*(int *) num)++;
+            (*(int *) num)++, wh_reveal_cell(zx, zy);
         }
         if (!canspotmon(mtmp) && !glyph_is_invisible(levl[zx][zy].glyph))
             map_invisible(zx, zy);
     } else if (unmap_invisible(zx, zy)) {
-        (*(int *) num)++;
+        (*(int *) num)++, wh_reveal_cell(zx, zy);
     }
 }
 
@@ -1578,7 +1580,9 @@ findit()
 
     if (u.uswallow)
         return 0;
+    wh_reveal_begin(WH_REVEAL_SECRET); /* REVEAL, whnote.h */
     do_clear_area(u.ux, u.uy, BOLT_LIM, findone, (genericptr_t) &num);
+    wh_reveal_end();
     return num;
 }
 

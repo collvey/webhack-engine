@@ -34,4 +34,38 @@ extern void FDECL(wh_note_at, (const char *, int, int, int, const char *));
 extern void NDECL(wh_progress_emit);
 extern void FDECL(wh_game_end, (int));
 
+/* Things in flight and squares a detection shows (collvey/webhack-client#127,
+   collvey/WebHack-Trailer#36). Nothing in the game changes.
+
+   MISSILE {how, glyph, from:[x,y], cells:[[x,y],...], hit, launcher}: an
+   object that flew over the map (tmp_at() with an object's glyph), in the
+   order it was drawn. how: "throw" (the hero threw it), "fire" (the hero
+   shot it from the wielded launcher), "mon" (a monster threw or shot it),
+   "other" (kicked, or anything else); from: the thrower's square when known;
+   hit: 1 it struck a monster (or the hero), 0 it missed one, absent when it
+   met nobody (the last of cells is then where it stopped; with hit, the
+   target's square); launcher: "bow", "crossbow", "sling" for "fire". It is sent
+   before the next MAP_FRAME, or when the next missile starts (a volley).
+
+   REVEAL {kind, cells:[[x,y],...]}: kind "secret": hidden doors, passages,
+   traps and monsters a wand of secret door detection (or the spell) found,
+   empty when it found none; "objects": the squares object detection marked;
+   "light": the squares a light source lit (scroll, wand, spell). */
+extern void FDECL(wh_missile_ctx, (int, int, int, int));
+extern void FDECL(wh_missile_begin, (int));
+extern void FDECL(wh_missile_cell, (int, int));
+extern void NDECL(wh_missile_stop);
+extern void FDECL(wh_missile_result, (int));
+extern void FDECL(wh_missile_target, (int, int));
+extern boolean NDECL(wh_missile_flying);
+#define WH_MISSILE_THROW 1
+#define WH_MISSILE_FIRE 2
+#define WH_MISSILE_MON 3
+extern void FDECL(wh_reveal_begin, (int));
+extern void FDECL(wh_reveal_cell, (int, int));
+extern void NDECL(wh_reveal_end);
+#define WH_REVEAL_SECRET 1
+#define WH_REVEAL_OBJECTS 2
+#define WH_REVEAL_LIGHT 3
+
 #endif /* WHNOTE_H */

@@ -6,6 +6,7 @@
 /* Contains code for 't' (throw) */
 
 #include "hack.h"
+#include "whnote.h"
 #include "whtutorial.h"
 #include "whestimate.h"
 
@@ -1315,6 +1316,15 @@ boolean twoweap; /* used to restore twoweapon mode if wielded weapon returns */
     } else {
         range = wh_throw_range(obj, tethered_weapon, &urange);
 
+        /* tell the client what is about to fly (MISSILE, whnote.h) */
+        if (ammo_and_launcher(obj, uwep)) {
+            int sk = objects[uwep->otyp].oc_skill;
+
+            wh_missile_ctx(WH_MISSILE_FIRE,
+                           sk == P_BOW ? 1 : sk == P_CROSSBOW ? 2
+                           : sk == P_SLING ? 3 : 0, u.ux, u.uy);
+        } else
+            wh_missile_ctx(WH_MISSILE_THROW, 0, u.ux, u.uy);
         mon = bhit(u.dx, u.dy, range,
                    tethered_weapon ? THROWN_TETHERED_WEAPON : THROWN_WEAPON,
                    (int FDECL((*), (MONST_P, OBJ_P))) 0,
@@ -1344,6 +1354,8 @@ boolean twoweap; /* used to restore twoweapon mode if wielded weapon returns */
         }
         (void) snuff_candle(obj);
         notonhead = (bhitpos.x != mon->mx || bhitpos.y != mon->my);
+        wh_missile_target(bhitpos.x, bhitpos.y);
+        wh_missile_result(1); /* tmiss() says otherwise */
         obj_gone = thitmonst(mon, obj);
         /* Monster may have been tamed; this frees old mon [obsolete] */
         mon = m_at(bhitpos.x, bhitpos.y);
@@ -1551,6 +1563,8 @@ struct monst *mon;
 boolean maybe_wakeup;
 {
     const char *missile = mshot_xname(obj);
+
+    wh_missile_result(0);
 
     /* If the target can't be seen or doesn't look like a valid target,
        avoid "the arrow misses it," or worse, "the arrows misses the mimic."

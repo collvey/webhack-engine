@@ -230,6 +230,7 @@ dbg_help()
         "  terrain <x> <y> <type>           floor corridor stone wall door[:open|closed|locked|broken|none]",
         "                                   water moat lava ice fountain sink altar[:lawful|neutral|chaotic|own]",
         "                                   throne grave tree bars air cloud",
+        "                                   sdoor scorr (a hidden door, a hidden passage)",
         "  trap <x> <y> <trap name|none>",
         "  help",
         (const char *) 0
@@ -936,6 +937,7 @@ static const struct {
     { "fountain", FOUNTAIN }, { "sink", SINK }, { "altar", ALTAR },
     { "throne", THRONE }, { "grave", GRAVE }, { "tree", TREE },
     { "bars", IRONBARS }, { "air", AIR }, { "cloud", CLOUD },
+    { "sdoor", SDOOR }, { "scorr", SCORR },
 };
 
 static void
@@ -971,9 +973,24 @@ dbg_terrain()
         if ((t = t_at(x, y)) != 0)
             deltrap(t);
     }
-    lev->typ = typ;
-    lev->flags = 0;
-    lev->horizontal = 0;
+    /* a hidden door keeps the wall's own look: its wall mode (the low bits
+       of flags) and which way the wall runs; cvt_sdoor_to_door() makes the
+       door closed when it is found */
+    if (typ == SDOOR) {
+        int wm = IS_WALL(lev->typ) ? (lev->wall_info & WM_MASK) : 0;
+        int horiz = lev->typ == HWALL
+                    || (!IS_WALL(lev->typ) && isok(x - 1, y)
+                        && IS_WALL(levl[x - 1][y].typ) && isok(x + 1, y)
+                        && IS_WALL(levl[x + 1][y].typ));
+
+        lev->typ = SDOOR;
+        lev->flags = wm;
+        lev->horizontal = horiz ? 1 : 0;
+    } else {
+        lev->typ = typ;
+        lev->flags = 0;
+        lev->horizontal = 0;
+    }
     if (typ == DOOR) {
         lev->doormask = !arg || is(arg, "closed") ? D_CLOSED
                         : is(arg, "open") ? D_ISOPEN
