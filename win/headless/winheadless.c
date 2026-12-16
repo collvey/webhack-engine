@@ -860,6 +860,10 @@ send_request(const char *kind, int req_id, const char *json_data, char *response
     // fprintf(stderr, "[headless] send_request: EMITTING REQ kind=%s id=%d\n", kind, req_id);
     
     /* Emit REQ */
+    /* a beam or a missile drawn before this question goes first: the
+       question may be the last thing of the turn ("Die?") */
+    flush_ray();
+    flush_missile();
     if (json_data && *json_data) {
         fprintf(g_out, "{\"v\":1,\"type\":\"REQ\",\"kind\":\"%s\",\"id\":%d,\"ts\":%ld,\"data\":%s}\n",
                 kind, req_id, ts, json_data);
