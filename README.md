@@ -50,6 +50,7 @@ test/native/build.sh                           # the engine as a native program,
 node test/native/tutorial-route.test.mjs       # plays the tutorial's compulsory route with keys
 node test/native/tutorial-rules.test.mjs       # hunger, death and #quit in a tutorial game
 node test/native/twoweapon.test.mjs            # #twoweapon and the weapon swap as INTERACT actions
+node test/native/debug.test.mjs                # the debug command line: #debug and the action "debug"
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host
@@ -57,6 +58,23 @@ compiler, turns the JavaScript snippets into no-ops and feeds the engine from
 stdin, so the C code that runs in the browser (including `INTERACT` and
 `ACTION`) can be driven turn by turn from a Node script. CI runs these after
 the WebAssembly build.
+
+## Debug command line
+
+`#debug` asks for one line and runs it; an interface sends the same line as an
+action, `{"a":"debug","line":"fullmap on"}`. The first command in an ordinary game
+asks whether to turn debug mode on. `help` lists the commands: full map vision
+(`fullmap on|off`), `map`, `light`, `tp x y`, `level <name|depth>`, `char ...`
+(level, hit points, attributes, gold, intrinsics, polymorph), `heal`, `mon
+add|kill|set|list`, `item add|equip|del|set`, `identify`, `terrain x y <type>` and
+`trap x y <name>`. Debug commands take no game time.
+
+With full map vision on, every square of the level is redrawn each time the engine
+waits for a command, with its trap, top object and monster, and `MAP_FRAME.light`
+marks every square as in sight and lit. The engine does not save the switch: after
+each debug command it emits `DEBUG {"debug":bool,"fullmap":bool}`, the interface
+keeps that with the save slot and sends `fullmap on` again after loading. The code
+is `src/whdebug.c`.
 
 ## Layout
 

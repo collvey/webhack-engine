@@ -7,6 +7,7 @@
 #include "lev.h"
 #include "func_tab.h"
 #include "whinteract.h"
+#include "whdebug.h"
 
 /* Macros for meta and ctrl modifiers:
  *   M and C return the meta/ctrl code for the given character;
@@ -3403,6 +3404,8 @@ struct ext_func_tab extcmdlist[] = {
     { 'c', "close", "close a door", doclose },
     { M('C'), "conduct", "list voluntary challenges you have maintained",
             doconduct, IFBURIED | AUTOCOMPLETE },
+    { '\0', "debug", "run a debug command (\"help\" lists them)",
+            dowhdebug, IFBURIED | AUTOCOMPLETE },
     { M('d'), "dip", "dip an object into something", dodip, AUTOCOMPLETE },
     { '>', "down", "go down a staircase", dodown },
     { 'd', "drop", "drop an item", dodrop },
@@ -5809,6 +5812,7 @@ parse()
     iflags.in_parse = TRUE;
     multi = 0;
     context.move = 1;
+    wh_fullmap_apply(); /* WebHack #debug: full map vision, when on */
     flush_screen(1); /* Flush screen buffer. Put the cursor on the hero. */
 
 #ifdef ALTMETA

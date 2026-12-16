@@ -12,6 +12,7 @@
 #include "hack.h"
 #include "func_tab.h"
 #include "whinteract.h"
+#include "whdebug.h"
 #include <stdarg.h>
 
 /* ------------------------------------------------------------------------
@@ -880,6 +881,7 @@ static struct {
     char ext[32];         /* "cmd": or the extended command's name */
     char hand;            /* 'l' / 'r': which ring finger */
     long cnt;             /* "n": this many of the stack, 0 = all of it */
+    char line[256];       /* "line": the command line of the action "debug" */
 } pending;
 
 static struct {
@@ -1009,6 +1011,19 @@ const char *json;
             for (i = 0; *p && *p != '"' && i < (int) sizeof pending.ext - 1;)
                 pending.ext[i++] = *p++;
             pending.ext[i] = '\0';
+        }
+    }
+    if ((p = json_find(json, "line")) != 0) {
+        while (*p == ' ')
+            p++;
+        if (*p == '"') {
+            p++;
+            for (i = 0; *p && *p != '"' && i < (int) sizeof pending.line - 1;) {
+                if (*p == '\\' && p[1])
+                    p++; /* \" and \\ */
+                pending.line[i++] = *p++;
+            }
+            pending.line[i] = '\0';
         }
     }
     if ((p = json_find(json, "hand")) != 0) {
@@ -1461,6 +1476,14 @@ dowhaction(VOID_ARGS)
     pending.valid = FALSE;
     wh_queue_keys("");
 
+    /* the debug command line (whdebug.c) */
+    if (is(a, "debug")) {
+        char line[sizeof pending.line];
+
+        Strcpy(line, pending.line);
+        presel_clear();
+        return wh_debug_run(line);
+    }
     /* things done to the square underfoot or to oneself */
     if (is(a, "search"))
         res = dosearch();
