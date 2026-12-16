@@ -177,6 +177,20 @@ const before = shownCells();
   }
 }
 
+// ---- level flags say what they were set to; levels that name things after
+// past players (Medusa's statues, the Valley's ghosts and corpses) arrive
+// without "Program in disorder!" in a game that has no record of past players
+{
+  let m = msgsOf(await dbg('level flag noteleport on'));
+  check('level flag ... on says on', m.some((t) => /noteleport on\./.test(t)), m.join(' | '));
+  m = msgsOf(await dbg('level flag noteleport off'));
+  check('level flag ... off says off', m.some((t) => /noteleport off\./.test(t)), m.join(' | '));
+  for (const name of ['medusa', 'valley']) {
+    m = msgsOf(await dbg('level ' + name));
+    check(`level ${name}: no "Program in disorder!"`, !m.some((t) => /disorder|record file|rnd\(0\)/.test(t)), m.slice(-4).join(' | '));
+  }
+}
+
 await s.close();
 const ok = checks.every(Boolean);
 console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
