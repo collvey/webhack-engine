@@ -52,6 +52,12 @@ struct u_event {
     Bitfield(udemigod, 1);          /* killed the wiz */
     Bitfield(uvibrated, 1);         /* stepped on "vibrating square" */
     Bitfield(ascended, 1);          /* has offered the Amulet */
+    /* WebHack: a tutorial game and what it remembers (whtutorial.c). Kept
+       here so that it is saved with the hero; these bits were unused padding
+       of the same word, so saves made before read them as 0: not a tutorial */
+    Bitfield(wh_tutorial, 1);       /* this is a tutorial game */
+    Bitfield(wh_tut_fed, 1);        /* the food ration has been handed out */
+    Bitfield(wh_tut_missed, 1);     /* the first fight's foe has been missed once */
 };
 
 struct u_achieve {

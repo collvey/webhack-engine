@@ -207,8 +207,10 @@ check('a jackal waits at (23,15), awake and hostile', /jackal/.test(foe()?.n || 
 
 // --- the tutorial rules over the whole route ---------------------------------
 check('no monster other than the jackal was ever met', !log.some((m) => /You (kill|hit|miss) (?!the jackal|it)/.test(m)));
+// collvey/webhack-engine#61: a tutorial game can be saved; S asks as in any game ("no" here)
 await type('S');
-check('saving is refused', said(last, /There is nothing to save in the tutorial/), log.at(-1));
+check('S asks whether to save, as in any game', last.some((e) => e.type === 'REQ' && e.kind === 'PROMPT_YN' && /Really save\?/.test(e.data.q)) && !log.some((m) => /nothing to save/i.test(m)), JSON.stringify(last.filter((e) => e.type === 'REQ')));
+await type('n');
 
 // --- 12: graduation ------------------------------------------------------------
 await go(26, 16);

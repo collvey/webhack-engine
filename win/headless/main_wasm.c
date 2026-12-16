@@ -3,6 +3,8 @@
  */
 
 #include "hack.h"
+#include "whtutorial.h"
+#include "whnote.h"
 #include "dlb.h"
 
 #include <ctype.h>
@@ -225,6 +227,10 @@ int main(int argc, char* argv[]) {
                 });
                 
                 resuming = TRUE;
+                /* a tutorial game read back (collvey/webhack-engine#61): the
+                   client puts the teaching cards back up */
+                if (wh_tutorial)
+                    wh_note("tutorial-resume", -1, "");
             }
         }
     }

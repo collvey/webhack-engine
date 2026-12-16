@@ -139,7 +139,9 @@ save_slot_metadata(int slot_num, const char *render_mode, const char *tileset_id
     fprintf(fp, "  },\n");
     
     /* Game mode (first-time or classic) */
-    fprintf(fp, "  \"game_mode\": \"%s\"\n", game_mode ? game_mode : "first-time");
+    fprintf(fp, "  \"game_mode\": \"%s\",\n", game_mode ? game_mode : "first-time");
+    /* a tutorial game: the client lists it apart from the real games (collvey/webhack-engine#61) */
+    fprintf(fp, "  \"tutorial\": %s\n", wh_tutorial ? "true" : "false");
     
     fprintf(fp, "}\n");
     
