@@ -21,4 +21,17 @@ extern void FDECL(wh_note, (const char *, int, const char *));
    "pray-angry" (how a prayer went, before the god answers) */
 extern void FDECL(wh_note_at, (const char *, int, int, int, const char *));
 
+/* Achievements (WebHack-Steam): what a product's achievements are read from.
+   PROGRESS {role, race, mode, achieve, conduct, quest, crowned, wishes,
+   genocides, polypiles, gifts, deepest, dungeon, loc, qcalled}: "achieve" and "conduct" are the
+   bits of the xlogfile fields of those names (topten.c), "quest" whether the
+   leader has assigned the Quest, "deepest" the deepest level reached, "dungeon" the
+   branch's name as dungeon.def has it ("The Gnomish Mines", "Sokoban"),
+   "qcalled" whether the hero has reached the Quest portal level, "loc"
+   the special level the hero is on ("minetn", "oracle", ... or ""). Sent
+   whenever it changes. GAME_END {how, killer, mode, disgrace} once, when the
+   game is over. NOTE "mon-stoned": a monster the hero turned to stone. */
+extern void NDECL(wh_progress_emit);
+extern void FDECL(wh_game_end, (int));
+
 #endif /* WHNOTE_H */

@@ -5,6 +5,7 @@
  *   WH_GAME_MODE=first-time|classic                  default classic
  *   WH_TUTORIAL=1                                    a tutorial game
  *   WH_LANG=zh-CN                                    the game text language
+ *   WH_BLIND=1                                       the "blind" option (Zen conduct)
  */
 #include "hack.h"
 #include "whtutorial.h"
@@ -34,6 +35,7 @@ wh_native_character_options(void)
     wizard = FALSE, discover = FALSE;
     if ((s = getenv("WH_TUTORIAL")) != 0 && *s == '1')
         wh_tutorial = TRUE;
+    u.uroleplay.blind = ((s = getenv("WH_BLIND")) != 0 && *s == '1') ? TRUE : FALSE;
     if ((s = getenv("WH_LANG")) != 0 && *s)
         nhi18n_set_language(!strcmp(s, "zh-CN") ? LANG_ZH_CN : LANG_EN);
     return 1;
