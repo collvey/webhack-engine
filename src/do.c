@@ -6,6 +6,7 @@
 /* Contains code for 'd', 'D' (drop), '>', '<' (up, down) */
 
 #include "hack.h"
+#include "whdebug.h"
 #include "lev.h"
 
 STATIC_DCL void FDECL(trycall, (struct obj *));
@@ -1276,8 +1277,8 @@ boolean at_stairs, falling, portal;
     if (dunlev(newlevel) > dunlevs_in_dungeon(newlevel))
         newlevel->dlevel = dunlevs_in_dungeon(newlevel);
     if (newdungeon && In_endgame(newlevel)) { /* 1st Endgame Level !!! */
-        if (!u.uhave.amulet)
-            return;  /* must have the Amulet */
+        if (!u.uhave.amulet && !wh_debug_goto)
+            return;  /* must have the Amulet (WebHack: "#debug level" goes anyway) */
         if (!wizard) /* wizard ^V can bypass Earth level */
             assign_level(newlevel, &earth_level); /* (redundant) */
     }
@@ -1330,7 +1331,8 @@ boolean at_stairs, falling, portal;
     /* Prevent the player from going past the first quest level unless
      * (s)he has been given the go-ahead by the leader.
      */
-    if (on_level(&u.uz, &qstart_level) && !newdungeon && !ok_to_quest()) {
+    if (on_level(&u.uz, &qstart_level) && !newdungeon && !ok_to_quest()
+        && !wh_debug_goto) {
         pline(_("A mysterious force prevents you from descending."));
         return;
     }
@@ -1760,6 +1762,7 @@ deferred_goto()
         if (dfr_pre_msg)
             pline1(_(dfr_pre_msg));
         goto_level(&dest, !!(typmask & 1), !!(typmask & 2), !!(typmask & 4));
+        wh_debug_goto = FALSE;
         if (typmask & 0200) { /* remove portal */
             struct trap *t = t_at(u.ux, u.uy);
 
