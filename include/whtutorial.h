@@ -35,6 +35,10 @@ extern boolean NDECL(wh_tutorial_lava);
 extern boolean FDECL(wh_tutorial_foe, (struct monst *));
 extern boolean FDECL(wh_tutorial_foe_hit, (struct monst *));
 extern int FDECL(wh_tutorial_foe_damage, (struct monst *));
+/* save.c, restore.c: the tutorial's own state goes into and comes out of
+   the saved hero (collvey/webhack-engine#61) */
+extern void NDECL(wh_tutorial_to_save);
+extern void NDECL(wh_tutorial_from_save);
 /* trap.c (a magic portal), end.c (#quit): end the tutorial game; no return */
 extern void NDECL(wh_tutorial_exit);
 

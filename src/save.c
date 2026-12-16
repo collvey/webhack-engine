@@ -93,11 +93,6 @@ dosave()
 {
     if (iflags.debug_fuzzer)
         return 0;
-    /* a tutorial game is never saved (whtutorial.h) */
-    if (wh_tutorial) {
-        pline(_("There is nothing to save in the tutorial."));
-        return 0;
-    }
     clear_nhwindow(WIN_MESSAGE);
     if (yn(_("Really save?")) == 'n') {
         clear_nhwindow(WIN_MESSAGE);
@@ -315,6 +310,7 @@ register int fd, mode;
     urealtime.finish_time = getnow();
     urealtime.realtime += (long) (urealtime.finish_time
                                   - urealtime.start_timing);
+    wh_tutorial_to_save(); /* whtutorial.c: is this a tutorial game */
     bwrite(fd, (genericptr_t) &u, sizeof u);
     bwrite(fd, yyyymmddhhmmss(ubirthday), 14);
     bwrite(fd, (genericptr_t) &urealtime.realtime, sizeof urealtime.realtime);

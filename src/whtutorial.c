@@ -14,6 +14,32 @@ boolean wh_tutorial = FALSE;
 #define WH_TUT_WOLF_X (29 + 3)
 #define WH_TUT_WOLF_Y (2 + 3)
 static boolean wh_tut_foe_missed = FALSE;
+static boolean wh_tut_fed = FALSE; /* wh_tutorial_turn(): the ration, once */
+
+/* collvey/webhack-engine#61: a tutorial game can be saved. What makes a game
+   a tutorial game is not in any level or object: this flag and the two
+   things remembered above. They travel in spare bits of u.uevent (you.h):
+   written just before the hero is saved, read back just after. The two
+   levels, the frozen foes and the hero's pack are saved as in any game. */
+/* the three bits must fit in the word u.uevent already was, or every save
+   made before would be read wrongly */
+typedef char wh_uevent_still_one_word[sizeof(struct u_event) == sizeof(unsigned) ? 1 : -1];
+
+void
+wh_tutorial_to_save()
+{
+    u.uevent.wh_tutorial = wh_tutorial ? 1 : 0;
+    u.uevent.wh_tut_fed = wh_tut_fed ? 1 : 0;
+    u.uevent.wh_tut_missed = wh_tut_foe_missed ? 1 : 0;
+}
+
+void
+wh_tutorial_from_save()
+{
+    wh_tutorial = u.uevent.wh_tutorial ? TRUE : FALSE;
+    wh_tut_fed = u.uevent.wh_tut_fed ? TRUE : FALSE;
+    wh_tut_foe_missed = u.uevent.wh_tut_missed ? TRUE : FALSE;
+}
 
 extern void NDECL(wh_reset_invlet); /* invent.c */
 
@@ -105,12 +131,11 @@ wh_tutorial_strip_hero()
 void
 wh_tutorial_turn()
 {
-    static boolean fed = FALSE;
     struct obj *otmp;
 
-    if (!wh_tutorial || fed || u.uhunger >= 148)
+    if (!wh_tutorial || wh_tut_fed || u.uhunger >= 148)
         return;
-    fed = TRUE;
+    wh_tut_fed = TRUE;
     otmp = mksobj_at(FOOD_RATION, u.ux, u.uy, FALSE, FALSE);
     if (otmp) {
         bless(otmp);
