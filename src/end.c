@@ -6,6 +6,7 @@
 #define NEED_VARARGS /* comment line for pre-compiled headers */
 
 #include "hack.h"
+#include "whnote.h"
 #include "whtutorial.h"
 #include "lev.h"
 #ifndef NO_SIGNAL
@@ -1249,6 +1250,8 @@ int how;
      *  The game is now over...
      */
     program_state.gameover = 1;
+    /* achievements: the final progress and how the game ended */
+    wh_game_end(how);
     /* in case of a subsequent panic(), there's no point trying to save */
     program_state.something_worth_saving = 0;
 #ifdef HANGUPHANDLING

@@ -229,6 +229,95 @@ wh_note_at(const char *id, int x, int y, int glyph, const char *text)
     emit_event("NOTE", buf);
 }
 
+/* Achievement progress (WebHack-Steam achievements): see whnote.h.
+   PROGRESS is the state the client's milestones are read from. It is sent
+   whenever it differs from the one sent last: before each wait for input,
+   and once more when the game ends. */
+static char g_progress_last[640];
+
+void
+wh_progress_emit(void)
+{
+    char buf[640], erole[32], erace[32], eloc[64], edun[96];
+    long achieve = 0L, conduct = 0L;
+    s_level *sl;
+
+    if (!program_state.in_moveloop && !program_state.gameover)
+        return;
+
+    /* the bits of the xlogfile's "achieve" and "conduct" fields (topten.c) */
+    if (u.uachieve.bell) achieve |= 1L << 0;
+    if (u.uachieve.enter_gehennom) achieve |= 1L << 1;
+    if (u.uachieve.menorah) achieve |= 1L << 2;
+    if (u.uachieve.book) achieve |= 1L << 3;
+    if (u.uevent.invoked) achieve |= 1L << 4;
+    if (u.uachieve.amulet) achieve |= 1L << 5;
+    if (In_endgame(&u.uz)) achieve |= 1L << 6;
+    if (Is_astralevel(&u.uz)) achieve |= 1L << 7;
+    if (u.uachieve.ascended) achieve |= 1L << 8;
+    if (u.uachieve.mines_luckstone) achieve |= 1L << 9;
+    if (u.uachieve.finish_sokoban) achieve |= 1L << 10;
+    if (u.uachieve.killed_medusa) achieve |= 1L << 11;
+    if (u.uroleplay.blind) achieve |= 1L << 12;
+    if (u.uroleplay.nudist) achieve |= 1L << 13;
+
+    if (!u.uconduct.food) conduct |= 1L << 0;
+    if (!u.uconduct.unvegan) conduct |= 1L << 1;
+    if (!u.uconduct.unvegetarian) conduct |= 1L << 2;
+    if (!u.uconduct.gnostic) conduct |= 1L << 3;
+    if (!u.uconduct.weaphit) conduct |= 1L << 4;
+    if (!u.uconduct.killer) conduct |= 1L << 5;
+    if (!u.uconduct.literate) conduct |= 1L << 6;
+    if (!u.uconduct.polypiles) conduct |= 1L << 7;
+    if (!u.uconduct.polyselfs) conduct |= 1L << 8;
+    if (!u.uconduct.wishes) conduct |= 1L << 9;
+    if (!u.uconduct.wisharti) conduct |= 1L << 10;
+    if (!num_genocides()) conduct |= 1L << 11;
+
+    sl = Is_special(&u.uz);
+    json_escape(urole.filecode ? urole.filecode : "", erole, sizeof erole);
+    json_escape(urace.filecode ? urace.filecode : "", erace, sizeof erace);
+    json_escape(sl ? sl->proto : "", eloc, sizeof eloc);
+    json_escape(dungeons[u.uz.dnum].dname, edun, sizeof edun);
+    snprintf(buf, sizeof buf,
+             "{\"role\":\"%s\",\"race\":\"%s\",\"mode\":\"%s\","
+             "\"achieve\":%ld,\"conduct\":%ld,\"quest\":%d,\"crowned\":%d,"
+             "\"wishes\":%ld,\"genocides\":%d,\"polypiles\":%ld,\"gifts\":%d,"
+             "\"deepest\":%d,\"dungeon\":\"%s\",\"loc\":\"%s\",\"qcalled\":%d}",
+             erole, erace,
+             wizard ? "debug" : discover ? "explore" : "normal",
+             achieve, conduct, quest_status.got_quest ? 1 : 0,
+             u.uevent.uhand_of_elbereth ? 1 : 0,
+             u.uconduct.wishes, num_genocides(), u.uconduct.polypiles,
+             (int) u.ugifts, (int) deepest_lev_reached(FALSE), edun, eloc,
+             u.uevent.qcalled ? 1 : 0);
+    if (!strcmp(buf, g_progress_last))
+        return;
+    strcpy(g_progress_last, buf);
+    emit_event("PROGRESS", buf);
+}
+
+/* GAME_END: how the game ended (end.c really_done) */
+void
+wh_game_end(int how)
+{
+    static const char *const hows[] = {
+        "died", "choked", "poisoned", "starved", "drowned", "burned",
+        "dissolved", "crushed", "stoned", "slimed", "genocided", "panic",
+        "trickery", "quit", "escaped", "ascended"
+    };
+    char ekiller[600], buf[900];
+
+    wh_progress_emit();
+    json_escape(killer.name, ekiller, sizeof ekiller);
+    snprintf(buf, sizeof buf,
+             "{\"how\":\"%s\",\"killer\":\"%s\",\"mode\":\"%s\",\"disgrace\":%d}",
+             (how >= 0 && how < (int) SIZE(hows)) ? hows[how] : "",
+             ekiller, wizard ? "debug" : discover ? "explore" : "normal",
+             (how == ESCAPED && Is_astralevel(&u.uz)) ? 1 : 0);
+    emit_event("GAME_END", buf);
+}
+
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
    just shown ("Where do you want to center the cloud?"), goal what getpos()
    asks for, <x,y> the starting cursor, valid whether '$' can show the valid
@@ -834,6 +923,12 @@ int apply_character_options_from_js(void)
         free(gameModeStr);
     }
 
+    /* Zen conduct: characterOptions.blind starts the game with the "blind"
+     * option, the hero permanently blind (the xlogfile's achieve bit 12). */
+    u.uroleplay.blind = EM_ASM_INT({
+        return Module.characterOptions.blind ? 1 : 0;
+    }) ? TRUE : FALSE;
+
     /* Play mode: "explore" starts the game in non-scoring explore
      * (discovery) mode, subject to the same sysconf EXPLORERS check as
      * #exploremode. Debug (wizard) mode is never granted from here. */
@@ -1119,6 +1214,7 @@ headless_getkey(void)
     }
     
     emit_interact_if_command();
+    wh_progress_emit();
 
     /* Call the library function - it handles Asyncify internally */
     int keycode = headless_wait_for_input_blocking();

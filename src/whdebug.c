@@ -212,7 +212,8 @@ dbg_help()
         "                                   soko1, Val-goal, astral ... or a depth number",
         "  level                            the level menu",
         "  level flag <noteleport|hardfloor|nommap|shortsighted> [on|off]",
-        "  char level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger <n>",
+        "  level info                       where the hero is; on the invocation level, the vibrating square",
+        "  char level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger|prayer <n>",
         "  char poly <monster> | char unpoly",
         "  char intrinsic <name> [on|off]   telepathy, see_invisible, fast, fire_res, flying ...",
         "  char god [on|off]                cannot be hurt",
@@ -227,7 +228,8 @@ dbg_help()
         "  item set <letter> enchant <n>|charges <n>|qty <n>|blessed|uncursed|cursed|proof|identified",
         "  identify                         identify the whole pack",
         "  terrain <x> <y> <type>           floor corridor stone wall door[:open|closed|locked|broken|none]",
-        "                                   water moat lava ice fountain sink altar throne grave tree bars air cloud",
+        "                                   water moat lava ice fountain sink altar[:lawful|neutral|chaotic|own]",
+        "                                   throne grave tree bars air cloud",
         "  trap <x> <y> <trap name|none>",
         "  help",
         (const char *) 0
@@ -306,6 +308,15 @@ const char *line;
 
     if (ntok == 1) {
         (void) level_tele();
+        return;
+    }
+    if (is(tok[1], "info")) {
+        s_level *sl = Is_special(&u.uz);
+
+        pline("%s, level %d%s%s.", dungeons[u.uz.dnum].dname, depth(&u.uz),
+              sl ? ", " : "", sl ? sl->proto : "");
+        if (Invocation_lev(&u.uz))
+            pline("The vibrating square is at <%d,%d>.", inv_pos.x, inv_pos.y);
         return;
     }
     if (is(tok[1], "flag")) {
@@ -542,6 +553,9 @@ const char *line;
     } else if (is(what, "hunger")) {
         u.uhunger = (int) n;
         newuhs(FALSE);
+    } else if (is(what, "prayer")) {
+        /* the prayer timeout: 0 lets the next prayer be heard at once */
+        u.ublesscnt = n < 0 ? 0 : (int) n;
     } else {
         for (i = 0; i < SIZE(attrs); i++)
             if (is(what, attrs[i].name)) {
@@ -962,7 +976,13 @@ dbg_terrain()
                           : is(arg, "locked") ? D_LOCKED
                             : is(arg, "broken") ? D_BROKEN : D_NODOOR;
     } else if (typ == ALTAR) {
-        lev->altarmask = AM_NONE;
+        /* altar:lawful|neutral|chaotic|own; without one it is unaligned */
+        lev->altarmask = !arg ? AM_NONE
+                         : is(arg, "lawful") ? AM_LAWFUL
+                           : is(arg, "neutral") ? AM_NEUTRAL
+                             : is(arg, "chaotic") ? AM_CHAOTIC
+                               : is(arg, "own") ? Align2amask(u.ualign.type)
+                                 : AM_NONE;
     } else if (typ == HWALL) {
         wallification(max(1, x - 1), max(0, y - 1), min(COLNO - 1, x + 1),
                       min(ROWNO - 1, y + 1));

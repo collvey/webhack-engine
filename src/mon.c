@@ -9,6 +9,7 @@
 #endif
 
 #include "hack.h"
+#include "whnote.h"
 #include "whtutorial.h"
 #include "mfndpos.h"
 #include <ctype.h>
@@ -2199,6 +2200,11 @@ struct monst *mdef;
     lifesaved_monster(mdef);
     if (!DEADMONSTER(mdef))
         return;
+
+    /* achievements: a monster turned to stone by what the hero did (not
+       during the monsters' own moves) */
+    if (!context.mon_moving)
+        wh_note_at("mon-stoned", x, y, -1, "");
 
     mdef->mtrapped = 0; /* (see m_detach) */
 
