@@ -2011,7 +2011,7 @@ int how; /* 0: ordinary, 1: dismounting steed, 2: limbs turn to stone */
                 legs = makeplural(legs);
             /* this used to say "somewhat better" but that was
                misleading since legs are being fully healed */
-            Your(_("%s %s better."), legs, vtense(legs, _("feel")));
+            Your(_("%s %s better."), legs, vtense(legs, NC_("sense", "feel")));
         }
 
         HWounded_legs = EWounded_legs = 0L;
