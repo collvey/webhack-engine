@@ -32,7 +32,7 @@ SRCS=$(sed -n '/win\/headless\/main_wasm.c/,/win\/headless\/save_slots.c/p' scri
 echo "== compiling the engine ($(echo $SRCS | wc -w) files)"
 for f in $SRCS test/native/native_lib.c test/native/native_options.c test/native/native_stubs.c; do
   o="$OUT/obj/$(echo "$f" | tr '/' '_').o"
-  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find include win/headless test/native -name '*.h' -newer "$o" -print -quit)" ]; then
+  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find include src win/headless test/native -name '*.h' -newer "$o" -print -quit)" ]; then
     case "$f" in
       *.cpp) "$CXX" -w -O1 -g $DEFS $INC -c "$f" -o "$o" ;;
       *)     "$CC"  -w -O1 -g $DEFS $INC -c "$f" -o "$o" ;;

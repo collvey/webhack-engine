@@ -136,7 +136,7 @@ dosit()
         You(_(sit_message), _(defsyms[S_altar].explanation));
         altar_wrath(u.ux, u.uy);
     } else if (IS_GRAVE(typ)) {
-        You(_(sit_message), defsyms[S_grave].explanation);
+        You(_(sit_message), _(defsyms[S_grave].explanation));
     } else if (typ == STAIRS) {
         You(_(sit_message), _("stairs"));
     } else if (typ == LADDER) {
@@ -153,13 +153,13 @@ dosit()
         losehp(d((Fire_resistance ? 2 : 10), 10), /* lava damage */
                _("sitting on lava"), KILLED_BY);
     } else if (is_ice(u.ux, u.uy)) {
-        You(_(sit_message), defsyms[S_ice].explanation);
+        You(_(sit_message), _(defsyms[S_ice].explanation));
         if (!Cold_resistance)
             pline_The(_("ice feels cold."));
     } else if (typ == DRAWBRIDGE_DOWN) {
         You(_(sit_message), _("drawbridge"));
     } else if (IS_THRONE(typ)) {
-        You(_(sit_message), defsyms[S_throne].explanation);
+        You(_(sit_message), _(defsyms[S_throne].explanation));
         if (rnd(6) > 4) {
             switch (rnd(13)) {
             case 1:
