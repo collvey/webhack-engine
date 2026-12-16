@@ -243,17 +243,20 @@ struct Gender {
 
 extern const struct Gender genders[]; /* table of available genders */
 /* pronouns for the hero */
-#define uhe()      (genders[flags.female ? 1 : 0].he)
-#define uhim()     (genders[flags.female ? 1 : 0].him)
-#define uhis()     (genders[flags.female ? 1 : 0].his)
+/* A pronoun is an argument of the line it stands in; a translated line needs it in
+   its own language (nhi18n.c; English: the same string). collvey/webhack-client#104 */
+extern const char *FDECL(nhi18n_pronoun, (const char *, int));
+#define uhe()      nhi18n_pronoun(genders[flags.female ? 1 : 0].he, 0)
+#define uhim()     nhi18n_pronoun(genders[flags.female ? 1 : 0].him, 0)
+#define uhis()     nhi18n_pronoun(genders[flags.female ? 1 : 0].his, 1)
 /* corresponding pronouns for monsters; yields "it" when mtmp can't be seen */
-#define mhe(mtmp)  (genders[pronoun_gender(mtmp, FALSE)].he)
-#define mhim(mtmp) (genders[pronoun_gender(mtmp, FALSE)].him)
-#define mhis(mtmp) (genders[pronoun_gender(mtmp, FALSE)].his)
+#define mhe(mtmp)  nhi18n_pronoun(genders[pronoun_gender(mtmp, FALSE)].he, 0)
+#define mhim(mtmp) nhi18n_pronoun(genders[pronoun_gender(mtmp, FALSE)].him, 0)
+#define mhis(mtmp) nhi18n_pronoun(genders[pronoun_gender(mtmp, FALSE)].his, 1)
 /* override "it" if reason is lack of visibility rather than neuter species */
-#define noit_mhe(mtmp)  (genders[pronoun_gender(mtmp, TRUE)].he)
-#define noit_mhim(mtmp) (genders[pronoun_gender(mtmp, TRUE)].him)
-#define noit_mhis(mtmp) (genders[pronoun_gender(mtmp, TRUE)].his)
+#define noit_mhe(mtmp)  nhi18n_pronoun(genders[pronoun_gender(mtmp, TRUE)].he, 0)
+#define noit_mhim(mtmp) nhi18n_pronoun(genders[pronoun_gender(mtmp, TRUE)].him, 0)
+#define noit_mhis(mtmp) nhi18n_pronoun(genders[pronoun_gender(mtmp, TRUE)].his, 1)
 
 /*** Unified structure specifying alignment information ***/
 struct Align {

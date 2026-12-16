@@ -332,3 +332,28 @@ int lang;
 }
 
 /*nhi18n.c*/
+
+/* he/she/it, him/her/it, his/her/its as an argument of a translated line.
+   English (and any language without a table here): the string itself. */
+const char *
+nhi18n_pronoun(en, possessive)
+const char *en;
+int possessive;
+{
+    int g; /* 0 male, 1 female, 2 neuter */
+
+    if (!en || nhi18n_language != LANG_ZH_CN)
+        return en;
+    if (en[0] == 's' || (en[0] == 'h' && en[1] == 'e' && en[2] == 'r'))
+        g = 1;
+    else if (en[0] == 'i')
+        g = 2;
+    else if (en[0] == 'h')
+        g = 0;
+    else
+        return en; /* "they", or anything unexpected */
+    /* "his" too is the bare pronoun: the translated lines write the particle themselves
+       ("%s\347\232\204..."), and with it here they read "...\347\232\204\347\232\204" */
+    nhUse(possessive);
+    return g == 1 ? "\345\245\271" : g == 2 ? "\345\256\203" : "\344\273\226"; /* 她 它 他 */
+}
