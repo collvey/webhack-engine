@@ -191,6 +191,20 @@ const before = shownCells();
   }
 }
 
+// ---- "level" goes where the rules would refuse: the elemental planes without
+// the Amulet, and past the quest's first level without the leader's leave
+{
+  const where = async () => msgsOf(await dbg('level info')).at(-1) || '';
+  await dbg('level sanctum'); await dbg('level earth');
+  check('level earth from Gehennom arrives on the Plane of Earth', /earth/.test(await where()), await where());
+  await dbg('level astral');
+  check('level astral arrives on the Astral Plane', /astral/.test(await where()), await where());
+  await dbg('level Val-strt'); await dbg('level Val-goal');
+  check('level Val-goal from the quest home arrives', /Val-goal/.test(await where()), await where());
+  await dbg('level 2');
+  check('and back to the main dungeon', /Dungeons of Doom, level 2/.test(await where()), await where());
+}
+
 await s.close();
 const ok = checks.every(Boolean);
 console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);

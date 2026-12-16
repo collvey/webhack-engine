@@ -15,6 +15,7 @@
 #include "whdebug.h"
 
 boolean wh_fullmap = FALSE;
+boolean wh_debug_goto = FALSE;
 
 /* win/headless/winheadless.c */
 extern void FDECL(headless_debug_state, (const char *));
@@ -371,6 +372,7 @@ const char *line;
         u.uevent.gehennom_entered = 1; /* or the Valley is where one lands */
     u.utrap = 0;
     u.ustuck = 0;
+    wh_debug_goto = TRUE;
     schedule_goto(&lev, FALSE, FALSE, 0, (char *) 0, (char *) 0);
 }
 
