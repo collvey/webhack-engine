@@ -61,6 +61,11 @@ extern boolean NDECL(wh_missile_flying);
 #define WH_MISSILE_THROW 1
 #define WH_MISSILE_FIRE 2
 #define WH_MISSILE_MON 3
+/* EXPLODE {x, y, kind}: an explosion the hero sees, centred on <x,y> (it
+   covers the 3x3 around it); kind: "dark", "noxious", "muddy", "wet",
+   "magical", "fiery", "frosty". The engine draws and erases it before any
+   MAP_FRAME, so this is all a client gets of it. */
+extern void FDECL(wh_explode, (int, int, int));
 extern void FDECL(wh_reveal_begin, (int));
 extern void FDECL(wh_reveal_cell, (int, int));
 extern void NDECL(wh_reveal_end);

@@ -171,6 +171,22 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
   check('reading it again where it is lit: no squares', again.length === 1 && again[0].cells.length === 0, JSON.stringify(again).slice(0, 120));
 }
 
+// ---- an explosion
+{
+  await dbg('heal');
+  let evs;
+  const oil = letterOf(await dbg('item add 3 uncursed potions of oil'), /^(\w) - /);
+  // a lit potion of oil thrown at a wall explodes where it lands
+  evs = await type('a' + oil);
+  const lit = msgsOf(evs).join(' | ');
+  const flask = letterOf(evs, /^(\w) - .*\(lit\)/) ?? oil;
+  evs = await type('t' + flask + key);
+  const ex = of(evs, 'EXPLODE');
+  check('a lit potion of oil that shatters: EXPLODE "fiery" with its square', ex.length === 1 && ex[0].kind === 'fiery' && typeof ex[0].x === 'number' && typeof ex[0].y === 'number', JSON.stringify(ex) + ' ' + lit + ' || ' + msgsOf(evs).join(' | '));
+  const order = evs.map((x) => x.kind);
+  check('the missile comes before its explosion', order.indexOf('MISSILE') >= 0 && order.indexOf('MISSILE') < order.indexOf('EXPLODE'), order.join(','));
+}
+
 await s.close();
 const failed = checks.filter((c) => !c).length;
 console.log(`\n${checks.length - failed}/${checks.length} passed`);
