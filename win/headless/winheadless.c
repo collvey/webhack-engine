@@ -5,6 +5,7 @@
 #include "dlb.h"
 #include "func_tab.h"  /* For extcmdlist[] */
 #include "whinteract.h" /* INTERACT / ACTION (WebHack-Steam#35) */
+#include "whdebug.h"    /* #debug: full map vision */
 #include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
 #include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
 #include "whtutorial.h"
@@ -456,7 +457,11 @@ emit_map_frame_ex(int force)
                 for (x = 0; x < COLNO; x++) {
                     int on = 0;
 
-                    if (isok(x, y)) {
+                    if (wh_fullmap && isok(x, y) && x > 0) {
+                        /* #debug full map vision: every square is shown
+                           as seen and lit */
+                        on = 1;
+                    } else if (isok(x, y)) {
                         int insight = sight && cansee(x, y);
 
                         if (!pass)
@@ -1075,6 +1080,14 @@ extern char *headless_take_action_json(void);
 /* LOOKAT (#35): keycode 65537 announces a query; JSON via headless_take_lookat_json() */
 #define WH_LOOKAT_KEYCODE 65537
 extern char *headless_take_lookat_json(void);
+
+/* whdebug.c: what the debug command line has switched on, for the
+   interface to show and to keep with the save slot */
+void
+headless_debug_state(const char *json)
+{
+    emit_event("DEBUG", json);
+}
 
 /* Each time the engine waits for a command: what the hero can interact
    with, for the interface (INTERACT). */
