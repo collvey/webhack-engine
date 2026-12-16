@@ -514,6 +514,20 @@ wh_missile_target(int x, int y)
     }
 }
 
+void
+wh_explode(int x, int y, int expltype)
+{
+    static const char *const kinds[] = { "dark", "noxious", "muddy", "wet",
+                                         "magical", "fiery", "frosty" };
+    char buf[96];
+
+    snprintf(buf, sizeof buf, "{\"x\":%d,\"y\":%d,\"kind\":\"%s\"}", x, y,
+             (expltype >= 0 && expltype < 7) ? kinds[expltype] : "magical");
+    flush_ray();     /* the ray that led to it comes first */
+    flush_missile();
+    emit_event("EXPLODE", buf);
+}
+
 /* Squares a detection shows (collvey/webhack-client#127): see whnote.h. */
 #define REVEAL_MAX 600
 static struct { int x, y; } g_rev[REVEAL_MAX];

@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 /* Note: Arrays are column first, while the screen is row first */
 static int explosion[3][3] = { { S_explode1, S_explode4, S_explode7 },
@@ -255,6 +256,8 @@ int expltype;
         }
 
     if (visible) {
+        /* the client's effects: where it is and of which kind (whnote.h) */
+        wh_explode(x, y, expltype);
         /* Start the explosion */
         for (i = 0; i < 3; i++)
             for (j = 0; j < 3; j++) {
