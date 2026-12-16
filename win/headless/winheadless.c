@@ -944,7 +944,7 @@ int apply_character_options_from_js(void)
     }
 
     /* A tutorial game (whtutorial.h; collvey/webhack-engine#45): the hero
-       just created, an empty pack, the two tutorial levels, never saved. */
+       just created, an empty pack, the two tutorial levels. */
     if (EM_ASM_INT({ return Module.characterOptions.tutorial ? 1 : 0; }))
         wh_tutorial = TRUE;
 

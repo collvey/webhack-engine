@@ -5,7 +5,8 @@
  * A tutorial game is a game of its own, started with the character option
  * `tutorial`: the hero the player just created, with an empty pack and no
  * pet, on the fixed levels dat/tut-1.des and dat/tut-2.des in place of
- * dungeon levels 1 and 2. It is never saved and never scored; stepping into
+ * dungeon levels 1 and 2. It is never scored; it can be saved and read back
+ * (collvey/webhack-engine#61) and is a tutorial game again then; stepping into
  * any magic portal (or #quit) ends it with a NOTE "tutorial-exit", and the
  * client then starts the real game with the same character options.
  *
@@ -13,7 +14,8 @@
  * hero (nhl_gamestate) and with three level flags 3.6.7 lacks (nomongen,
  * nodeathdrops, noautosearch). Here the flag below stands for all of it.
  * It is a plain global on purpose: `struct flag` is part of the save and
- * level-file version check, and a tutorial game is never saved.
+ * level-file version check. For a save it is copied into spare bits of
+ * u.uevent (wh_tutorial_to_save, wh_tutorial_from_save).
  */
 #ifndef WHTUTORIAL_H
 #define WHTUTORIAL_H

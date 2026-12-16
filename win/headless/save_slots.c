@@ -456,10 +456,6 @@ int save_to_slot(int slot_num, const char *render_mode, const char *tileset_id, 
     char original_savef[512];  /* Large enough for any path */
     int result;
 
-    /* a tutorial game is never saved (whtutorial.h): refuse, as for a bad slot */
-    if (wh_tutorial)
-        return 0;
-
     fprintf(stderr, "[save_slots] save_to_slot: slot=%d START\n", slot_num);
     
     /* Validate slot number, slot number 0 is used for temporary load */
