@@ -52,6 +52,7 @@ node test/native/tutorial-rules.test.mjs       # hunger, death and #quit in a tu
 node test/native/twoweapon.test.mjs            # #twoweapon and the weapon swap as INTERACT actions
 node test/native/debug.test.mjs                # the debug command line: #debug and the action "debug"
 node test/native/effects-events.test.mjs       # MISSILE and REVEAL: things in flight and squares a detection shows
+node test/native/objects.test.mjs              # OBJECTS: what the hero knows of object types (looks, names)
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host

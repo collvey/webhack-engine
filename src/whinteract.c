@@ -1658,3 +1658,81 @@ dowhaction(VOID_ARGS)
     presel_clear();
     return res;
 }
+
+/* ------------------------------------------------------------------------
+ * OBJECTS (WebHack-Steam#189): what the hero knows of object types
+ *
+ * Potions, scrolls, rings, wands, amulets, spellbooks and some armor have
+ * looks that are shuffled every game (o_init.c), and the tiles follow the
+ * looks (shuffle_tiles()). The interface draws tiles from a fixed table, so
+ * it needs each type's look for this game; and the symbol legend must not
+ * name a type the hero has not identified. For every type with a
+ * description: [otyp, look (oc_descr_idx), name known, shared, "name the
+ * hero gives it"]: "shared" when its looks do not tell it from other types
+ * (obj_shuffle_range(): looks shuffled each game, or one look for several
+ * types like the gems of a colour); the name is xname() of one such object
+ * seen up close
+ * ("ruby potion", "potion called foo", "potion of healing"). Sent when any
+ * of it changed: a discovery, a type named with #call, the language.
+ * ------------------------------------------------------------------------ */
+
+static boolean objects_sent = FALSE;
+static unsigned long objects_hash = 0UL;
+
+static unsigned long
+objects_state_hash()
+{
+    unsigned long h = 2166136261UL;
+    const char *s;
+    int i;
+
+#define WH_FNV(v) (h = ((h ^ (unsigned long) (v)) * 16777619UL) & 0xffffffffUL)
+    WH_FNV(nhi18n_language);
+    for (i = 0; i < NUM_OBJECTS; i++) {
+        if (!OBJ_DESCR(objects[i]))
+            continue;
+        WH_FNV(objects[i].oc_descr_idx);
+        WH_FNV(objects[i].oc_name_known);
+        for (s = objects[i].oc_uname; s && *s; s++)
+            WH_FNV((unsigned char) *s);
+        WH_FNV(0x100);
+    }
+#undef WH_FNV
+    return h;
+}
+
+char *
+wh_objects_json_if_changed()
+{
+    struct jb b;
+    struct obj otmp;
+    unsigned long h = objects_state_hash();
+    int i, lo, hi;
+    boolean first = TRUE;
+
+    if (objects_sent && h == objects_hash)
+        return 0;
+    objects_sent = TRUE;
+    objects_hash = h;
+
+    memset(&b, 0, sizeof b);
+    jb_put(&b, "{\"t\":[");
+    for (i = 0; i < NUM_OBJECTS; i++) {
+        if (!OBJ_DESCR(objects[i]) || !OBJ_NAME(objects[i]))
+            continue;
+        otmp = zeroobj;
+        otmp.otyp = i;
+        otmp.oclass = objects[i].oc_class;
+        otmp.quan = 1L;
+        otmp.dknown = 1;
+        obj_shuffle_range(i, &lo, &hi);
+        jb_printf(&b, "%s[%d,%d,%d,%d,", first ? "" : ",", i,
+                  (int) objects[i].oc_descr_idx,
+                  objects[i].oc_name_known ? 1 : 0, lo < hi ? 1 : 0);
+        jb_str(&b, xname(&otmp));
+        jb_put(&b, "]");
+        first = FALSE;
+    }
+    jb_put(&b, "]}");
+    return b.p;
+}

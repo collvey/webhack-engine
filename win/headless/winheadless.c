@@ -1400,7 +1400,14 @@ static void
 emit_interact_if_command(void)
 {
     if (program_state.in_moveloop && iflags.in_parse && !program_state.gameover) {
-        char *j = wh_interact_json();
+        char *o = wh_objects_json_if_changed();
+        char *j;
+
+        if (o) { /* WebHack-Steam#189: before the INTERACT that may name them */
+            emit_event("OBJECTS", o);
+            free(o);
+        }
+        j = wh_interact_json();
         if (j) {
             emit_event("INTERACT", j);
             free(j);
