@@ -3,7 +3,8 @@
  * zh-CN lines that had been corrected but never seen in a game
  * (collvey/webhack-client#104): the genocide scroll's "Wiped out all %s.",
  * the incubus (what it murmurs, and "demands that you pay him"), and the
- * throne's "Thy audience hath been summoned, %s!".
+ * throne's "Thy audience hath been summoned, %s!". Also: the hit and the
+ * kill lines, which Chinese puts together by hand, carry their English ids.
  *
  * All three are brought about in a zh-CN session and the line the player
  * gets is checked: no English left in it, no stray space or ASCII full stop.
@@ -59,6 +60,22 @@ await dbg(`terrain ${h.x + dx} ${h.y} floor`);
   evs = await settle(evs);
   const wiped = byId(evs, 'Wiped out all %s.');
   check('"Wiped out all soldiers." is all Chinese', wiped.length === 1 && /^抹去了所有.+。$/.test(wiped[0]) && !english(wiped[0]), wiped.join(' | ') || msgs(evs).map((m) => m.text).slice(-4).join(' | '));
+}
+
+// ---- a hit and a kill carry the id of their English format (the client knows a blow by it, #127)
+{
+  for (const line of ['char level 14', 'char luck 10']) await dbg(line);
+  await dbg(`mon add sewer rat 1 at ${h.x + dx} ${h.y} asleep`);
+  await dbg(`mon set ${h.x + dx} ${h.y} hp 60`);
+  let all = [];
+  for (let i = 0; i < 40 && !all.some((m) => m.msgid === 'You %s %s!'); i++) {
+    let evs = await s.type('F');
+    evs = evs.concat(await s.type(dx > 0 ? 'l' : 'h'));
+    all = all.concat(msgs(await settle(evs)));
+  }
+  const hit = all.find((m) => m.msgid === 'You %s %s%s'), kill = all.find((m) => m.msgid === 'You %s %s!');
+  check('a hit in Chinese carries the id "You %s %s%s"', !!hit && /^你.+[。！]$/.test(hit.text) && !english(hit.text), hit ? hit.text : all.map((m) => `${m.msgid ?? '-'}|${m.text}`).slice(0, 4).join(' ; '));
+  check('the kill in Chinese carries the id "You %s %s!"', !!kill && /^你.+了.+！$/.test(kill.text), kill ? kill.text : '');
 }
 
 // ---- the incubus (a new game for each meeting: whether it asks to be paid is decided once per meeting)

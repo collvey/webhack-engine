@@ -92,6 +92,20 @@ const char *pline_msgid = (const char *) 0;
 static char wh_msgid[BUFSZ];
 static boolean wh_msgid_decided = FALSE;
 
+/* A line that is put together by hand in another language (zh: "pline("%s", zbuf)") has no format
+   of its own to take the msgid from: its caller names the English format here, just before it
+   (collvey/webhack-client#127: without it the client could not tell a hit or a kill in Chinese). */
+void
+wh_msgid_next(id)
+const char *id;
+{
+    wh_msgid_decided = TRUE;
+    if (!id || strlen(id) >= sizeof wh_msgid)
+        wh_msgid[0] = '\0';
+    else
+        Strcpy(wh_msgid, id);
+}
+
 static void
 wh_note_msgid(prefix, line, suffix)
 const char *prefix, *line, *suffix;

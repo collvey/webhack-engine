@@ -1268,6 +1268,7 @@ int dieroll;
                 char zbuf[BUFSZ];
 
                 Sprintf(zbuf, "\344\275\240%s%s%s", _(v), mon_nam(mon), ex);
+                wh_msgid_next("You %s %s%s");
                 pline("%s", zbuf);
             }
         }
@@ -2597,6 +2598,7 @@ register struct monst *mon;
 
                             Sprintf(zbuf, "\344\275\240%s%s\343\200\202",
                                     _(verb), mon_nam(mon)); /* 你…。 */
+                            wh_msgid_next("You %s %s.");
                             pline("%s", zbuf);
                         }
                         if (silverhit && flags.verbose)
