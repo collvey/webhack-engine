@@ -1,0 +1,6 @@
+{
+  "disarm %s trap.": "解除了%s陷阱。",
+  "disarm %s bear trap.": "解除了%s捕熊夹。",
+  "disarm %s land mine.": "解除了%s地雷。",
+  "remove %s %s from %s.": "从%3$s身上取下了%1$s%2$s。"
+}

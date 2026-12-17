@@ -4196,16 +4196,16 @@ struct trap *ttmp;
        There's no need for a cockatrice test, only the trap is touched */
     if ((mtmp = m_at(ttmp->tx, ttmp->ty)) != 0) {
         mtmp->mtrapped = 0;
-        You(_("remove %s %s from %s."), the_your[ttmp->madeby_u],
+        You(_("remove %s %s from %s."), _(the_your[ttmp->madeby_u]),
             (ttmp->ttyp == BEAR_TRAP) ? _("bear trap") : _("webbing"),
             mon_nam(mtmp));
         reward_untrap(ttmp, mtmp);
     } else {
         if (ttmp->ttyp == BEAR_TRAP) {
-            You(_("disarm %s bear trap."), the_your[ttmp->madeby_u]);
+            You(_("disarm %s bear trap."), _(the_your[ttmp->madeby_u]));
             cnv_trap_obj(BEARTRAP, 1, ttmp, FALSE);
         } else /* if (ttmp->ttyp == WEB) */ {
-            You(_("succeed in removing %s web."), the_your[ttmp->madeby_u]);
+            You(_("succeed in removing %s web."), _(the_your[ttmp->madeby_u]));
             deltrap(ttmp);
         }
     }
@@ -4221,7 +4221,7 @@ struct trap *ttmp;
 
     if (fails < 2)
         return fails;
-    You(_("disarm %s land mine."), the_your[ttmp->madeby_u]);
+    You(_("disarm %s land mine."), _(the_your[ttmp->madeby_u]));
     cnv_trap_obj(LAND_MINE, 1, ttmp, FALSE);
     return 1;
 }
@@ -4275,7 +4275,7 @@ int otyp;
 
     if (fails < 2)
         return fails;
-    You(_("disarm %s trap."), the_your[ttmp->madeby_u]);
+    You(_("disarm %s trap."), _(the_your[ttmp->madeby_u]));
     cnv_trap_obj(otyp, 50 - rnl(50), ttmp, FALSE);
     return 1;
 }

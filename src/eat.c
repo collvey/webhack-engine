@@ -2205,7 +2205,7 @@ foodword(otmp)
 struct obj *otmp;
 {
     if (otmp->oclass == FOOD_CLASS)
-        return "food";
+        return _("food");
     if (otmp->oclass == GEM_CLASS && objects[otmp->otyp].oc_material == GLASS
         && otmp->dknown)
         makeknown(otmp->otyp);
