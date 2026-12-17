@@ -3197,6 +3197,7 @@ register struct monst *mtmp;
 
         Sprintf(zbuf, "%s%s%s\343\200\202", The(str), _(vtense(str, _("miss"))),
                 _(tgt));
+        wh_msgid_next("%s %s %s.");
         pline("%s", zbuf);
     }
 }

@@ -2365,6 +2365,7 @@ int xkill_flags; /* 1: suppress message, 2: suppress corpse, 4: pacifist */
             char zbuf[BUFSZ];
 
             Sprintf(zbuf, "\344\275\240%s\344\272\206%s\357\274\201", _(kverb), kwhom); /* 你<verb>了<mon>！ */
+            wh_msgid_next("You %s %s!");
             pline("%s", zbuf);
         }
     }
