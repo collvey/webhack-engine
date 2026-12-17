@@ -61,21 +61,38 @@ await dbg(`terrain ${h.x + dx} ${h.y} floor`);
   check('"Wiped out all soldiers." is all Chinese', wiped.length === 1 && /^抹去了所有.+。$/.test(wiped[0]) && !english(wiped[0]), wiped.join(' | ') || msgs(evs).map((m) => m.text).slice(-4).join(' | '));
 }
 
-// ---- the incubus
+// ---- the incubus (a new game for each meeting: whether it asks to be paid is decided once per meeting)
 {
   let murmur = [], pay = [], meetings = 0;
-  for (let i = 0; i < 400 && !(murmur.length && pay.length); i++) {
-    if (i % 6 === 0) { await dbg('mon kill incubus'); await dbg(`mon add incubus 1 at ${h.x + dx} ${h.y} hostile`); }
-    const evs = await settle(await s.type('s'));
-    const m = byId(evs, '%s %s%s.');
-    if (m.length) { meetings++; if (!murmur.length) murmur = m; }
-    const p = byId(evs, '%s demands that you pay %s, but you refuse...');
-    if (p.length && !pay.length) pay = p;
+  for (let game = 0; game < 40 && !(murmur.length && pay.length); game++) {
+    const t = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_LANG: 'zh-CN' });
+    await t.start();
+    const treq = () => t.lastBatch.findLast((e) => e.type === 'REQ');
+    const tans = (kind, extra) => t.send(JSON.stringify({ v: 1, type: 'RESP', kind, corr: treq().id, ...extra }));
+    const tdbg = async (line) => { await t.send('a ' + JSON.stringify({ a: 'debug', line })); for (let i = 0; i < 6 && treq()?.kind === 'PROMPT_YN'; i++) await tans('PROMPT_YN', { ch: 'y' }); };
+    for (const line of ['char god on', 'mon kill all', 'mon kill kitten', 'mon kill little dog']) await tdbg(line);
+    for (let w = 0; w < game % 13; w++) await t.type('s'); // games started in the same second roll the same dice
+    const at = t.events.filter((e) => e.kind === 'INTERACT').at(-1).data;
+    const side = at.hx < 60 ? 1 : -1;
+    await tdbg(`terrain ${at.hx + side} ${at.hy} floor`);
+    await tdbg(`mon add incubus 1 at ${at.hx + side} ${at.hy} hostile`);
+    for (let i = 0; i < 40; i++) {
+      let evs = await t.type('s');
+      for (let k = 0; k < 12 && treq(); k++) evs = evs.concat(treq().kind === 'PROMPT_YN' ? await tans('PROMPT_YN', { ch: 'y' }) : await t.send('k 27'));
+      const m = byId(evs, '%s %s%s.');
+      const p = byId(evs, '%s demands that you pay %s, but you refuse...');
+      if (p.length && !pay.length) pay = p;
+      if (m.length) { meetings++; if (!murmur.length) murmur = m; }
+      if (m.length || p.length) { // the rest of the meeting comes with the next turns
+        for (let k = 0; k < 3 && !p.length; k++) { const more = byId(await t.type('s'), '%s demands that you pay %s, but you refuse...'); if (more.length && !pay.length) pay = more; }
+        break;
+      }
+    }
+    await t.close?.();
   }
   console.log(`    (incubus: ${meetings} meetings)`);
   check('what the incubus murmurs: no space after its name, a Chinese full stop, no English', murmur.length === 1 && !/ /.test(murmur[0]) && /。$/.test(murmur[0]) && !/\.$/.test(murmur[0]) && !english(murmur[0]), murmur.join(' | '));
   check('"demands that you pay him": no English pronoun left', pay.length === 1 && !english(pay[0]) && /付钱/.test(pay[0]), pay.join(' | '));
-  await dbg('mon kill incubus');
 }
 
 // ---- the throne (a new game every 20 sits: what the throne summons and throws about soon buries it)
