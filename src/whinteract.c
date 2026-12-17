@@ -1667,8 +1667,11 @@ dowhaction(VOID_ARGS)
  * looks (shuffle_tiles()). The interface draws tiles from a fixed table, so
  * it needs each type's look for this game; and the symbol legend must not
  * name a type the hero has not identified. For every type with a
- * description: [otyp, look (oc_descr_idx), name known, shuffled, "name the
- * hero gives it"], the name being xname() of one such object seen up close
+ * description: [otyp, look (oc_descr_idx), name known, shared, "name the
+ * hero gives it"]: "shared" when its looks do not tell it from other types
+ * (obj_shuffle_range(): looks shuffled each game, or one look for several
+ * types like the gems of a colour); the name is xname() of one such object
+ * seen up close
  * ("ruby potion", "potion called foo", "potion of healing"). Sent when any
  * of it changed: a discovery, a type named with #call, the language.
  * ------------------------------------------------------------------------ */

@@ -25,11 +25,13 @@ const rows = s.events[first]?.data?.t ?? [];
 check('every type with a description is listed', rows.length > 200, `${rows.length} rows`);
 const byName = (re) => rows.find((r) => re.test(r[4]));
 
-// a shuffled class: its looks are a permutation of its members
-const shuffled = rows.filter((r) => r[3] === 1);
-const looks = new Set(shuffled.map((r) => r[1]));
-check('shuffled types take each other\'s looks', looks.size === shuffled.length && shuffled.every((r) => looks.has(r[0])), `${shuffled.length} shuffled`);
-check('some shuffled type has another look this game', shuffled.some((r) => r[1] !== r[0]));
+// looks: no two types share one this game; some type has another's
+const shared = rows.filter((r) => r[3] === 1);
+const looks = new Set(rows.map((r) => r[1]));
+check('no two types have the same look', looks.size === rows.length, `${looks.size} looks, ${rows.length} rows`);
+check('some type has another look this game', shared.some((r) => r[1] !== r[0]), `${shared.length} with shared looks`);
+const potions = rows.filter((r) => / potion$|^potion of /.test(r[4]));
+check('a potion\'s look is a potion\'s', potions.every((r) => potions.some((p) => p[0] === r[1])), `${potions.length} potions`);
 
 // known: the hero's own cloak; not known: a potion named by its looks
 const cloak = byName(/magic resistance/);
