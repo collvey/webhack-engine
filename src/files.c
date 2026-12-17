@@ -4569,7 +4569,7 @@ unsigned oid; /* book identifier */
                 if (index(lastline, '['))
                     mungspaces(lastline); /* to remove leading spaces */
                 else /* construct one if necessary */
-                    Sprintf(lastline, _("[%s, by Terry Pratchett]"), tribtitle);
+                    Sprintf(lastline, _("[%s, by Terry Pratchett]"), _(tribtitle));
                 putmsghistory(lastline, FALSE);
                 grasped = TRUE;
             }
@@ -4577,7 +4577,7 @@ unsigned oid; /* book identifier */
         }
         if (!grasped)
             /* multi-line window, problem */
-            pline(_("It seems to be %s of \"%s\"!"), _(badtranslation), tribtitle);
+            pline(_("It seems to be %s of \"%s\"!"), _(badtranslation), _(tribtitle));
     }
     return grasped;
 }
@@ -4589,7 +4589,7 @@ int bufsz;
 {
     unsigned death_oid = 1; /* chance of oid #1 being a novel is negligible */
 
-    return read_tribute(_("Death"), _("Death Quotes"), 0, buf, bufsz, death_oid);
+    return read_tribute("Death", "Death Quotes", 0, buf, bufsz, death_oid);
 }
 
 /* ----------  END TRIBUTE ----------- */

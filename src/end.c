@@ -569,7 +569,7 @@ int how;
     if (multi_reason) {
         for (i = 0; i < SIZE(death_fixups); ++i)
             if (death_fixups[i].why == how
-                && !strcmp(death_fixups[i].exclude, multi_reason)) {
+                && !strcmp(_(death_fixups[i].exclude), multi_reason)) {
                 if (death_fixups[i].include) /* substitute alternate reason */
                     multi_reason = death_fixups[i].include;
                 else /* remove the helplessness reason */
@@ -1097,8 +1097,9 @@ winid endwin;
                 otmp->known = otmp->dknown = otmp->bknown = otmp->rknown = 1;
                 /* assumes artifacts don't have quan > 1 */
                 Sprintf(pbuf, _("%s%s (worth %ld %s and %ld points)"),
-                        the_unique_obj(otmp) ? "The " : "",
-                        otmp->oartifact ? artifact_name(xname(otmp), &dummy)
+                        the_unique_obj(otmp) ? _("The ") : "",
+                        otmp->oartifact ? _(artifact_name(xname(otmp), &dummy))
+                        : nhi18n_objname(otmp->otyp) ? nhi18n_objname(otmp->otyp)
                                         : OBJ_NAME(objects[otmp->otyp]),
                         value, currency(value), points);
                 putstr(endwin, 0, pbuf);

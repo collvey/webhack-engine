@@ -1866,7 +1866,7 @@ int final;
         if (!is_male(uasmon) && !is_female(uasmon) && !is_neuter(uasmon))
             Sprintf(tmpbuf, "%s ", _(genders[flags.female ? 1 : 0].adj));
         Sprintf(buf, _("%sin %s%s form"), !final ? _("currently ") : "", tmpbuf,
-                uasmon->mname);
+                PM_DISPLAY_NAME(u.umonnum));
         you_are(buf, "");
     }
 
@@ -2310,7 +2310,7 @@ int final;
     enlght_out(""); /* separator after title or characteristics */
     enlght_out(final ? _("Final Status:") : _("Current Status:"));
 
-    Strcpy(youtoo, You_);
+    Strcpy(youtoo, _(You_)); /* zh: "你", then "和<steed>" */
     /* not a traditional status but inherently obvious to player; more
        detail given below (attributes section) for magic enlightenment */
     if (Upolyd) {
@@ -2446,7 +2446,7 @@ int final;
             Strcpy(predicament, _("trapped"));
             if ((t = t_at(u.ux, u.uy)) != 0)
                 Sprintf(eos(predicament), _(" in %s"),
-                        an(defsyms[trap_to_defsym(t->ttyp)].explanation));
+                        an(_(defsyms[trap_to_defsym(t->ttyp)].explanation)));
         }
         if (u.usteed) { /* not `Riding' here */
             Sprintf(buf, "%s%s ", anchored ? _("you and ") : "", steedname);
@@ -2518,10 +2518,14 @@ int final;
     mungspaces(buf);             /* strip trailing spaces */
     if (*buf) {
         *buf = lowc(*buf); /* override capitalization */
-        if (!strcmp(buf, "weak"))
-            Strcat(buf, _(" from severe hunger"));
-        else if (!strncmp(buf, "faint", 5)) /* fainting, fainted */
-            Strcat(buf, _(" due to starvation"));
+        /* compare the English word, then show the translated one */
+        const char *husfx = !strcmp(buf, "weak") ? _(" from severe hunger")
+                            : !strncmp(buf, "faint", 5) /* fainting, fainted */
+                              ? _(" due to starvation") : "";
+
+        if (_(buf) != buf)
+            Strcpy(buf, _(buf));
+        Strcat(buf, husfx);
         you_are(buf, "");
     }
     /* encumbrance */
@@ -2530,6 +2534,8 @@ int final;
 
         Strcpy(buf, enc_stat[cap]);
         *buf = lowc(*buf);
+        if (_(buf) != buf) /* zh: 负重/吃力/... */
+            Strcpy(buf, _(buf));
         switch (cap) {
         case SLT_ENCUMBER:
             adj = _("slightly");
@@ -2923,7 +2929,7 @@ int final;
         && !(final == ENL_GAMEOVERDEAD
              && u.umonnum == PM_GREEN_SLIME && !Unchanging)) {
         /* foreign shape (except were-form which is handled below) */
-        Sprintf(buf, _("polymorphed into %s"), an(youmonst.data->mname));
+        Sprintf(buf, _("polymorphed into %s"), an(PM_DISPLAY_NAME(u.umonnum)));
         if (wizard)
             Sprintf(eos(buf), " (%d)", u.mtimedone);
         you_are(buf, "");
@@ -3644,7 +3650,7 @@ uchar key;
     }
     if (Cmd.commands[key]) {
         if (Cmd.commands[key]->ef_txt)
-            return Cmd.commands[key]->ef_desc;
+            return _(Cmd.commands[key]->ef_desc);
 
     }
     return (char *) 0;

@@ -126,9 +126,9 @@ dosit()
     in_water:
         You(_("sit in the %s."), hliquid(_("water")));
         if (!rn2(10) && uarm)
-            (void) water_damage(uarm, "armor", TRUE);
+            (void) water_damage(uarm, _("armor"), TRUE);
         if (!rn2(10) && uarmf && uarmf->otyp != WATER_WALKING_BOOTS)
-            (void) water_damage(uarm, "armor", TRUE);
+            (void) water_damage(uarm, _("armor"), TRUE);
     } else if (IS_SINK(typ)) {
         You(_(sit_message), _(defsyms[S_sink].explanation));
         Your(_("%s gets wet."), humanoid(youmonst.data) ? _("rump") : _("underside"));

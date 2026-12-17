@@ -304,7 +304,7 @@ int expltype;
         tmp_at(DISP_END, 0); /* clear the explosion */
     } else {
         if (olet == MON_EXPLODE) {
-            str = "explosion";
+            str = _("explosion");
             generic = TRUE;
         }
         if (!Deaf && olet != SCROLL_CLASS)

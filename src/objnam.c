@@ -123,13 +123,17 @@ register int otyp;
 
         if (i18nn)
             actualn = i18nn;
+        else if (!nhi18n_uses_articles()
+                 && (otyp == STATUE || otyp == FIGURINE
+                     || otyp == STRANGE_OBJECT || otyp == HEAVY_IRON_BALL))
+            actualn = _(actualn); /* zh: names nhi18n_objname() lacks */
     }
     if (dn)
         dn = _(dn); /* localized unidentified-appearance descriptor */
     buf[0] = '\0';
     switch (ocl->oc_class) {
     case COIN_CLASS:
-        Strcpy(buf, cnoun ? cnoun : "coin");
+        Strcpy(buf, cnoun ? cnoun : nhi18n_uses_articles() ? "coin" : actualn);
         break;
     case POTION_CLASS:
         Strcpy(buf, cnoun ? cnoun : "potion");
@@ -781,7 +785,7 @@ unsigned cxn_flags; /* bitmask of CXN_xxx values */
             if (!dknown)
                 Strcpy(buf, _("book"));
             else if (nn)
-                Strcpy(buf, actualn);
+                Strcpy(buf, _(actualn)); /* "novel" */
             else if (un)
                 xcalled(buf, BUFSZ - PREFIX, _("novel"), un);
             else
@@ -1558,7 +1562,7 @@ unsigned cxn_flags; /* bitmask of CXN_xxx values */
             attached in order to use priestname() for priests and minions.] */
     } else if (omndx == PM_ALIGNED_PRIEST) {
         /* avoid "aligned priest"; it just exposes internal details */
-        mname = "priest";
+        mname = _("priest");
     } else {
         mname = mons[omndx].mname;
         {
@@ -4442,7 +4446,7 @@ struct monst *mtmp;
 {
     if (M_AP_TYPE(mtmp) == M_AP_OBJECT) {
         if (mtmp->mappearance == GOLD_PIECE)
-            return "gold";
+            return NC_("mimic", "gold");
         if (mtmp->mappearance != STRANGE_OBJECT)
             return simple_typename(mtmp->mappearance);
     }

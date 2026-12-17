@@ -2581,7 +2581,7 @@ register struct monst *mon;
                         || (mattk->aatyp == AT_CLAW && humanoid(mon->data)))
                         verb = "attack";
                     Your(_("%s %s harmlessly through %s."),
-                         verb, vtense(verb, _("pass")), mon_nam(mon));
+                         _(verb), vtense(verb, _("pass")), mon_nam(mon));
                 } else {
                     if (mattk->aatyp == AT_TENT) {
                         Your(_("tentacles suck %s."), mon_nam(mon));

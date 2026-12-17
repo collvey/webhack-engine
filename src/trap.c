@@ -1101,22 +1101,22 @@ unsigned trflags;
         if (amorphous(youmonst.data) || is_whirly(youmonst.data)
             || unsolid(youmonst.data)) {
             pline(_("%s bear trap closes harmlessly through you."),
-                  _(A_Your[trap->madeby_u]));
+                  NC_("trap", A_Your[trap->madeby_u]));
             break;
         }
         if (!u.usteed && youmonst.data->msize <= MZ_SMALL) {
             pline(_("%s bear trap closes harmlessly over you."),
-                  _(A_Your[trap->madeby_u]));
+                  NC_("trap", A_Your[trap->madeby_u]));
             break;
         }
         set_utrap((unsigned) rn1(4, 4), TT_BEARTRAP);
         if (u.usteed) {
-            pline(_("%s bear trap closes on %s %s!"), _(A_Your[trap->madeby_u]),
+            pline(_("%s bear trap closes on %s %s!"), NC_("trap", A_Your[trap->madeby_u]),
                   s_suffix(mon_nam(u.usteed)), mbodypart(u.usteed, FOOT));
             if (thitm(0, u.usteed, (struct obj *) 0, dmg, FALSE))
                 reset_utrap(TRUE); /* steed died, hero not trapped */
         } else {
-            pline(_("%s bear trap closes on your %s!"), _(A_Your[trap->madeby_u]),
+            pline(_("%s bear trap closes on your %s!"), NC_("trap", A_Your[trap->madeby_u]),
                   body_part(FOOT));
             set_wounded_legs(rn2(2) ? RIGHT_SIDE : LEFT_SIDE, rn1(10, 10));
             if (u.umonnum == PM_OWLBEAR || u.umonnum == PM_BUGBEAR)
@@ -1209,7 +1209,7 @@ unsigned trflags;
                 You_see(_("%s %spit below you."), _(a_your[trap->madeby_u]),
                         ttype == SPIKED_PIT ? _("spiked ") : "");
             } else {
-                pline(_("%s pit %sopens up under you!"), _(A_Your[trap->madeby_u]),
+                pline(_("%s pit %sopens up under you!"), NC_("trap", A_Your[trap->madeby_u]),
                       ttype == SPIKED_PIT ? _("full of spikes ") : "");
                 You(_("don't fall in!"));
             }
@@ -3405,7 +3405,7 @@ xchar x, y;
         dindx = (obj->oclass == SCROLL_CLASS) ? 3 : 4;
         if (in_sight)
             pline(_("%s %s."), Yname2(obj),
-                  destroy_strings[dindx][(obj->quan > 1L)]);
+                  _(destroy_strings[dindx][(obj->quan > 1L)]));
         setnotworn(obj);
         delobj(obj);
         return TRUE;
@@ -3413,7 +3413,7 @@ xchar x, y;
         dindx = (obj->otyp != POT_OIL) ? 1 : 2;
         if (in_sight)
             pline(_("%s %s."), Yname2(obj),
-                  destroy_strings[dindx][(obj->quan > 1L)]);
+                  _(destroy_strings[dindx][(obj->quan > 1L)]));
         setnotworn(obj);
         delobj(obj);
         return TRUE;
@@ -4661,10 +4661,10 @@ boolean *noticed; /* set to true iff hero notices the effect; */
     t = t_at(ishero ? u.ux : mon->mx, ishero ? u.uy : mon->my);
 
     if (ishero && u.utrap) { /* all u.utraptype values are holding traps */
-        which = the_your[(!t || !t->tseen || !t->madeby_u) ? 0 : 1];
+        which = _(the_your[(!t || !t->tseen || !t->madeby_u) ? 0 : 1]);
         switch (u.utraptype) {
         case TT_LAVA:
-            trapdescr = "molten lava";
+            trapdescr = _("molten lava");
             break;
         case TT_INFLOOR:
             /* solidified lava, so not "floor" even if within a room */
@@ -4682,7 +4682,7 @@ boolean *noticed; /* set to true iff hero notices the effect; */
         default:
             /* lint suppression in case 't' is unexpectedly Null
                or u.utraptype has new value we don't know about yet */
-            trapdescr = "trap";
+            trapdescr = _("trap");
             break;
         }
     } else {
@@ -4692,12 +4692,12 @@ boolean *noticed; /* set to true iff hero notices the effect; */
     }
 
     if (!trapdescr)
-        trapdescr = defsyms[trap_to_defsym(t->ttyp)].explanation;
+        trapdescr = _(defsyms[trap_to_defsym(t->ttyp)].explanation);
     if (!which)
-        which = t->tseen ? the_your[t->madeby_u]
+        which = t->tseen ? _(the_your[t->madeby_u])
                          : !nhi18n_uses_articles() ? ""
                          : index(vowels, *trapdescr) ? "an" : "a";
-    if (*which)
+    if (*which && nhi18n_uses_articles()) /* zh: no space after the possessive */
         which = strcat(strcpy(whichbuf, which), " ");
 
     if (ishero) {
@@ -5340,7 +5340,7 @@ lava_effects()
         if (Wwalking) {
             pline_The(_("%s here burns you!"), hliquid(_("lava")));
             if (usurvive) {
-                losehp(dmg, lava_killer, KILLED_BY); /* lava damage */
+                losehp(dmg, _(lava_killer), KILLED_BY); /* lava damage */
                 goto burn_stuff;
             }
         } else
@@ -5385,7 +5385,7 @@ lava_effects()
             /* killer format and name are reconstructed every iteration
                because lifesaving resets them */
             killer.format = KILLED_BY;
-            Strcpy(killer.name, lava_killer);
+            Strcpy(killer.name, _(lava_killer));
             You(boil_away ? _("boil away...") : _("burn to a crisp..."));
             done(BURNING);
             if (safe_teleds(TRUE))
@@ -5405,7 +5405,7 @@ lava_effects()
             !boil_away ? _(", but it only burns slightly")
                        : _(" and are about to be immolated"));
         if (u.uhp > 1)
-            losehp(!boil_away ? 1 : (u.uhp / 2), lava_killer,
+            losehp(!boil_away ? 1 : (u.uhp / 2), _(lava_killer),
                    KILLED_BY); /* lava damage */
     }
 

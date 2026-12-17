@@ -1944,7 +1944,7 @@ struct obj *obj;
             if (uarmg && uarmg->cursed) {
                 res = !uarmg->bknown;
                 set_bknown(uarmg, 1);
-                You(_("cannot remove your %s to put on the ring."), c_gloves);
+                You(_("cannot remove your %s to put on the ring."), _(c_gloves));
                 return res; /* uses move iff we learned gloves are cursed */
             }
             if (uwep) {
@@ -2360,7 +2360,7 @@ register struct obj *otmp;
     if (otmp == uarmg) {
         if (welded(uwep)) {
             You(_("are unable to take off your %s while wielding that %s."),
-                c_gloves, is_sword(uwep) ? c_sword : c_weapon);
+                _(c_gloves), _(is_sword(uwep) ? c_sword : c_weapon));
             set_bknown(uwep, 1);
             return 0;
         } else if (Glib) {
@@ -2389,13 +2389,13 @@ register struct obj *otmp;
             Sprintf(buf, _("remove your %s"), cloak_simple_name(uarmc));
             why = uarmc;
         } else if (otmp == uarmu && uarm && uarm->cursed) {
-            Sprintf(buf, _("remove your %s"), c_suit);
+            Sprintf(buf, _("remove your %s"), _(c_suit));
             why = uarm;
         } else if (welded(uwep) && bimanual(uwep)) {
             Sprintf(buf, _("release your %s"),
-                    is_sword(uwep) ? c_sword : (uwep->otyp == BATTLE_AXE)
+                    _(is_sword(uwep) ? c_sword : (uwep->otyp == BATTLE_AXE)
                                                    ? c_axe
-                                                   : c_weapon);
+                                                   : c_weapon));
             why = uwep;
         }
         if (why) {
@@ -2818,7 +2818,7 @@ boolean only_if_known_cursed; /* ignore covering unless known to be cursed */
     if (obj == uarm && uarmc && BLOCKSACCESS(uarmc)) {
         if (verb) {
             Strcpy(buf, yname(uarmc));
-            You(_(need_to_take_off_outer_armor), buf, verb, yname(obj));
+            You(_(need_to_take_off_outer_armor), buf, _(verb), yname(obj));
         }
         return TRUE;
     }
@@ -2841,7 +2841,7 @@ boolean only_if_known_cursed; /* ignore covering unless known to be cursed */
                 Strcat(buf, _(" and "));
             if (uarm)
                 Strcat(buf, sameprefix ? xname(uarm) : yname(uarm));
-            You(_(need_to_take_off_outer_armor), buf, verb, yname(obj));
+            You(_(need_to_take_off_outer_armor), buf, _(verb), yname(obj));
         }
         return TRUE;
     }
@@ -2849,7 +2849,7 @@ boolean only_if_known_cursed; /* ignore covering unless known to be cursed */
     if ((obj == uleft || obj == uright) && uarmg && BLOCKSACCESS(uarmg)) {
         if (verb) {
             Strcpy(buf, yname(uarmg));
-            You(_(need_to_take_off_outer_armor), buf, verb, yname(obj));
+            You(_(need_to_take_off_outer_armor), buf, _(verb), yname(obj));
         }
         return TRUE;
     }

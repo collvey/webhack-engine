@@ -746,7 +746,7 @@ const char *kickobjnam;
     if (*kickobjnam)
         what = kickobjnam;
     else if (maploc == &nowhere)
-        what = "nothing";
+        what = _("nothing");
     else if (IS_DOOR(maploc->typ))
         what = _("a door");
     else if (IS_TREE(maploc->typ))
@@ -1746,7 +1746,7 @@ unsigned long deliverflags;
                                             at_crime_scene ? ONAME(otmp)
                                                            : (char *) 0,
                                             /* bought the stolen goods */
-                                            " the Fence");
+                                            _(" the Fence"));
                 }
                 free_oname(otmp);
             }

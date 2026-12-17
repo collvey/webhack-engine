@@ -462,7 +462,9 @@ dodiscovered() /* free after Robert Viduya */
         if (objects[uniq_objs[i]].oc_name_known) {
             if (!dis++)
                 putstr(tmpwin, iflags.menu_headings, _("Unique items"));
-            Sprintf(buf, "  %s", OBJ_NAME(objects[uniq_objs[i]]));
+            Sprintf(buf, "  %s", nhi18n_objname(uniq_objs[i])
+                                     ? nhi18n_objname(uniq_objs[i])
+                                     : _(OBJ_NAME(objects[uniq_objs[i]])));
             putstr(tmpwin, 0, buf);
             ++ct;
         }
@@ -549,7 +551,7 @@ doclassdisco()
             if (!traditional) {
                 any.a_int = 'u';
                 add_menu(tmpwin, NO_GLYPH, &any, menulet++, 0, ATR_NONE,
-                         unique_items, MENU_UNSELECTED);
+                         _(unique_items), MENU_UNSELECTED);
             }
             break;
         }
@@ -560,7 +562,7 @@ doclassdisco()
         if (!traditional) {
             any.a_int = 'a';
             add_menu(tmpwin, NO_GLYPH, &any, menulet++, 0, ATR_NONE,
-                     artifact_items, MENU_UNSELECTED);
+                     _(artifact_items), MENU_UNSELECTED);
         }
     }
 
@@ -644,10 +646,13 @@ doclassdisco()
     switch (c) {
     case 'u':
         putstr(tmpwin, iflags.menu_headings,
-               upstart(strcpy(buf, unique_items)));
+               nhi18n_uses_articles() ? upstart(strcpy(buf, unique_items))
+                                      : _("Unique items"));
         for (i = 0; i < SIZE(uniq_objs); i++)
             if (objects[uniq_objs[i]].oc_name_known) {
-                Sprintf(buf, "  %s", OBJ_NAME(objects[uniq_objs[i]]));
+                Sprintf(buf, "  %s", nhi18n_objname(uniq_objs[i])
+                                     ? nhi18n_objname(uniq_objs[i])
+                                     : _(OBJ_NAME(objects[uniq_objs[i]])));
                 putstr(tmpwin, 0, buf);
                 ++ct;
             }

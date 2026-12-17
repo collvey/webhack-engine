@@ -26,7 +26,7 @@ const char *what;
         umsg = "are trapped in the %s.";
         what = surface(u.ux, u.uy); /* probably redundant */
     }
-    You(_(umsg), what);
+    You(_(umsg), _(what));
 }
 
 /* Fountain of snakes! */

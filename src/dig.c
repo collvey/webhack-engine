@@ -588,7 +588,7 @@ int ttyp;
     /* maketrap() might change it, also, in this situation,
        surface() returns an inappropriate string for a grave */
     if (IS_GRAVE(lev->typ))
-        Strcpy(surface_type, "grave");
+        Strcpy(surface_type, _("grave"));
     else
         Strcpy(surface_type, surface(x, y));
     shopdoor = IS_DOOR(lev->typ) && *in_rooms(x, y, SHOPBASE);
@@ -790,7 +790,7 @@ coord *cc;
         || (IS_ROCK(lev->typ) && lev->typ != SDOOR
             && (lev->wall_info & W_NONDIGGABLE) != 0)) {
         pline_The(_("%s %shere is too hard to dig in."), surface(dig_x, dig_y),
-                  (dig_x != u.ux || dig_y != u.uy) ? "t" : "");
+                  (dig_x != u.ux || dig_y != u.uy) && nhi18n_uses_articles() ? "t" : "");
 
     } else if (is_pool_or_lava(dig_x, dig_y)) {
         pline_The(_("%s sloshes furiously for a moment, then subsides."),
@@ -846,7 +846,7 @@ coord *cc;
              */
             pline_The(_("%s %shere is too hard to dig in."),
                       surface(dig_x, dig_y),
-                      (dig_x != u.ux || dig_y != u.uy) ? "t" : "");
+                      (dig_x != u.ux || dig_y != u.uy) && nhi18n_uses_articles() ? "t" : "");
             return FALSE;
         }
 
@@ -1241,11 +1241,11 @@ boolean zap;
                 if (IS_DOOR(lev->typ))
                     str = _("door");
                 else if (IS_TREE(lev->typ))
-                    str = "tree";
+                    str = _("tree");
                 else if (IS_ROCK(lev->typ))
                     str = _("wall");
                 else
-                    str = "fountain";
+                    str = _("fountain");
                 verbalize(_("Hey, stop damaging that %s!"), str);
                 context.digging.warned = TRUE;
             }
@@ -1654,11 +1654,11 @@ char *msg;
         const char *supporting = (const char *) 0;
 
         if (IS_FOUNTAIN(ltyp))
-            supporting = "fountain";
+            supporting = _("fountain");
         else if (IS_THRONE(ltyp))
-            supporting = "throne";
+            supporting = _("throne");
         else if (IS_ALTAR(ltyp))
-            supporting = "altar";
+            supporting = _("altar");
         else if ((cc->x == xupstair && cc->y == yupstair)
                  || (cc->x == sstairs.sx && cc->y == sstairs.sy
                      && sstairs.up))
@@ -1676,7 +1676,7 @@ char *msg;
         if (supporting) {
             Sprintf(msg, _("The %s%ssupporting structures remain intact."),
                     supporting ? s_suffix(supporting) : "",
-                    supporting ? " " : "");
+                    (supporting && nhi18n_uses_articles()) ? " " : "");
             return FALSE;
         }
     }

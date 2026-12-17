@@ -2101,7 +2101,8 @@ boolean was_swallowed; /* digestion */
                 if (magr == &youmonst) {
                     There(_("is an explosion in your %s!"), body_part(STOMACH));
                     Sprintf(killer.name, _("%s explosion"),
-                            s_suffix(mdat->mname));
+                            nhi18n_uses_articles() ? s_suffix(mdat->mname)
+                            : PM_DISPLAY_NAME(monsndx(mdat)));
                     losehp(Maybe_Half_Phys(tmp), killer.name, KILLED_BY_AN);
                 } else {
                     You_hear(_("an explosion."));
@@ -2118,7 +2119,9 @@ boolean was_swallowed; /* digestion */
                 return FALSE;
             }
 
-            Sprintf(killer.name, _("%s explosion"), s_suffix(mdat->mname));
+            Sprintf(killer.name, _("%s explosion"),
+                    nhi18n_uses_articles() ? s_suffix(mdat->mname)
+                            : PM_DISPLAY_NAME(monsndx(mdat)));
             killer.format = KILLED_BY_AN;
             explode(mon->mx, mon->my, -1, tmp, MON_EXPLODE, EXPL_NOXIOUS);
             killer.name[0] = '\0';
@@ -2354,7 +2357,7 @@ int xkill_flags; /* 1: suppress message, 2: suppress corpse, 4: pacifist */
     if (!nomsg) {
         boolean namedpet = has_mname(mtmp) && !Hallucination;
         const char *kverb = nonliving(mtmp->data) ? "destroy" : "kill";
-        const char *kwhom = !(wasinside || canspotmon(mtmp)) ? "it"
+        const char *kwhom = !(wasinside || canspotmon(mtmp)) ? _("it")
               : !mtmp->mtame ? mon_nam(mtmp)
                 : x_monnam(mtmp, namedpet ? ARTICLE_NONE : ARTICLE_THE,
                            "poor", namedpet ? SUPPRESS_SADDLE : 0, FALSE);

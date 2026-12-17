@@ -3081,12 +3081,12 @@ dotip()
         /* todo: reduce potion's remaining burn timer or oil lamp's fuel */
     } else if (cobj->otyp == CAN_OF_GREASE && cobj->spe > 0) {
         /* charged consumed below */
-        spillage = "grease";
+        spillage = NC_("substance", "grease");
     } else if (cobj->otyp == FOOD_RATION || cobj->otyp == CRAM_RATION
                || cobj->otyp == LEMBAS_WAFER) {
         spillage = _("crumbs");
     } else if (cobj->oclass == VENOM_CLASS) {
-        spillage = "venom";
+        spillage = _("venom");
     }
     if (spillage) {
         buf[0] = '\0';

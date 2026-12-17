@@ -463,6 +463,7 @@ E char *FDECL(rndorcname, (char *));
 E struct monst *FDECL(christen_orc, (struct monst *, const char *,
                                      const char *));
 E const char *FDECL(noveltitle, (int *));
+E const char *FDECL(noveltitle_en, (int));
 E const char *FDECL(lookup_novel, (const char *, int *));
 
 /* ### do_wear.c ### */

@@ -440,7 +440,7 @@ register struct obj *sobj;
     You_feel(_("very greedy, and sense gold!"));
     exercise(A_WIS, TRUE);
 
-    browse_map(ter_typ, "gold");
+    browse_map(ter_typ, _("gold"));
 
     reconstrain_map();
     docrt();
@@ -461,7 +461,7 @@ register struct obj *sobj;
     register int ct = 0, ctu = 0;
     boolean confused = (Confusion || (sobj && sobj->cursed)), stale;
     char oclass = confused ? POTION_CLASS : FOOD_CLASS;
-    const char *what = confused ? something : "food";
+    const char *what = confused ? something : _("food");
 
     stale = clear_stale_map(oclass, 0);
     if (u.usteed) /* some situations leave steed with stale coordinates */
@@ -561,7 +561,7 @@ register struct obj *sobj;
             You(_("sense %s."), what);
         exercise(A_WIS, TRUE);
 
-        browse_map(ter_typ, "food");
+        browse_map(ter_typ, _("food"));
 
         reconstrain_map();
         docrt();
@@ -765,7 +765,7 @@ int class;            /* an object class, 0 for all */
     if (!ct)
         display_nhwindow(WIN_MAP, TRUE);
     else
-        browse_map(ter_typ, "object");
+        browse_map(ter_typ, _("object"));
 
     reconstrain_map();
     docrt(); /* this will correctly reset vision */
@@ -841,7 +841,7 @@ int mclass;                /* monster class, 0 for all */
             /* one-shot detection--allow player to move cursor around and
                get autodescribe feedback */
             EDetect_monsters |= I_SPECIAL;
-            browse_map(TER_DETECT | TER_MON, "monster of interest");
+            browse_map(TER_DETECT | TER_MON, _("monster of interest"));
             EDetect_monsters &= ~I_SPECIAL;
         }
 
@@ -1030,7 +1030,7 @@ struct obj *sobj; /* null if crystal ball, *scroll if gold detection scroll */
     }
     You_feel(cursed_src ? _("very greedy.") : _("entrapped."));
 
-    browse_map(ter_typ, "trap of interest");
+    browse_map(ter_typ, _("trap of interest"));
 
     reconstrain_map();
     docrt(); /* redraw the screen to remove unseen traps from the map */
@@ -1404,7 +1404,7 @@ struct obj *sobj; /* scroll--actually fake spellbook--object */
         You(_("sense your surroundings."));
         if (extended || glyph_is_monster(glyph_at(u.ux, u.uy)))
             ter_typ |= TER_MON;
-        browse_map(ter_typ, "anything of interest");
+        browse_map(ter_typ, _("anything of interest"));
         refresh = TRUE;
     }
     reconstrain_map();
@@ -2025,7 +2025,7 @@ int which_subset; /* when not full, whether to suppress objs and/or traps */
         /* allow player to move cursor around and get autodescribe feedback
            based on what is visible now rather than what is on 'real' map */
         which_subset |= TER_MAP; /* guarantee non-zero */
-        browse_map(which_subset, "anything of interest");
+        browse_map(which_subset, _("anything of interest"));
 
         reconstrain_map();
         docrt(); /* redraw the screen, restoring regular map */

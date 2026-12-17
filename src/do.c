@@ -256,7 +256,7 @@ const char *verb;
             You_hear(_("%s tumble downwards."), the(xname(obj)));
         else
             pline(_("%s %s into %s %s."), The(xname(obj)),
-                  otense(obj, _("tumble")), the_your[t->madeby_u],
+                  otense(obj, _("tumble")), _(the_your[t->madeby_u]),
                   is_pit(t->ttyp) ? _("pit") : _("hole"));
     } else if (obj->globby) {
         /* Globby things like puddings might stick together */

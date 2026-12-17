@@ -1190,7 +1190,7 @@ int dieroll; /* needed for Magicbane and vorpal blades */
     static const char you[] = "you";
     char hittee[BUFSZ];
 
-    Strcpy(hittee, youdefend ? you : mon_nam(mdef));
+    Strcpy(hittee, youdefend ? _(you) : mon_nam(mdef));
 
     /* The following takes care of most of the damage, but not all--
      * the exception being for level draining, which is specially
@@ -1369,17 +1369,22 @@ int dieroll; /* needed for Magicbane and vorpal blades */
     if (spec_ability(otmp, SPFX_DRLI)) {
         /* some non-living creatures (golems, vortices) are
            vulnerable to life drain effects */
-        const char *life = nonliving(mdef->data) ? "animating force" : "life";
+        const char *life = nonliving(mdef->data) ? _("animating force") : _("life");
 
         if (!youdefend) {
             if (vis) {
+                /* zh templates take (weapon, monster, life) */
+                boolean zh = !nhi18n_uses_articles();
+
                 if (otmp->oartifact == ART_STORMBRINGER)
                     pline_The(_("%s blade draws the %s from %s!"),
-                              hcolor(NH_BLACK), life, mon_nam(mdef));
+                              hcolor(NH_BLACK), zh ? mon_nam(mdef) : life,
+                              zh ? life : mon_nam(mdef));
                 else
                     pline(_("%s draws the %s from %s!"),
-                          The(distant_name(otmp, xname)), life,
-                          mon_nam(mdef));
+                          The(distant_name(otmp, xname)),
+                          zh ? mon_nam(mdef) : life,
+                          zh ? life : mon_nam(mdef));
             }
             if (mdef->m_lev == 0) {
                 *dmgptr = 2 * mdef->mhp + FATAL_DAMAGE_MODIFIER;
