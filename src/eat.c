@@ -3197,7 +3197,7 @@ int corpsecheck; /* 0, no check, 1, corpses, 2, tinnable corpses */
             /* "There is <an object> here; <verb> it?" or
                "There are <N objects> here; <verb> one?" */
             Sprintf(qbuf, _("There %s "), otense(otmp, "are"));
-            Sprintf(qsfx, _(" here; %s %s?"), _(verb), one ? _("it") : _("one"));
+            Sprintf(qsfx, _(" here; %s %s?"), NC_("verb", verb), one ? _("it") : _("one"));
             (void) safe_qbuf(qbuf, qbuf, qsfx, otmp, doname, ansimpleoname,
                              one ? something : (const char *) _("things"));
             if ((c = wh_presel_ynq(otmp, qbuf, 'n')) == 'y')
@@ -3215,7 +3215,7 @@ int corpsecheck; /* 0, no check, 1, corpses, 2, tinnable corpses */
                   verb);
     if (corpsecheck && otmp && !(offering && otmp->oclass == AMULET_CLASS))
         if (otmp->otyp != CORPSE || (corpsecheck == 2 && !tinnable(otmp))) {
-            You_cant(_("%s that!"), _(verb));
+            You_cant(_("%s that!"), NC_("verb", verb));
             return (struct obj *) 0;
         }
     return otmp;

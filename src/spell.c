@@ -490,7 +490,10 @@ register struct obj *spellbook;
         /* 3.6 tribute */
         if (booktype == SPE_NOVEL) {
             /* Obtain current Terry Pratchett book title */
-            const char *tribtitle = noveltitle(&spellbook->novelidx);
+            const char *tribtitle;
+
+            (void) noveltitle(&spellbook->novelidx);
+            tribtitle = noveltitle_en(spellbook->novelidx); /* file key */
 
             if (read_tribute("books", tribtitle, 0, (char *) 0, 0,
                              spellbook->o_id)) {

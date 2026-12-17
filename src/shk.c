@@ -4092,7 +4092,7 @@ register int fall;
                 return;
             } else
                 pline(_("%s %s, and %s your backpack!"), Shknam(shkp),
-                      makeplural(locomotion(shkp->data, _("leap"))), grabs);
+                      makeplural(locomotion(shkp->data, _("leap"))), _(grabs));
         } else
             pline(_("%s %s your backpack!"), Shknam(shkp), _(grabs));
 
@@ -4832,7 +4832,7 @@ struct obj *obj;
         && (obj->unpaid || (obj->where == OBJ_FLOOR && !obj->no_charge
                             && costly_spot(x, y)))) {
         shkp = shop_keeper(inside_shop(x, y));
-        return strcpy(buf, shkp ? s_suffix(shkname(shkp)) : the_your[0]);
+        return strcpy(buf, shkp ? s_suffix(shkname(shkp)) : _(the_your[0]));
     }
     return (char *) 0;
 }

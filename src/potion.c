@@ -2390,7 +2390,7 @@ struct monst *mon,  /* monster being split */
     reason[0] = '\0';
     if (mtmp)
         Sprintf(reason, _(" from %s heat"),
-                (mtmp == &youmonst) ? the_your[1]
+                (mtmp == &youmonst) ? _(the_your[1])
                                     : (const char *) s_suffix(mon_nam(mtmp)));
 
     if (mon == &youmonst) {

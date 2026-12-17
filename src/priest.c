@@ -303,7 +303,8 @@ char *pname; /* caller-supplied output buffer */
             aligned_priest = mon->data == &mons[PM_ALIGNED_PRIEST],
             high_priest = mon->data == &mons[PM_HIGH_PRIEST];
     char whatcode = '\0';
-    const char *what = do_hallu ? rndmonnam(&whatcode) : mon->data->mname;
+    const char *what = do_hallu ? rndmonnam(&whatcode)
+                                : PM_DISPLAY_NAME(monsndx(mon->data));
     char adjs[BUFSZ]; /* invisible/renegade/high/guardian prefixes */
     boolean add_god;
 
@@ -331,7 +332,7 @@ char *pname; /* caller-supplied output buffer */
                 what = _("priest");
         }
     } else {
-        if (mon->mtame && !strcmpi(what, "Angel"))
+        if (mon->mtame && !do_hallu && mon->data == &mons[PM_ANGEL])
             Strcat(adjs, _("guardian "));
     }
 

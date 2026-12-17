@@ -1451,7 +1451,7 @@ const char *word;
     if (tr != en && strlen(tr) < QBUFSZ)
         Strcpy(buf, tr);
     else
-        Sprintf(buf, _("What do you want to %s?"), _(word));
+        Sprintf(buf, _("What do you want to %s?"), NC_("verb", word));
 }
 
 /*
@@ -1692,7 +1692,7 @@ register const char *let, *word;
     *ap = '\0';
 
     if (!foo && !allowall && !allownone) {
-        You(_("don't have anything %sto %s."), foox ? _("else ") : "", _(word));
+        You(_("don't have anything %sto %s."), foox ? _("else ") : "", NC_("verb", word));
         return (struct obj *) 0;
     } else if (!strcmp(word, "write on")) { /* ugly check for magic marker */
         /* we wanted all scrolls and books in altlets[], but that came with
@@ -1814,7 +1814,7 @@ register const char *let, *word;
                than one invent slot of gold and picking the non-'$' one */
             || (otmp && otmp->oclass == COIN_CLASS)) {
             if (!usegold) {
-                You(_("cannot %s gold."), _(word));
+                You(_("cannot %s gold."), NC_("verb", word));
                 return (struct obj *) 0;
             }
             /* Historic note: early Nethack had a bug which was
@@ -1912,7 +1912,7 @@ struct obj *otmp;
               !(is_plural(otmp) || pair_of(otmp)) ? _("that") : _("those"), s3);
     else
 #endif
-        pline(_(silly_thing_to), _(word));
+        pline(_(silly_thing_to), NC_("verb", word));
 }
 
 STATIC_PTR int
@@ -1994,7 +1994,7 @@ unsigned *resultflags;
     char buf[BUFSZ] = DUMMY, qbuf[QBUFSZ];
 
     if (!invent) {
-        You(_("have nothing to %s."), _(word));
+        You(_("have nothing to %s."), NC_("verb", word));
         if (resultflags)
             *resultflags = ALL_FINISHED;
         return 0;
@@ -2037,7 +2037,7 @@ unsigned *resultflags;
 
     for (;;) {
         Sprintf(qbuf, _("What kinds of thing do you want to %s? [%s]"),
-                _(word), ilets);
+                NC_("verb", word), ilets);
         getlin(qbuf, buf);
         if (buf[0] == '\033')
             return 0;

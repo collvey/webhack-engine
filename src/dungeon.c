@@ -2942,12 +2942,12 @@ boolean printdun;
             Sprintf(buf, "%s:", _(dungeons[dnum].dname));
         else if (builds_up(&mptr->lev))
             Sprintf(buf, _("%s: levels %d up to %d"),
-                    dungeons[dnum].dname,
+                    _(dungeons[dnum].dname),
                     depthstart + dungeons[dnum].entry_lev - 1,
                     depthstart + dungeons[dnum].dunlev_ureached - 1);
         else
             Sprintf(buf, _("%s: levels %d to %d"),
-                    dungeons[dnum].dname, depthstart,
+                    _(dungeons[dnum].dname), depthstart,
                     depthstart + dungeons[dnum].dunlev_ureached - 1);
         putstr(win, !final ? ATR_INVERSE : 0, buf);
     }

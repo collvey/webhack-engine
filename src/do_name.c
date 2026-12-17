@@ -484,14 +484,16 @@ boolean fulldir;
         if (dy) {
             if (abs(dy) > 9999)
                 dy = sgn(dy) * 9999;
-            Sprintf(eos(buf), "%d%s%s", abs(dy), dirnames[(dy > 0)][fulldir],
+            Sprintf(eos(buf), "%d%s%s", abs(dy),
+                    fulldir ? _(dirnames[(dy > 0)][1]) : dirnames[(dy > 0)][0],
                     dx ? "," : "");
         }
         if (dx) {
             if (abs(dx) > 9999)
                 dx = sgn(dx) * 9999;
             Sprintf(eos(buf), "%d%s", abs(dx),
-                    dirnames[2 + (dx > 0)][fulldir]);
+                    fulldir ? _(dirnames[2 + (dx > 0)][1])
+                            : dirnames[2 + (dx > 0)][0]);
         }
     }
     return buf;
@@ -555,7 +557,8 @@ int cx, cy;
                               (struct permonst **) 0)) {
         (void) coord_desc(cx, cy, tmpbuf, iflags.getpos_coords);
         custompline(SUPPRESS_HISTORY,
-                    "%s%s%s%s%s", firstmatch, *tmpbuf ? " " : "", tmpbuf,
+                    "%s%s%s%s%s", _(firstmatch), /* zh: English key */
+                    *tmpbuf ? " " : "", tmpbuf,
                     (iflags.autodescribe
                      && getpos_getvalid && !(*getpos_getvalid)(cx, cy))
                       ? _(" (illegal)") : "",
@@ -1596,16 +1599,16 @@ namefloorobj()
        resulting in the "can't be assigned a type name" message */
     Strcpy(buf, (obj->otyp != STRANGE_OBJECT)
                  ? simpleonames(obj)
-                 : obj_descr[STRANGE_OBJECT].oc_name);
+                 : _(obj_descr[STRANGE_OBJECT].oc_name));
     use_plural = (obj->quan > 1L);
     if (Hallucination) {
         const char *unames[6];
         char tmpbuf[BUFSZ];
 
         /* straight role name */
-        unames[0] = ((Upolyd ? u.mfemale : flags.female) && urole.name.f)
-                     ? urole.name.f
-                     : urole.name.m;
+        unames[0] = _(((Upolyd ? u.mfemale : flags.female) && urole.name.f)
+                       ? urole.name.f
+                       : urole.name.m);
         /* random rank title for hero's role
 
            note: the 30 is hardcoded in xlev_to_rank, so should be
@@ -1813,11 +1816,21 @@ boolean called;
             /* <name> the <adjective> <invisible> <saddled> <rank> */
             char pbuf[BUFSZ];
 
-            Strcpy(pbuf, name);
-            pbuf[bp - name + 5] = '\0'; /* adjectives right after " the " */
-            if (has_adjectives)
-                Strcat(pbuf, buf);
-            Strcat(pbuf, bp + 5); /* append the rest of the name */
+            if (!nhi18n_uses_articles()) {
+                /* zh: <adjectives><rank><name>, e.g. 愤怒的女武神亚当 */
+                char nm[BUFSZ];
+
+                Strcpy(nm, name);
+                nm[bp - name] = '\0';
+                Sprintf(pbuf, "%s%s%s", has_adjectives ? buf : "", bp + 5,
+                        _(nm));
+            } else {
+                Strcpy(pbuf, name);
+                pbuf[bp - name + 5] = '\0'; /* adjectives right after " the " */
+                if (has_adjectives)
+                    Strcat(pbuf, buf);
+                Strcat(pbuf, bp + 5); /* append the rest of the name */
+            }
             Strcpy(buf, pbuf);
             article = ARTICLE_NONE;
             name_at_start = TRUE;
@@ -2122,7 +2135,7 @@ char *code;
     if (name >= SPECIAL_PM) {
         mname = bogusmon(buf, code);
     } else {
-        mname = strcpy(buf, mons[name].mname);
+        mname = strcpy(buf, PM_DISPLAY_NAME(name)); /* zh when shown */
     }
     return mname;
 #undef BOGUSMONSIZE
@@ -2314,6 +2327,17 @@ int *novidx;
             j = *novidx;
     }
     return _(sir_Terry_novels[j]);
+}
+
+/* the English title of the novel noveltitle() named; dat/tribute is keyed
+   on it (zh: noveltitle() returns the translated title) */
+const char *
+noveltitle_en(novidx)
+int novidx;
+{
+    if (novidx < 0 || novidx >= SIZE(sir_Terry_novels))
+        novidx = 0;
+    return sir_Terry_novels[novidx];
 }
 
 const char *

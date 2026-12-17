@@ -188,7 +188,7 @@ ldrname()
 STATIC_OVL const char *
 intermed()
 {
-    return urole.intermed;
+    return _(urole.intermed);
 }
 
 boolean
@@ -273,7 +273,7 @@ guardname() /* return your role leader's guard monster name */
 STATIC_OVL const char *
 homebase() /* return your role leader's location */
 {
-    return urole.homebase;
+    return _(urole.homebase);
 }
 
 /* replace deity, leader, nemesis, or artifact name with pronoun;
@@ -349,10 +349,10 @@ char c;
         str = rank_of(MIN_QUEST_LEVEL, Role_switch, flags.female);
         break;
     case 's':
-        str = (flags.female) ? "sister" : "brother";
+        str = (flags.female) ? _("sister") : _("brother");
         break;
     case 'S':
-        str = (flags.female) ? "daughter" : "son";
+        str = (flags.female) ? _("daughter") : _("son");
         break;
     case 'l':
         str = ldrname();
@@ -409,7 +409,7 @@ char c;
         str = Blind ? _("sense") : _("see");
         break;
     case 'Z':
-        str = dungeons[0].dname;
+        str = _(dungeons[0].dname);
         break;
     case '%':
         str = "%";

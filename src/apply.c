@@ -1487,7 +1487,7 @@ dorub()
         }
     }
 
-    if (!obj || !wield_tool(obj, "rub"))
+    if (!obj || !wield_tool(obj, _("rub")))
         return 0;
 
     /* now uwep is obj */

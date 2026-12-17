@@ -1538,14 +1538,15 @@ dosacrifice()
                 if (u.ualign.record > -99)
                     u.ualign.record = -99;
                 /*[apparently shrug/snarl can be sensed without being seen]*/
-                pline(_("%s shrugs and retains dominion over %s,"), Moloch,
+                pline(_("%s shrugs and retains dominion over %s,"), _(Moloch),
                       u_gname());
                 pline(_("then mercilessly snuffs out your life."));
-                Sprintf(killer.name, _("%s indifference"), s_suffix(Moloch));
+                Sprintf(killer.name, _("%s indifference"),
+                        nhi18n_uses_articles() ? s_suffix(Moloch) : _(Moloch));
                 killer.format = KILLED_BY;
                 done(DIED);
                 /* life-saved (or declined to die in wizard/explore mode) */
-                pline(_("%s snarls and tries again..."), Moloch);
+                pline(_("%s snarls and tries again..."), _(Moloch));
                 fry_by_god(A_NONE, TRUE); /* wrath of Moloch */
                 /* declined to die in wizard or explore mode */
                 pline(_(cloud_of_smoke), hcolor(NH_BLACK));
@@ -2216,7 +2217,7 @@ aligntyp alignment;
     }
     if (*gnam == '_')
         ++gnam;
-    return gnam;
+    return _(gnam); /* zh: role god names are in the catalog */
 }
 
 /* deity's title */

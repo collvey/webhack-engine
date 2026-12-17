@@ -4620,7 +4620,7 @@ short exploding_wand_typ;
     /* set up zap text for possible door feedback; for exploding wand, we
        want "the blast" rather than "your blast" even if hero caused it */
     yourzap = (type >= 0 && !exploding_wand_typ);
-    zapverb = "blast"; /* breath attack or wand explosion */
+    zapverb = _("blast"); /* breath attack or wand explosion */
     if (!exploding_wand_typ) {
         if (abs(type) < ZT_SPELL(0))
             zapverb = _("wand-bolt"); /* wand zap (distinct key: 射线, not crossbow 弩箭) */
@@ -5170,7 +5170,7 @@ int osym, dmgtyp;
                       (cnt == obj->quan) ? "" : (cnt > 1L) ? _("Some of ")
                                                            : _("One of "),
                       (cnt == obj->quan) ? Yname2(obj) : yname(obj),
-                      destroy_strings[dindx][(cnt > 1L)]);
+                      _(destroy_strings[dindx][(cnt > 1L)]));
             for (i = 0; i < cnt; i++)
                 m_useup(mtmp, obj);
         }
