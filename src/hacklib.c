@@ -337,6 +337,10 @@ const char *s;
     char *p;
 
     Strcpy(buf, s);
+    /* no gerund in no-conjugation languages (zh): "打击", not "打击ing"
+       (WebHack-Steam#198) */
+    if (!nhi18n_uses_plurals())
+        return buf;
     p = eos(buf);
     onoff[0] = *p = *(p + 1) = '\0';
     if ((p >= &buf[3] && !strcmpi(p - 3, " on"))
