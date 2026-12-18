@@ -34,6 +34,10 @@ extern char *FDECL(wh_lookat_json, (const char *));
    with looks of its own, when it changed since the last call (else NULL;
    caller frees). */
 extern char *NDECL(wh_objects_json_if_changed);
+/* NAMES (WebHack-Steam#196): the names the game shows for every object type,
+   monster, terrain and symbol class, once per language (else NULL; caller
+   frees). */
+extern char *NDECL(wh_names_json_if_changed);
 /* pager.c: the name of what is shown at <x,y> */
 extern struct permonst *FDECL(lookat, (int, int, char *, char *));
 
