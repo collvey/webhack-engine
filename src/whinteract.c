@@ -1736,3 +1736,119 @@ wh_objects_json_if_changed()
     jb_put(&b, "]}");
     return b.p;
 }
+
+/* ------------------------------------------------------------------------
+ * NAMES (WebHack-Steam#196): the names the game itself shows, in its
+ * current language, so the symbol codex (符号图鉴) uses the same words as the
+ * game's messages. Sent once per language:
+ *   o  [otyp, name of the type once identified]  (xname() of one such object)
+ *   m  [monster index, PM_DISPLAY_NAME()]
+ *   c  [cmap index, defsyms[].explanation]       (far-look of terrain/traps)
+ *   mc [monster class, its letter, def_monsyms[].explain]  ('/' on it)
+ *   oc [object class, its symbol, def_oc_syms[].explain]   ('/' on it)
+ * Nothing here depends on what the hero knows: the codex lists every type.
+ * ------------------------------------------------------------------------ */
+
+static int names_lang = -1;
+
+/* The name of object type i as the game shows it once it is identified. */
+static const char *
+wh_type_name(i)
+int i;
+{
+    struct obj otmp;
+    struct objclass *oc = &objects[i];
+    boolean nk = oc->oc_name_known;
+    char *un = oc->oc_uname;
+    const char *res;
+
+    /* types whose xname() needs a monster or a fruit, and the strange
+       object ("glorkum"): the type's own name */
+    if (i == STRANGE_OBJECT || i == CORPSE || i == STATUE || i == FIGURINE
+        || i == EGG || i == TIN || i == SLIME_MOLD)
+        return nhi18n_objname(i) ? nhi18n_objname(i) : _(OBJ_NAME(*oc));
+    otmp = zeroobj;
+    otmp.otyp = i;
+    otmp.oclass = oc->oc_class;
+    otmp.quan = 1L;
+    otmp.dknown = 1;
+    otmp.known = 1;
+    otmp.corpsenm = NON_PM;
+    otmp.owt = oc->oc_weight;
+    oc->oc_name_known = 1;
+    oc->oc_uname = (char *) 0;
+    res = xname(&otmp);
+    oc->oc_name_known = nk;
+    oc->oc_uname = un;
+    return res;
+}
+
+char *
+wh_names_json_if_changed()
+{
+    struct jb b;
+    int i;
+    boolean first;
+    char sym[2];
+
+    if (names_lang == (int) nhi18n_language)
+        return 0;
+    names_lang = (int) nhi18n_language;
+    sym[1] = '\0';
+
+    memset(&b, 0, sizeof b);
+    jb_put(&b, "{\"o\":[");
+    first = TRUE;
+    for (i = 0; i < NUM_OBJECTS; i++) {
+        if (!OBJ_NAME(objects[i]))
+            continue;
+        jb_printf(&b, "%s[%d,", first ? "" : ",", i);
+        jb_str(&b, wh_type_name(i));
+        jb_put(&b, "]");
+        first = FALSE;
+    }
+    jb_put(&b, "],\"m\":[");
+    for (i = LOW_PM; i < NUMMONS; i++) {
+        jb_printf(&b, "%s[%d,", i == LOW_PM ? "" : ",", i);
+        jb_str(&b, PM_DISPLAY_NAME(i));
+        jb_put(&b, "]");
+    }
+    jb_put(&b, "],\"c\":[");
+    first = TRUE;
+    for (i = 0; i < MAXPCHARS; i++) {
+        if (!defsyms[i].explanation || !*defsyms[i].explanation)
+            continue;
+        jb_printf(&b, "%s[%d,", first ? "" : ",", i);
+        jb_str(&b, _(defsyms[i].explanation));
+        jb_put(&b, "]");
+        first = FALSE;
+    }
+    jb_put(&b, "],\"mc\":[");
+    first = TRUE;
+    for (i = 1; i < MAXMCLASSES; i++) {
+        if (!def_monsyms[i].explain || !*def_monsyms[i].explain)
+            continue;
+        sym[0] = def_monsyms[i].sym;
+        jb_printf(&b, "%s[%d,", first ? "" : ",", i);
+        jb_str(&b, sym);
+        jb_put(&b, ",");
+        jb_str(&b, _(def_monsyms[i].explain));
+        jb_put(&b, "]");
+        first = FALSE;
+    }
+    jb_put(&b, "],\"oc\":[");
+    first = TRUE;
+    for (i = 1; i < MAXOCLASSES; i++) {
+        if (!def_oc_syms[i].explain || !*def_oc_syms[i].explain)
+            continue;
+        sym[0] = def_oc_syms[i].sym;
+        jb_printf(&b, "%s[%d,", first ? "" : ",", i);
+        jb_str(&b, sym);
+        jb_put(&b, ",");
+        jb_str(&b, _(def_oc_syms[i].explain));
+        jb_put(&b, "]");
+        first = FALSE;
+    }
+    jb_put(&b, "]}");
+    return b.p;
+}

@@ -1407,6 +1407,11 @@ emit_interact_if_command(void)
             emit_event("OBJECTS", o);
             free(o);
         }
+        o = wh_names_json_if_changed();
+        if (o) { /* WebHack-Steam#196: the game's own names, for the codex */
+            emit_event("NAMES", o);
+            free(o);
+        }
         j = wh_interact_json();
         if (j) {
             emit_event("INTERACT", j);
