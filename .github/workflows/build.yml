@@ -82,6 +82,8 @@ jobs:
           node test/native/estimate.test.mjs
           node test/native/light.test.mjs
           node test/native/debug.test.mjs
+          python3 scripts/level-info.py --check
+          node test/native/level-info.test.mjs
           node test/native/objects.test.mjs
           node test/native/names.test.mjs
 
