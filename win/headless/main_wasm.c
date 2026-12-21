@@ -156,6 +156,14 @@ int main(int argc, char* argv[]) {
     /* Verify IndexedDB filesystem is ready */
     wasm_init_filesystem();
 
+    /* The system options' defaults, as every stock port sets them first
+     * (sys/unix/unixmain.c, sys/share/pcmain.c). This port never called it,
+     * so every sysopt field stayed 0: tt_oname_maxrank 0 made making a
+     * graveyard, a cockatrice nest or Medusa's island say "rnd(0) attempted /
+     * Program in disorder!" (WebHack#38); seduce 0 turned off the succubus
+     * and incubus encounter. sysconf, read by initoptions(), still overrides. */
+    sys_early_init();
+
     /* Set program name and PID (from unixmain.c) */
     hname = argv[0];
     hackpid = getpid();
