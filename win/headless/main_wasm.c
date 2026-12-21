@@ -168,12 +168,14 @@ int main(int argc, char* argv[]) {
     /* Initialize window port */
     init_nhwindows(&argc, argv);
     
-    /* This port never calls sys_early_init(), so the SEDUCE option was left at
-     * zero and succubi/incubi fell back to the SEDUCE=0 attacks (a life-draining
-     * bite and claws) instead of their encounter. Turn it on, as stock NetHack
-     * does by default; a SEDUCE=0 line in sysconf still turns it off. Must come
-     * before initoptions(), which reads sysconf. */
-    sysopt.seduce = 1;
+    /* The system options' defaults, as every stock port sets them first
+     * (sys/unix/unixmain.c, sys/share/pcmain.c). This port used to skip it,
+     * so every sysopt field stayed 0: seduce 0 turned the succubus/incubus
+     * encounter into SEDUCE=0 attacks (#58 set that one by hand), and
+     * tt_oname_maxrank 0 made a graveyard, a cockatrice nest or Medusa's
+     * island roll rnd(0) (WebHack#38). Must come before initoptions(), whose
+     * sysconf still overrides any of them. */
+    sys_early_init();
 
     /* Set up options */
     initoptions();
