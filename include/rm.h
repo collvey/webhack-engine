@@ -587,6 +587,14 @@ struct levelflags {
                                   normal mode descendant of such) */
     Bitfield(corrmaze, 1);     /* Whether corridors are used for the maze
                                   rather than ROOM */
+    /* WebHack: which of a special level's random variants this level was
+       made from (1-based: 3 for "minetn-3"); 0 when the level has no
+       variants, or was made before this field existed. For MAP_FRAME's
+       "level" (protocol/level-info.md). It uses bits that were unused in
+       this struct, whose size (8 bytes) and the layout of every field
+       above stay as they were: saves and bones from before load as they
+       did (reading 0 here), and saves written now load in older engines. */
+    Bitfield(sp_variant, 4);
 };
 
 typedef struct {
