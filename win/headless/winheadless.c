@@ -12,6 +12,102 @@
 #include "whestimate.h"
 extern int FDECL(wh_light_sources_json, (char *, int));
 
+/* ---- MAP_FRAME "level": what level this is (protocol/level-info.md) -------
+ *
+ * The one description of the current level that the engine, the clients and
+ * the asset registry share. Every name here is listed in
+ * protocol/level-info.json (scripts/level-info.py writes it from the same
+ * tables); a client or a registry never invents one.
+ */
+#define WH_LEVEL_INFO_VERSION 1
+
+/* struct levelflags must keep its size: it is written to save files as it is
+   (see sp_variant in rm.h) */
+typedef char wh_levelflags_size_check[(sizeof(struct levelflags) == 8) ? 1 : -1];
+
+/* The engine's room types by the name the protocol uses. Every kind of shop
+   is "shop". */
+static const char *
+wh_room_type_name(rtype)
+int rtype;
+{
+    switch (rtype) {
+    case COURT:     return "throne";
+    case SWAMP:     return "swamp";
+    case VAULT:     return "vault";
+    case BEEHIVE:   return "beehive";
+    case MORGUE:    return "morgue";
+    case BARRACKS:  return "barracks";
+    case ZOO:       return "zoo";
+    case DELPHI:    return "delphi";
+    case TEMPLE:    return "temple";
+    case LEPREHALL: return "leprechaun";
+    case COCKNEST:  return "nest";
+    case ANTHOLE:   return "anthole";
+    default:        return rtype >= SHOPBASE ? "shop" : (const char *) 0;
+    }
+}
+
+/* Has the hero seen any square of this room? Nothing about a room is sent
+   before that: an undiscovered vault must not show up in the frame. */
+static int
+wh_room_seen(r)
+struct mkroom *r;
+{
+    int x, y;
+
+    if (wh_fullmap)
+        return 1;
+    for (x = r->lx; x <= r->hx; x++)
+        for (y = r->ly; y <= r->hy; y++)
+            if (isok(x, y) && levl[x][y].seenv)
+                return 1;
+    return 0;
+}
+
+static int
+wh_level_info_json(buf, len)
+char *buf;
+int len;
+{
+    char file[24], role[4];
+    const char *p;
+    int pos = 0, i, n = 0;
+
+    wh_level_file(file);
+    role[0] = '\0';
+    if (In_quest(&u.uz)) {
+        for (i = 0; i < 3 && urole.filecode[i]; i++)
+            role[i] = lowc(urole.filecode[i]);
+        role[i] = '\0';
+    }
+    pos += snprintf(buf + pos, len - pos, ",\"level\":{\"v\":%d,\"branch\":\"", WH_LEVEL_INFO_VERSION);
+    for (p = dungeons[u.uz.dnum].dname; *p && pos < len - 8; p++) {
+        if (*p == '"' || *p == '\\')
+            buf[pos++] = '\\';
+        buf[pos++] = *p;
+    }
+    pos += snprintf(buf + pos, len - pos, "\",\"dlevel\":%d,\"depth\":%d,\"file\":\"%s\"",
+                    (int) u.uz.dlevel, (int) depth(&u.uz), file);
+    if (role[0])
+        pos += snprintf(buf + pos, len - pos, ",\"role\":\"%s\"", role);
+    pos += snprintf(buf + pos, len - pos, ",\"rooms\":[");
+    for (i = 0; i < 2 * MAXNROFROOMS && len - pos > 96; i++) {
+        struct mkroom *r = i < MAXNROFROOMS ? &rooms[i] : &subrooms[i - MAXNROFROOMS];
+        const char *name;
+
+        if (i < MAXNROFROOMS ? i >= nroom : i - MAXNROFROOMS >= nsubroom)
+            continue;
+        if (r->hx < 0 || !(name = wh_room_type_name(r->rtype)) || !wh_room_seen(r))
+            continue;
+        pos += snprintf(buf + pos, len - pos, "%s{\"type\":\"%s\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d}",
+                        n++ ? "," : "", name, (int) r->lx, (int) r->ly,
+                        (int) (r->hx - r->lx + 1), (int) (r->hy - r->ly + 1));
+    }
+    pos += snprintf(buf + pos, len - pos, "]}");
+    return pos;
+}
+
 #ifdef HEADLESS
 
 #include <stdio.h>
@@ -781,6 +877,8 @@ emit_map_frame_ex(int force)
         pos += wh_light_sources_json(buf + pos, (int) (sizeof(buf) - pos) - 8);
         pos += snprintf(buf + pos, sizeof(buf) - pos, "]}");
     }
+    if (sizeof(buf) - pos > 2048)
+        pos += wh_level_info_json(buf + pos, (int) (sizeof(buf) - pos) - 8);
     pos += snprintf(buf + pos, sizeof(buf) - pos, "}");
 
     emit_event("MAP_FRAME", buf);

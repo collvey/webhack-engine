@@ -611,6 +611,7 @@ clear_level_structures()
 
     level.flags.nfountains = 0;
     level.flags.nsinks = 0;
+    level.flags.sp_variant = 0;
     level.flags.has_shop = 0;
     level.flags.has_vault = 0;
     level.flags.has_zoo = 0;

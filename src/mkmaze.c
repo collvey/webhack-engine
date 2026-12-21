@@ -955,6 +955,47 @@ int wallthick;
 }
 
 
+/* WebHack: the special level file the current level was made from, as
+ * makelevel() and makemaz() choose it: "oracle", "minetn-3", "Val-strt",
+ * "minefill", "tower2"; "" for a level that is generated at random (rooms and
+ * corridors, a plain maze, the Rogue level). For MAP_FRAME's "level"
+ * (protocol/level-info.md). A level with random variants made before
+ * level.flags.sp_variant existed gives its name without the number
+ * ("minetn"). buf must hold 24 characters. */
+void
+wh_level_file(buf)
+char *buf;
+{
+    s_level *sp = Is_special(&u.uz);
+    const char *tut = wh_tutorial_level();
+
+    buf[0] = '\0';
+    if (tut) {
+        Strcpy(buf, tut);
+    } else if (sp && !Is_rogue_level(&u.uz)) {
+        if (sp->rndlevs && level.flags.sp_variant)
+            Sprintf(buf, "%s-%d", sp->proto, (int) level.flags.sp_variant);
+        else
+            Strcpy(buf, sp->proto);
+    } else if (sp) {
+        ; /* the Rogue level: made by makeroguerooms(), no file */
+    } else if (*(dungeons[u.uz.dnum].proto)) {
+        if (dunlevs_in_dungeon(&u.uz) > 1)
+            Sprintf(buf, "%s%d", dungeons[u.uz.dnum].proto, dunlev(&u.uz));
+        else
+            Strcpy(buf, dungeons[u.uz.dnum].proto);
+    } else if (In_mines(&u.uz)) {
+        Strcpy(buf, "minefill");
+    } else if (In_quest(&u.uz)) {
+        s_level *loc_lev;
+
+        Sprintf(buf, "%s-loca", urole.filecode);
+        loc_lev = find_level(buf);
+        Sprintf(buf, "%s-fil%s", urole.filecode,
+                (loc_lev && u.uz.dlevel < loc_lev->dlevel.dlevel) ? "a" : "b");
+    }
+}
+
 void
 makemaz(s)
 const char *s;
@@ -1007,6 +1048,16 @@ const char *s;
                 }
             }
         }
+    }
+
+    /* WebHack: remember which variant was chosen (wh_level_file) */
+    level.flags.sp_variant = 0;
+    if (*protofile && sp && sp->rndlevs) {
+        char *dash = rindex(protofile, '-');
+        int pick = dash ? atoi(dash + 1) : 0;
+
+        if (pick > 0 && pick < 16)
+            level.flags.sp_variant = pick;
     }
 
     if (*protofile) {
