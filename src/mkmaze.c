@@ -957,8 +957,8 @@ int wallthick;
 
 /* WebHack: the special level file the current level was made from, as
  * makelevel() and makemaz() choose it: "oracle", "minetn-3", "Val-strt",
- * "minefill", "tower2"; "" for a level that is generated at random (rooms and
- * corridors, a plain maze, the Rogue level). For MAP_FRAME's "level"
+ * "minefill", "tower2", "rogue"; "" for a level that is generated at random
+ * (rooms and corridors, a plain maze). For MAP_FRAME's "level"
  * (protocol/level-info.md). A level with random variants made before
  * level.flags.sp_variant existed gives its name without the number
  * ("minetn"). buf must hold 24 characters. */
@@ -972,13 +972,13 @@ char *buf;
     buf[0] = '\0';
     if (tut) {
         Strcpy(buf, tut);
-    } else if (sp && !Is_rogue_level(&u.uz)) {
+    } else if (sp) {
+        /* (the Rogue level is made by makeroguerooms(), from no file, and
+           still goes by its name: it is a level of its own to draw) */
         if (sp->rndlevs && level.flags.sp_variant)
             Sprintf(buf, "%s-%d", sp->proto, (int) level.flags.sp_variant);
         else
             Strcpy(buf, sp->proto);
-    } else if (sp) {
-        ; /* the Rogue level: made by makeroguerooms(), no file */
     } else if (*(dungeons[u.uz.dnum].proto)) {
         if (dunlevs_in_dungeon(&u.uz) > 1)
             Sprintf(buf, "%s%d", dungeons[u.uz.dnum].proto, dunlev(&u.uz));

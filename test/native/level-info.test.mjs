@@ -52,7 +52,7 @@ await s.type('s');
   check('every value is in level-info.json', inSpec(l), JSON.stringify(l));
   await dbg('fullmap off');
 }
-for (const [name, re, branch] of [['minetn', /^minetn-[1-7]$/, 'The Gnomish Mines'], ['medusa', /^medusa-[1-4]$/, 'The Dungeons of Doom'], ['soko1', /^soko1-[12]$/, 'Sokoban'], ['castle', /^castle$/, 'The Dungeons of Doom'], ['valley', /^valley$/, 'Gehennom']]) {
+for (const [name, re, branch] of [['minetn', /^minetn-[1-7]$/, 'The Gnomish Mines'], ['medusa', /^medusa-[1-4]$/, 'The Dungeons of Doom'], ['soko1', /^soko1-[12]$/, 'Sokoban'], ['castle', /^castle$/, 'The Dungeons of Doom'], ['rogue', /^rogue$/, 'The Dungeons of Doom'], ['valley', /^valley$/, 'Gehennom']]) {
   await dbg('level ' + name);
   const l = level();
   check(`level ${name}: file ${l.file}, branch ${l.branch}`, re.test(l.file) && l.branch === branch && inSpec(l), JSON.stringify({ ...l, rooms: l.rooms.length }));

@@ -28,7 +28,7 @@ One description of the current level, shared by the engine, the clients and the 
 | `branch` | string | The dungeon branch, by the name in `dat/dungeon.def`: one of `branches` in `level-info.json`. |
 | `dlevel` | number | Level number inside the branch, from 1. |
 | `depth` | number | Depth below the surface, as the status line shows it. |
-| `file` | string | The special level file this level was made from, without `.lev`: one of `files`. `""` for a level generated at random (rooms and corridors, a plain maze, the Rogue level). |
+| `file` | string | The special level file this level was made from, without `.lev`: one of `files`. `""` for a level generated at random (rooms and corridors, a plain maze). The Rogue level is `rogue`, though the engine builds it without a file. |
 | `role` | string | Only in the Quest: the hero's role, three lower-case letters (`val`): one of `roles`. |
 | `rooms` | array | The special rooms of this level that the hero has seen. |
 
