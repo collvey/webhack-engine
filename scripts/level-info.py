@@ -9,7 +9,7 @@ The list is read from the engine's own tables, not typed by hand:
   files       LEVEL / CHAINLEVEL / RNDLEVEL names in dat/dungeon.def (a RNDLEVEL with n variants gives
               name-1 .. name-n), the Quest's files for each role (role file codes from src/role.c),
               the Mines filler, and the tutorial's two levels
-  roomTypes   the names in wh_room_type_name() (win/headless/winheadless.c)
+  roomTypes   the names in wh_room_type_name() and the WH_ROOM_* names (win/headless/winheadless.c)
 The spec itself is protocol/level-info.md.
 """
 import json, os, re, sys
@@ -41,7 +41,7 @@ files.update(['tut-1', 'tut-2'])                            # the tutorial (whtu
 src = read('win', 'headless', 'winheadless.c')
 body = src[src.index('wh_room_type_name(rtype)'):]
 body = body[:body.index('\n}\n')]
-room_types = sorted(set(re.findall(r'"([a-z]+)"', body)))
+room_types = sorted(set(re.findall(r'"([a-z]+)"', body)) | set(re.findall(r'#define WH_ROOM_\w+ "([a-z]+)"', src)))
 version = int(re.search(r'#define WH_LEVEL_INFO_VERSION (\d+)', src).group(1))
 
 out = {

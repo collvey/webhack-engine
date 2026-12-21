@@ -46,7 +46,9 @@ of squares around that rectangle.
    undiscovered vault or shop is not in the frame. `file`, `branch` and the numbers are always sent;
    they say nothing the status line and the Dungeon overview do not.
 3. **Room types.** `throne`, `swamp`, `vault`, `beehive`, `morgue`, `barracks`, `zoo`, `delphi`,
-   `temple`, `leprechaun`, `nest`, `anthole`, `shop` (every kind of shop). Ordinary rooms are not listed.
+   `temple`, `leprechaun`, `nest`, `anthole`, `shop` (every kind of shop), and `wiztower`: the Wizard's
+   Tower on `wizard1`..`wizard3`, which is a region of the level and not a room of the level generator.
+   Ordinary rooms are not listed.
 4. **Old saves.** The variant number is stored with the level (`level.flags.sp_variant`). A level made
    by an engine from before this field gives the name without the number (`minetn`), which is not in
    `files`; treat it as the branch's ordinary level. The struct keeps its size and layout, so saves

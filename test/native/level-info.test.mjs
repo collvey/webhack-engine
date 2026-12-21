@@ -62,6 +62,17 @@ for (const [name, re, branch] of [['minetn', /^minetn-[1-7]$/, 'The Gnomish Mine
   const l = level();
   check('a Quest level names its file and the role', l.file === 'Val-goal' && l.role === 'val' && l.branch === 'The Quest' && inSpec(l), JSON.stringify(l));
 }
+{
+  await dbg('level wizard1');
+  let l = level();
+  check('wizard1: no tower before it is seen', l.file === 'wizard1' && !l.rooms.some((r) => r.type === 'wiztower'), JSON.stringify(l));
+  await dbg('fullmap on');
+  await s.type('s');
+  l = level();
+  const t = l.rooms.find((r) => r.type === 'wiztower');
+  check("wizard1: the Wizard's Tower is a room once seen", !!t && t.w > 5 && t.h > 5 && inSpec(l), JSON.stringify(l.rooms));
+  await dbg('fullmap off');
+}
 await s.close?.();
 const failed = checks.filter((c) => !c).length;
 console.log(`${checks.length - failed}/${checks.length} checks passed`);

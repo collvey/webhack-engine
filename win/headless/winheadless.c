@@ -48,6 +48,11 @@ int rtype;
     }
 }
 
+/* The Wizard's Tower is not an mkroom: on its three levels it is the region
+   that level teleporting keeps out of (In_W_tower() in dungeon.c), walls
+   included. It is sent as a room of this type. */
+#define WH_ROOM_WIZTOWER "wiztower"
+
 /* Has the hero seen any square of this room? Nothing about a room is sent
    before that: an undiscovered vault must not show up in the frame. */
 static int
@@ -103,6 +108,17 @@ int len;
         pos += snprintf(buf + pos, len - pos, "%s{\"type\":\"%s\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d}",
                         n++ ? "," : "", name, (int) r->lx, (int) r->ly,
                         (int) (r->hx - r->lx + 1), (int) (r->hy - r->ly + 1));
+    }
+    if (On_W_tower_level(&u.uz) && len - pos > 96) {
+        int lx = dndest.nlx > 0 ? dndest.nlx : updest.nlx, ly = dndest.nlx > 0 ? dndest.nly : updest.nly;
+        int hx = dndest.nlx > 0 ? dndest.nhx : updest.nhx, hy = dndest.nlx > 0 ? dndest.nhy : updest.nhy;
+        struct mkroom tower;
+
+        tower.lx = lx + 1, tower.ly = ly + 1, tower.hx = hx - 1, tower.hy = hy - 1;
+        if (lx > 0 && tower.hx >= tower.lx && tower.hy >= tower.ly && wh_room_seen(&tower))
+            pos += snprintf(buf + pos, len - pos, "%s{\"type\":\"" WH_ROOM_WIZTOWER "\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d}",
+                            n++ ? "," : "", (int) tower.lx, (int) tower.ly,
+                            (int) (tower.hx - tower.lx + 1), (int) (tower.hy - tower.ly + 1));
     }
     pos += snprintf(buf + pos, len - pos, "]}");
     return pos;
