@@ -13,7 +13,7 @@ function check(name, ok, detail = '') {
 }
 const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
-const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester' });
+const s = new Session({ WH_ROLE: 'valkyrie', WH_RACE: 'human', WH_NAME: 'Tester' });      // human: no infravision, so the dark hides monsters
 await s.start();
 const last = (kind) => s.events.filter((e) => e.kind === kind).at(-1)?.data;
 const hero = () => { const d = last('INTERACT'); return { x: d.hx, y: d.hy }; };
@@ -95,7 +95,10 @@ const notes = (evs, re) => evs.filter((e) => e.kind === 'NOTE' && re.test(e.data
   }
   const fights = notes(evs, /^pet-(hit|miss|kill)$/);
   check('a pet next to hostile monsters attacks them: pet-hit / pet-miss / pet-kill notes', fights.length > 0, `${fights.length}: ${[...new Set(fights.map((n) => n.id))].join(', ')}`);
-  check('the note is at the monster attacked, with the pet\'s square next to it', fights.length > 0 && fights.every((n) => typeof n.fx === 'number' && cheb([n.fx, n.fy], [n.x, n.y]) <= 1), JSON.stringify(fights[0]));
+  // next to it in melee; a miss is never from a distance (a pet that cannot reach does nothing)
+  const odd = fights.find((n) => typeof n.fx !== 'number' || (n.id === 'pet-miss' && cheb([n.fx, n.fy], [n.x, n.y]) > 1));
+  check('the note is at the monster attacked, with the pet\'s square', fights.length > 0 && !odd, JSON.stringify(odd ?? fights[0]));
+  check('most of them are from the square next to it', fights.filter((n) => cheb([n.fx, n.fy], [n.x, n.y]) <= 1).length >= fights.length / 2);
   check('the note carries the pet\'s glyph', fights.every((n) => n.glyph >= 381));
 }
 

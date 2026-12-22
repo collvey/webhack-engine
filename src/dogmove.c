@@ -46,6 +46,9 @@ int x, y, mstatus;
 {
     if (mstatus & MM_AGR_DIED)
         return;
+    /* at a distance a pet without a ranged attack does nothing at all */
+    if (!(mstatus & (MM_HIT | MM_DEF_DIED)) && distmin(pet->mx, pet->my, x, y) > 1)
+        return;
     pet_note((mstatus & MM_DEF_DIED) ? "pet-kill"
              : (mstatus & MM_HIT) ? "pet-hit" : "pet-miss", pet, x, y);
 }
