@@ -98,7 +98,8 @@ const died = (evs) => frames(evs).flatMap((f) => f.died || []);
   for (const k of [1, 2, 3]) await dbg(`terrain ${h.x + k * d} ${h.y} floor`);
   await dbg(`mon add jackal at ${h.x + 3 * d} ${h.y} peaceful asleep`);
   await dbg(`mon add jackal at ${h.x + 2 * d} ${h.y} hostile asleep`);
-  const f = frames(await turns(['s'], 3)).at(-1);
+  await turns(['s'], 3);
+  const f = last('MAP_FRAME');      // the newest frame (a turn in which nothing moved sends none)
   const list = (await dbg('mon list')).map((e) => e.data?.text || '').filter((t) => /^</.test(t));
   const at = (re) => list.filter((t) => re.test(t)).map((t) => t.match(/<\s*(\d+),\s*(\d+)>/).slice(1).map(Number));
   const peaceful = at(/ peaceful/), others = at(/^(?!.* peaceful)/);
@@ -106,7 +107,8 @@ const died = (evs) => frames(evs).flatMap((f) => f.died || []);
   check('a peaceful monster in sight is in "peace"', peaceful.length === 1 && has(peaceful[0]), `${JSON.stringify(f?.peace)} / ${JSON.stringify(list)}`);
   check('the pets (and a hostile one, if it was placed) are not', others.length >= 1 && !others.some(has), JSON.stringify(others));
   await dbg('light off');
-  const g = frames(await turns(['s'], 3)).at(-1);
+  await turns(['s'], 3);
+  const g = last('MAP_FRAME');
   check('a peaceful monster out of sight is not', Math.max(Math.abs(peaceful[0][0] - h.x), Math.abs(peaceful[0][1] - h.y)) < 2 || !(g?.peace || []).length, JSON.stringify(g?.peace));
 }
 
