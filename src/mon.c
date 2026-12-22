@@ -1827,6 +1827,8 @@ struct permonst *mptr; /* reflects mtmp->data _prior_ to mtmp's death */
 {
     boolean onmap = (mtmp->mx > 0);
 
+    if (onmap)
+        wh_mon_died(mtmp); /* before it leaves its square: was it seen */
     if (mtmp == context.polearm.hitmon)
         context.polearm.hitmon = 0;
     if (mtmp->mleashed)

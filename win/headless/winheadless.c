@@ -365,12 +365,18 @@ wh_note_from(const char *id, int fx, int fy, int x, int y, int glyph,
 static struct { unsigned id; xchar x, y; } g_lastpos[LASTPOS_N];
 static struct { unsigned id; int glyph; xchar fx, fy, tx, ty; char sf, st; } g_steps[MOVES_MAX];
 static int g_nsteps = 0;
+/* Deaths the hero saw since the last map frame (whnote.h, wh_mon_died). */
+#define DIED_MAX 64
+static struct { unsigned id; xchar x, y; char you; } g_died[DIED_MAX];
+static int g_ndied;
+
 
 void
 wh_moves_level(void)
 {
     memset(g_lastpos, 0, sizeof g_lastpos);
     g_nsteps = 0;
+    g_ndied = 0;
 }
 
 void
@@ -416,6 +422,20 @@ wh_mon_placed(struct monst *mon, int x, int y)
         g_steps[g_nsteps].sf = (char) sf; g_steps[g_nsteps].st = (char) st;
         g_nsteps++;
     }
+}
+
+void
+wh_mon_died(struct monst *mon)
+{
+    if (!mon->m_id || Hallucination || !program_state.in_moveloop || g_ndied >= DIED_MAX)
+        return;
+    if (!canspotmon(mon) && !cansee(mon->mx, mon->my))
+        return;
+    g_died[g_ndied].id = mon->m_id;
+    g_died[g_ndied].x = mon->mx;
+    g_died[g_ndied].y = mon->my;
+    g_died[g_ndied].you = context.mon_moving ? 0 : 1;
+    g_ndied++;
 }
 
 static void
@@ -937,6 +957,31 @@ emit_map_frame_ex(int force)
         }
     }
     pos += snprintf(buf + pos, sizeof(buf) - pos, "]");
+
+    /* Deaths the hero saw since the last frame, and the peaceful monsters in
+       sight (whnote.h, wh_mon_died): the client plays a kill only for a
+       death the engine reports, and colours what the hero can attack. */
+    {
+        int k;
+        struct monst *mtmp;
+
+        pos += snprintf(buf + pos, sizeof(buf) - pos, ",\"died\":[");
+        for (k = 0; k < g_ndied && sizeof(buf) - pos > 64; k++)
+            pos += snprintf(buf + pos, sizeof(buf) - pos, "%s{\"id\":%u,\"x\":%d,\"y\":%d,\"you\":%d}",
+                            k ? "," : "", g_died[k].id, g_died[k].x, g_died[k].y, g_died[k].you);
+        g_ndied = 0;
+        pos += snprintf(buf + pos, sizeof(buf) - pos, "],\"peace\":[");
+        first = 1;
+        if (!Hallucination)
+            for (mtmp = fmon; mtmp; mtmp = mtmp->nmon) {
+                if (DEADMONSTER(mtmp) || !mtmp->mpeaceful || mtmp->mtame || !isok(mtmp->mx, mtmp->my)) continue;
+                if (!canspotmon(mtmp) || !glyph_is_monster(glyph_at(mtmp->mx, mtmp->my))) continue;
+                if (sizeof(buf) - pos < 32) break;
+                pos += snprintf(buf + pos, sizeof(buf) - pos, "%s[%d,%d]", first ? "" : ",", mtmp->mx, mtmp->my);
+                first = 0;
+            }
+        pos += snprintf(buf + pos, sizeof(buf) - pos, "]");
+    }
 
     /* What the client's lighting needs (collvey/webhack-engine#72):
      *   "seen": per row, 80 bits in hex: the squares in sight now (cansee);
