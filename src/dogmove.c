@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whnote.h"
 
 #include "mfndpos.h"
 
@@ -22,6 +23,33 @@ STATIC_DCL boolean FDECL(could_reach_item, (struct monst *, XCHAR_P, XCHAR_P));
 STATIC_DCL void FDECL(quickmimic, (struct monst *));
 
 /* pick a carried item for pet to drop */
+/* What a pet does, for the effects pack (collvey/webhack-engine#101): a NOTE
+   at <x,y> with the pet's own square, when the hero can see the pet or the
+   square. */
+static void
+pet_note(id, pet, x, y)
+const char *id;
+struct monst *pet;
+int x, y;
+{
+    if (Hallucination || !pet || (!canspotmon(pet) && !cansee(x, y)))
+        return;
+    wh_note_from(id, pet->mx, pet->my, x, y,
+                 pet_to_glyph(pet, rn2_on_display_rng), "");
+}
+
+/* a pet's attack on another monster: how it went */
+static void
+pet_attack_note(pet, x, y, mstatus)
+struct monst *pet;
+int x, y, mstatus;
+{
+    if (mstatus & MM_AGR_DIED)
+        return;
+    pet_note((mstatus & MM_DEF_DIED) ? "pet-kill"
+             : (mstatus & MM_HIT) ? "pet-hit" : "pet-miss", pet, x, y);
+}
+
 struct obj *
 droppables(mon)
 struct monst *mon;
@@ -272,6 +300,8 @@ boolean devour;
            unseen spot to eat the food there, avoid referring to that
            pet as "it".  However, we want "it" if invisible/unsensed
            pet eats visible food. */
+        if (sawpet || seeobj)
+            pet_note("pet-eat", mtmp, mtmp->mx, mtmp->my);
         if (sawpet || (seeobj && canspotmon(mtmp))) {
             if (tunnels(mtmp->data))
                 pline(_("%s digs in."), noit_Monnam(mtmp));
@@ -421,6 +451,7 @@ int udist;
     if (droppables(mtmp)) {
         if (!rn2(udist + 1) || !rn2(edog->apport))
             if (rn2(10) < edog->apport) {
+                pet_note("pet-drop", mtmp, omx, omy);
                 relobj(mtmp, (int) mtmp->minvis, TRUE);
                 if (edog->apport > 1)
                     edog->apport--;
@@ -450,6 +481,7 @@ int udist;
                         otmp = obj;
                         if (carryamt != obj->quan)
                             otmp = splitobj(obj, carryamt);
+                        pet_note("pet-pickup", mtmp, omx, omy);
                         if (cansee(omx, omy) && flags.verbose)
                             pline(_("%s picks up %s."), Monnam(mtmp),
                                   distant_name(otmp, doname));
@@ -1021,7 +1053,12 @@ int after; /* this is extra fast monster movement */
                 return 0; /* hit only once each move */
 
             notonhead = 0;
-            mstatus = mattackm(mtmp, mtmp2);
+            {
+                int tx = mtmp2->mx, ty = mtmp2->my;
+
+                mstatus = mattackm(mtmp, mtmp2);
+                pet_attack_note(mtmp, tx, ty, mstatus);
+            }
 
             /* aggressor (pet) died */
             if (mstatus & MM_AGR_DIED)
@@ -1154,7 +1191,10 @@ int after; /* this is extra fast monster movement */
                 if (mattacku(mtmp))
                     return 2;
             } else {
+                int tx = mtarg->mx, ty = mtarg->my;
+
                 mstatus = mattackm(mtmp, mtarg);
+                pet_attack_note(mtmp, tx, ty, mstatus);
 
                 /* Shouldn't happen, really */
                 if (mstatus & MM_AGR_DIED)

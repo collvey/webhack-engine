@@ -6,6 +6,7 @@
 /* Contains code for 'd', 'D' (drop), '>', '<' (up, down) */
 
 #include "hack.h"
+#include "whnote.h"
 #include "whdebug.h"
 #include "lev.h"
 
@@ -1274,6 +1275,7 @@ boolean at_stairs, falling, portal;
     char whynot[BUFSZ];
     char *annotation;
 
+    wh_moves_level(); /* steps are within one level (whnote.h) */
     if (dunlev(newlevel) > dunlevs_in_dungeon(newlevel))
         newlevel->dlevel = dunlevs_in_dungeon(newlevel);
     if (newdungeon && In_endgame(newlevel)) { /* 1st Endgame Level !!! */
