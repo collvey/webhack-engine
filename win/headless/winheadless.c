@@ -341,6 +341,101 @@ wh_note_at(const char *id, int x, int y, int glyph, const char *text)
     emit_event("NOTE", buf);
 }
 
+void
+wh_note_from(const char *id, int fx, int fy, int x, int y, int glyph,
+             const char *text)
+{
+    char eid[256], etext[2048], buf[2760];
+
+    json_escape(id ? id : "", eid, sizeof eid);
+    json_escape(text ? text : "", etext, sizeof etext);
+    snprintf(buf, sizeof buf,
+             "{\"id\":\"%s\",\"x\":%d,\"y\":%d,\"fx\":%d,\"fy\":%d,"
+             "\"glyph\":%d,\"text\":\"%s\"}",
+             eid, x, y, fx, fy, glyph, etext);
+    emit_event("NOTE", buf);
+}
+
+/* Monster steps (collvey/webhack-engine#101): see whnote.h. Where each
+   monster was last placed on this level, by m_id (a small open table; a
+   monster missing from it has no step to report), and the steps waiting for
+   the next frame. */
+#define MOVES_MAX 96
+#define LASTPOS_N 512
+static struct { unsigned id; xchar x, y; } g_lastpos[LASTPOS_N];
+static struct { unsigned id; int glyph; xchar fx, fy, tx, ty; char sf, st; } g_steps[MOVES_MAX];
+static int g_nsteps = 0;
+
+void
+wh_moves_level(void)
+{
+    memset(g_lastpos, 0, sizeof g_lastpos);
+    g_nsteps = 0;
+}
+
+void
+wh_mon_placed(struct monst *mon, int x, int y)
+{
+    unsigned id = mon->m_id;
+    int h = (int) (id % LASTPOS_N), k, slot = -1, px = -1, py = -1;
+
+    if (!id) return;
+    for (k = 0; k < LASTPOS_N; k++) {
+        int i = (h + k) % LASTPOS_N;
+
+        if (g_lastpos[i].id == id) { slot = i; px = g_lastpos[i].x; py = g_lastpos[i].y; break; }
+        if (!g_lastpos[i].id) { slot = i; break; }
+    }
+    if (slot < 0) return; /* full: forget nothing, report nothing */
+    g_lastpos[slot].id = id;
+    g_lastpos[slot].x = (xchar) x;
+    g_lastpos[slot].y = (xchar) y;
+    if (px < 0 || (px == x && py == y) || abs(px - x) > 1 || abs(py - y) > 1)
+        return;
+    if (Hallucination || !program_state.in_moveloop || g_nsteps >= MOVES_MAX)
+        return;
+    if (M_AP_TYPE(mon) == M_AP_FURNITURE || M_AP_TYPE(mon) == M_AP_OBJECT)
+        return;
+    {
+        /* seen before the step: mon->mx/my is still the old square when the
+           caller is place_monster() */
+        int sf = (mon->mx == px && mon->my == py) ? (canspotmon(mon) ? 1 : 0)
+                                                  : (cansee(px, py) ? 1 : 0);
+        int st;
+        xchar ox = mon->mx, oy = mon->my;
+
+        mon->mx = x, mon->my = y;
+        st = canspotmon(mon) ? 1 : 0;
+        mon->mx = ox, mon->my = oy;
+        if (!sf && !st) return;
+        g_steps[g_nsteps].id = id;
+        g_steps[g_nsteps].glyph = mon->mtame ? pet_to_glyph(mon, rn2_on_display_rng)
+                                             : mon_to_glyph(mon, rn2_on_display_rng);
+        g_steps[g_nsteps].fx = (xchar) px; g_steps[g_nsteps].fy = (xchar) py;
+        g_steps[g_nsteps].tx = (xchar) x; g_steps[g_nsteps].ty = (xchar) y;
+        g_steps[g_nsteps].sf = (char) sf; g_steps[g_nsteps].st = (char) st;
+        g_nsteps++;
+    }
+}
+
+static void
+flush_moves(void)
+{
+    char buf[MOVES_MAX * 80 + 32];
+    int i, n;
+
+    if (!g_nsteps) return;
+    n = snprintf(buf, sizeof buf, "{\"steps\":[");
+    for (i = 0; i < g_nsteps && n < (int) sizeof buf - 90; i++)
+        n += snprintf(buf + n, sizeof buf - n,
+                      "%s{\"id\":%u,\"glyph\":%d,\"from\":[%d,%d],\"to\":[%d,%d],\"seen\":[%d,%d]}",
+                      i ? "," : "", g_steps[i].id, g_steps[i].glyph, g_steps[i].fx, g_steps[i].fy,
+                      g_steps[i].tx, g_steps[i].ty, g_steps[i].sf, g_steps[i].st);
+    snprintf(buf + n, sizeof buf - n, "]}");
+    g_nsteps = 0;
+    emit_event("MOVES", buf);
+}
+
 /* Achievement progress (WebHack-Steam achievements): see whnote.h.
    PROGRESS is the state the client's milestones are read from. It is sent
    whenever it differs from the one sent last: before each wait for input,
@@ -740,6 +835,7 @@ emit_map_frame_ex(int force)
     
     flush_ray();
     flush_missile();
+    flush_moves();
     if (!g_map_dirty && !force) return;
     g_mons_sent = mons_hp_sum();
     

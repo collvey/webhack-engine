@@ -20,6 +20,22 @@ extern void FDECL(wh_note, (const char *, int, const char *));
    wh_note() ids without a square: "pray-pleased", "pray-upset",
    "pray-angry" (how a prayer went, before the god answers) */
 extern void FDECL(wh_note_at, (const char *, int, int, int, const char *));
+/* the same with where the actor stands: NOTE {id, x, y, fx, fy, glyph, text}.
+   Pets (collvey/webhack-engine#101), only where the hero can see the pet or
+   the square: "pet-hit", "pet-miss", "pet-kill" at the monster it attacked;
+   "pet-pickup", "pet-drop", "pet-eat" at the square of the thing; glyph is
+   the pet's */
+extern void FDECL(wh_note_from, (const char *, int, int, int, int, int, const char *));
+
+/* Monster steps (collvey/webhack-engine#101). MOVES {steps:[{id, glyph,
+   from:[x,y], to:[x,y], seen:[0|1,0|1]}, ...]}: every one-square step a
+   monster took, in order, when the hero could spot it before or after the
+   step (seen says which), sent before the next MAP_FRAME. place_monster()
+   reports each placement; a placement one square from where this monster
+   was last placed on this level is a step, anything else (teleport, arrival,
+   creation) is not. Nothing while hallucinating. */
+extern void FDECL(wh_mon_placed, (struct monst *, int, int));
+extern void NDECL(wh_moves_level);
 
 /* Achievements (WebHack-Steam): what a product's achievements are read from.
    PROGRESS {role, race, mode, achieve, conduct, quest, crowned, wishes,
