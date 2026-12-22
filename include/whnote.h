@@ -37,6 +37,15 @@ extern void FDECL(wh_note_from, (const char *, int, int, int, int, int, const ch
 extern void FDECL(wh_mon_placed, (struct monst *, int, int));
 extern void NDECL(wh_moves_level);
 
+/* Deaths the hero saw (collvey/webhack-engine#103, collvey/webhack-client#219). The next MAP_FRAME
+   carries "died":[{"id","x","y","you"}]: each monster that died or left the
+   level for good (m_detach) on a square where the hero could spot it, since
+   the frame before; "you" is 1 when it happened on the hero's turn (the hero
+   killed it), 0 on a monster's (a pet's kill, a trap, another monster).
+   The frame's "peace":[[x,y],...] lists the squares of the spotted monsters
+   that are peaceful and not tame. Nothing of either while hallucinating. */
+extern void FDECL(wh_mon_died, (struct monst *));
+
 /* Achievements (WebHack-Steam): what a product's achievements are read from.
    PROGRESS {role, race, mode, achieve, conduct, quest, crowned, wishes,
    genocides, polypiles, gifts, deepest, dungeon, loc, qcalled}: "achieve" and "conduct" are the
