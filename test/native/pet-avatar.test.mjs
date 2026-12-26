@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * INTERACT "pet" (protocol/pet.md): one pet is followed; out of sight it has a
+ * INTERACT "pets" (protocol/pet.md): every pet; out of sight it has a
  * direction; left on another level it has that level, until it is forgotten.
  *
  *   test/native/build.sh && node test/native/pet-avatar.test.mjs
@@ -13,13 +13,14 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
 
+const names = (g) => g.pets().map((q) => q.n).join(',');
 async function game(env = {}) {
   const s = new Session({ WH_ROLE: 'valkyrie', WH_RACE: 'human', WH_NAME: 'Tester', WH_SEED: '1', ...env });
   await s.start();
   const req = () => s.lastBatch.findLast((e) => e.type === 'REQ');
   const g = { s };
   g.at = () => s.events.filter((e) => e.kind === 'INTERACT').at(-1).data;
-  g.pet = () => g.at().pet;
+  g.pets = () => g.at().pets;
   g.act = async (a) => {
     await s.send('a ' + JSON.stringify(a));
     for (let i = 0; i < 6 && req(); i++) {
@@ -36,21 +37,20 @@ async function game(env = {}) {
   return g;
 }
 
-{ // the pet the game starts with
+{ // the pets that are here
   const g = await game();
-  const p = g.pet();
-  check('the starting pet is followed, in sight', p && p.id > 0 && p.hp === p.max && !('dir' in p) && !p.away, JSON.stringify(p));
-
+  const p = g.pets()[0];
+  check('the starting pet, in sight', g.pets().length === 1 && p.hp === p.max && !('dir' in p) && !p.away, JSON.stringify(p));
   await g.dbg('mon add large dog tame');
-  check('a stronger pet does not take its place', g.pet().id === p.id, JSON.stringify(g.pet()));
+  await g.dbg('mon add pony tame');
+  check('every pet, in the order they came', names(g) === 'kitten,large dog,pony' && g.pets()[0].id === p.id, names(g));
 
-  // out of sight: the eight directions, by moving the blinded hero's pets away
   const { hx, hy } = g.at();
-  for (const m of await g.mons()) await g.dbg(`mon kill ${m.x} ${m.y}`);
-  await g.dbg('mon list');
-  check('no pet left: nothing to show', g.pet() === null, JSON.stringify(g.pet()));
+  const clear = async () => { for (const m of await g.mons()) await g.dbg(`mon kill ${m.x} ${m.y}`); await g.dbg('mon list'); };
+  await clear();
+  check('dead: not listed', g.pets().length === 0, JSON.stringify(g.pets()));
   const want = { '0,-1': 0, '1,-1': 1, '1,0': 2, '1,1': 3, '0,1': 4, '-1,1': 5, '-1,0': 6, '-1,-1': 7 };
-  let good = 0, tried = 0, seenThrough = 0;
+  let good = 0, tried = 0;
   for (const [k, dir] of Object.entries(want)) {
     const [dx, dy] = k.split(',').map(Number);
     for (let far = 3; far < 18; far++) {
@@ -58,62 +58,45 @@ async function game(env = {}) {
       if (x < 1 || x > 78 || y < 1 || y > 20) break;
       await g.dbg(`terrain ${x} ${y} floor`);
       await g.dbg(`mon add kitten at ${x} ${y} tame asleep`);
-      await g.dbg('mon list');
-      const q = g.pet();
-      const there = (await g.mons()).some((m) => m.x === x && m.y === y);
-      if (there && q && 'dir' in q) { tried++; if (q.dir === dir) good++; else console.log('     ', k, far, JSON.stringify(q)); }
-      if (there && q && !('dir' in q)) seenThrough++;
-      for (const m of await g.mons()) await g.dbg(`mon kill ${m.x} ${m.y}`);
-      if (there && q && 'dir' in q) break;
+      const there = (await g.mons()).some((m) => m.x === x && m.y === y), q = g.pets()[0];
+      await clear();
+      if (there && q && 'dir' in q) { tried++; if (q.dir === dir) good++; else console.log('     ', k, far, JSON.stringify(q)); break; }
     }
   }
-  check('out of sight: the direction it is in', tried >= 4 && good === tried, `${good}/${tried} right, ${seenThrough} in sight`);
+  check('out of sight: the direction it is in', tried >= 4 && good === tried, `${good}/${tried}`);
 }
-{ // left behind, forgotten, met again
+{ // two left behind, one taken off the list, both met again
   const g = await game();
-  const p = g.pet();
-  await g.act({ a: 'pet', line: 'forget' });
-  check('a pet that is here cannot be given up', g.pet()?.id === p.id);
-  const { hx, hy } = g.at();
-  // out of reach of the stairs: move the hero two squares off, then change level
-  const m = (await g.mons()).find((q) => /kitten|little dog|pony/.test(q.n));
-  await g.dbg(`mon set ${m.x} ${m.y} asleep`);
-  await g.dbg('level 3');
-  let q = g.pet();
-  if (q && !q.away) { console.log('     it came along; not the case under test'); }
-  check('left on another level: that level, and no direction', q?.id === p.id && q.away?.depth === 1 && q.away.branch === false && !('dir' in q), JSON.stringify(q));
-
-  await g.dbg('mon add little dog tame');
-  check('another pet does not take its place by itself', g.pet().id === p.id);
-  const rec = `restore ${q.id} ${q.g} ${q.hp} ${q.max} ${q.away.dnum} ${q.away.dlevel} ${q.n}`;
-
-  const before = g.s.events.filter((e) => e.kind === 'STATUS').at(-1)?.data.turn;
-  await g.act({ a: 'pet', line: 'forget' });
-  check('given up: the next pet here is followed', g.pet() && g.pet().id !== p.id && !g.pet().away, JSON.stringify(g.pet()));
-  check('giving up takes no time', g.s.events.filter((e) => e.kind === 'STATUS').at(-1)?.data.turn === before);
-
-  await g.act({ a: 'pet', line: rec });
-  check('restore brings the record back', JSON.stringify(g.pet()) === JSON.stringify(q), JSON.stringify(g.pet()));
-  await g.act({ a: 'pet', line: 'restore 5 0 1 1 99 1 x' });
-  check('a bad record is ignored', g.pet().id === p.id);
-
-  await g.dbg('level 1');
-  q = g.pet();
-  check('back on its level: followed as before', q?.id === p.id && !q.away, JSON.stringify(q));
-}
-{ // after a load: which of two pets here was followed
-  const g = await game();
-  const p = g.pet();
   await g.dbg('mon add large dog tame');
-  const m = (await g.mons()).find((q) => q.n === 'large dog');
-  await g.act({ a: 'pet', line: `restore ${p.id} ${p.g} ${p.hp} ${p.max} 0 0 ${p.n}` });
-  check('restore on the hero\'s own level keeps that pet', !!m && g.pet().id === p.id && !g.pet().away, JSON.stringify(g.pet()));
-  await g.act({ a: 'pet', line: `restore 999999 ${p.g} 1 1 0 0 x` });
-  check('and one that is gone gives way to a pet that is here', g.pet() && g.pet().id !== 999999, JSON.stringify(g.pet()));
+  const [a, b] = g.pets();
+  await g.act({ a: 'pet', line: `forget ${a.id}` });
+  check('a pet that is here stays listed', g.pets().length === 2);
+  for (const m of await g.mons()) await g.dbg(`mon set ${m.x} ${m.y} asleep`);
+  await g.dbg('level 3');
+  await g.dbg('mon add little dog tame');
+  const away = g.pets().slice(0, 2);
+  check('left behind: their level; the new one after them', names(g) === 'kitten,large dog,little dog' && away.every((q) => q.away?.depth === 1 && !q.away.branch && !('dir' in q)) && !g.pets()[2].away, JSON.stringify(g.pets()));
+  const turn = () => g.s.events.filter((e) => e.kind === 'STATUS').at(-1)?.data.turn, before = turn();
+  await g.act({ a: 'pet', line: `forget ${a.id}` });
+  check('given up: only that one goes', names(g) === 'large dog,little dog' && turn() === before, names(g));
+  const rec = (q) => `restore ${q.id} ${q.g} ${q.hp} ${q.max} ${q.away.dnum} ${q.away.dlevel} ${q.n}`;
+  await g.act({ a: 'pet', line: rec(away[0]) });
+  check('restore brings a record back', JSON.stringify(g.pets().find((q) => q.id === a.id)) === JSON.stringify(away[0]));
+  await g.act({ a: 'pet', line: rec(away[0]) });
+  await g.act({ a: 'pet', line: 'restore 5 0 1 1 99 1 x' });
+  check('twice, or a bad record: ignored', g.pets().length === 3, names(g));
+  await g.act({ a: 'pet', line: `forget ${a.id}` });
+  await g.dbg('level 1');
+  check('met again: listed again', [a.id, b.id].every((id) => g.pets().some((q) => q.id === id && !q.away)), JSON.stringify(g.pets()));
+}
+{ // more pets than there is room for
+  const g = await game();
+  for (let i = 0; i < 4; i++) await g.dbg('mon add newt 9 tame');
+  check('at most 24', g.pets().length <= 24 && g.pets().length > 8 && new Set(g.pets().map((q) => q.id)).size === g.pets().length, String(g.pets().length));
 }
 { // names in Chinese
   const g = await game({ WH_LANG: 'zh-CN' });
-  check('named in the game language', /[\u4e00-\u9fff]/.test(g.pet().n), g.pet().n);
+  check('named in the game language', /[\u4e00-\u9fff]/.test(g.pets()[0].n), g.pets()[0].n);
 }
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

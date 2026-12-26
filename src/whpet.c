@@ -1,11 +1,10 @@
-/* WebHack: the pet the interface's avatar follows.
+/* WebHack: the pets the interface shows, one avatar each.
  *
- * One pet at a time, however many the hero has: the one it already follows,
- * for as long as that one is a pet; else the strongest on this level. It is
- * read each time the engine waits for a command (INTERACT "pet", see
- * protocol/pet.md) and changes nothing in the game.
+ * Read each time the engine waits for a command (INTERACT "pets", see
+ * protocol/pet.md); it changes nothing in the game. The pets keep the order
+ * in which they came.
  *
- * What the hero does not see is not told, but for one thing the avatar is
+ * What the hero does not see is not told, but for one thing the avatars are
  * for: the direction to a pet that is out of sight on this level.
  *
  * A pet left on another level is not in memory, so its record is kept here.
@@ -16,7 +15,8 @@
 #include "hack.h"
 #include "whpet.h"
 
-static struct wh_petinfo pet;
+static struct wh_petinfo pets[WH_MAXPETS];
+static int npets = 0;
 
 static boolean
 followable(m)
@@ -38,18 +38,24 @@ unsigned id;
     return (struct monst *) 0;
 }
 
-/* a new pet to follow: the strongest here; one that eats before a minion */
-static struct monst *
-choose()
+static boolean
+listed(id)
+unsigned id;
 {
-    struct monst *m, *best = (struct monst *) 0;
+    int i;
 
-    for (m = fmon; m; m = m->nmon)
-        if (followable(m)
-            && (!best || (best->isminion && !m->isminion)
-                || (best->isminion == m->isminion && m->m_lev > best->m_lev)))
-            best = m;
-    return best;
+    for (i = 0; i < npets; i++)
+        if (pets[i].id == id)
+            return TRUE;
+    return FALSE;
+}
+
+static void
+drop(i)
+int i;
+{
+    for (npets--; i < npets; i++)
+        pets[i] = pets[i + 1];
 }
 
 /* the eighth of the compass <dx,dy> lies in, y growing downwards */
@@ -66,78 +72,95 @@ int dx, dy;
     return dx > 0 ? (dy < 0 ? 1 : 3) : (dy < 0 ? 7 : 5);
 }
 
-struct wh_petinfo *
-wh_pet_update()
+/* FALSE: it is a pet no longer */
+static boolean
+refresh(p)
+struct wh_petinfo *p;
 {
-    struct monst *m = (struct monst *) 0;
+    struct monst *m = find_id(fmon, p->id);
 
-    if (pet.id) {
-        m = find_id(fmon, pet.id);
-        if (!m) {
-            struct monst *g = find_id(migrating_mons, pet.id);
+    p->seen = FALSE;
+    p->dir = -1;
+    if (!m) {
+        struct monst *g = find_id(migrating_mons, p->id);
 
-            if (g) { /* fell or was sent to another level */
-                pet.lev.dnum = g->mux, pet.lev.dlevel = g->muy;
-                pet.away = TRUE;
-            } else if (on_level(&pet.lev, &u.uz)) {
-                pet.id = 0; /* it was here: dead, or a pet no longer */
-            } else {
-                pet.away = TRUE;
-            }
-        }
+        if (g) /* fell or was sent to another level */
+            p->lev.dnum = g->mux, p->lev.dlevel = g->muy;
+        else if (on_level(&p->lev, &u.uz))
+            return FALSE; /* it was here */
+        p->away = TRUE;
+        return TRUE;
     }
-    if (!pet.id) {
-        (void) memset((genericptr_t) &pet, 0, sizeof pet);
-        if ((m = choose()) == 0)
-            return &pet;
-        pet.id = m->m_id;
-        pet.hp = m->mhp, pet.hpmax = m->mhpmax;
-    }
-    pet.seen = FALSE;
-    pet.dir = -1;
-    if (!m)
-        return &pet;
-
-    pet.away = FALSE;
-    assign_level(&pet.lev, &u.uz);
-    pet.seen = (m == u.usteed || canspotmon(m)) ? TRUE : FALSE;
-    if (pet.seen)
-        pet.hp = m->mhp, pet.hpmax = m->mhpmax;
-    else
-        pet.dir = octant(m->mx - u.ux, m->my - u.uy);
-    pet.glyph = monnum_to_glyph(monsndx(m->data)) + GLYPH_PET_OFF;
-    (void) strncpy(pet.name,
+    p->away = FALSE;
+    assign_level(&p->lev, &u.uz);
+    p->seen = (m == u.usteed || canspotmon(m)) ? TRUE : FALSE;
+    if (p->seen || !p->hpmax)
+        p->hp = m->mhp, p->hpmax = m->mhpmax;
+    if (!p->seen)
+        p->dir = octant(m->mx - u.ux, m->my - u.uy);
+    p->glyph = monnum_to_glyph(monsndx(m->data)) + GLYPH_PET_OFF;
+    (void) strncpy(p->name,
                    x_monnam(m, ARTICLE_NONE, (char *) 0,
                             (SUPPRESS_IT | SUPPRESS_INVISIBLE | SUPPRESS_SADDLE
                              | SUPPRESS_HALLUCINATION), FALSE),
-                   sizeof pet.name - 1);
-    pet.name[sizeof pet.name - 1] = '\0';
-    return &pet;
+                   sizeof p->name - 1);
+    p->name[sizeof p->name - 1] = '\0';
+    return TRUE;
+}
+
+int
+wh_pets_update(list)
+struct wh_petinfo **list;
+{
+    struct monst *m;
+    int i, was;
+
+    for (i = 0; i < npets;)
+        if (refresh(&pets[i]))
+            i++;
+        else
+            drop(i);
+    was = npets;
+    for (m = fmon; m && npets < WH_MAXPETS; m = m->nmon)
+        if (followable(m) && !listed(m->m_id)) {
+            /* fmon has the newest first */
+            for (i = npets++; i > was; i--)
+                pets[i] = pets[i - 1];
+            (void) memset((genericptr_t) &pets[was], 0, sizeof pets[was]);
+            pets[was].id = m->m_id;
+            (void) refresh(&pets[was]);
+        }
+    *list = pets;
+    return npets;
 }
 
 void
 wh_pet_action(line)
 const char *line;
 {
+    struct wh_petinfo *p;
     unsigned id;
-    int glyph, hp, hpmax, dnum, dlevel, n = 0;
+    int i, glyph, hp, hpmax, dnum, dlevel, n = 0;
 
-    if (!strcmp(line, "forget")) {
-        /* only one that is not here: a pet on this level is chosen again.
-           It stays a pet; meeting it again, it can be followed again. */
-        if (pet.id && pet.away)
-            (void) memset((genericptr_t) &pet, 0, sizeof pet);
+    if (sscanf(line, "forget %u", &id) == 1) {
+        /* only one that is not here: a pet on this level would be back at
+           once. It stays a pet, and is shown again when the hero meets it. */
+        for (i = 0; i < npets; i++)
+            if (pets[i].id == id && pets[i].away) {
+                drop(i);
+                break;
+            }
     } else if (sscanf(line, "restore %u %d %d %d %d %d %n", &id, &glyph, &hp,
                       &hpmax, &dnum, &dlevel, &n) == 6 && n > 0) {
-        if (!dnum && !dlevel) /* it was on the hero's own level */
-            dnum = u.uz.dnum, dlevel = u.uz.dlevel;
-        if (!id || dnum < 0 || dnum >= MAXDUNGEON || dlevel < 1
+        if (!id || listed(id) || npets >= WH_MAXPETS || dnum < 0
+            || dnum >= MAXDUNGEON || dlevel < 1
             || dlevel > dungeons[dnum].num_dunlevs || !glyph_is_pet(glyph))
             return;
-        (void) memset((genericptr_t) &pet, 0, sizeof pet);
-        pet.id = id, pet.glyph = glyph, pet.hp = hp, pet.hpmax = hpmax;
-        pet.lev.dnum = (xchar) dnum, pet.lev.dlevel = (xchar) dlevel;
-        (void) strncpy(pet.name, line + n, sizeof pet.name - 1);
+        p = &pets[npets++];
+        (void) memset((genericptr_t) p, 0, sizeof *p);
+        p->id = id, p->glyph = glyph, p->hp = hp, p->hpmax = hpmax;
+        p->lev.dnum = (xchar) dnum, p->lev.dlevel = (xchar) dlevel;
+        (void) strncpy(p->name, line + n, sizeof p->name - 1);
     }
 }
 
