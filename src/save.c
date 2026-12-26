@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whexplore.h"
 #include "whtutorial.h"
 #include "lev.h"
 
@@ -310,6 +311,7 @@ register int fd, mode;
     urealtime.finish_time = getnow();
     urealtime.realtime += (long) (urealtime.finish_time
                                   - urealtime.start_timing);
+    wh_explore_to_save(); /* whexplore.c: how levels are made */
     wh_tutorial_to_save(); /* whtutorial.c: is this a tutorial game */
     bwrite(fd, (genericptr_t) &u, sizeof u);
     bwrite(fd, yyyymmddhhmmss(ubirthday), 14);

@@ -13,6 +13,7 @@
 #include "func_tab.h"
 #include "whinteract.h"
 #include "whdebug.h"
+#include "whexplore.h"
 #include <stdarg.h>
 
 /* ------------------------------------------------------------------------
@@ -882,6 +883,8 @@ static struct {
     char hand;            /* 'l' / 'r': which ring finger */
     long cnt;             /* "n": this many of the stack, 0 = all of it */
     char line[256];       /* "line": the command line of the action "debug" */
+    int xmode;            /* "explore": WHX_* */
+    boolean fresh, items; /* "explore": asked just now; stop for objects */
 } pending;
 
 static struct {
@@ -960,6 +963,15 @@ const char *json;
         }
     }
     pending.a[i] = '\0';
+    /* "explore" (protocol/explore.md) */
+    if ((p = json_find(json, "mode")) != 0) {
+        while (*p == ' ' || *p == '"')
+            p++;
+        pending.xmode = !strncmp(p, "find", 4) ? WHX_FIND
+                        : !strncmp(p, "rest", 4) ? WHX_REST : WHX_WALK;
+    }
+    pending.fresh = json_int(json, "fresh", 0L) != 0L;
+    pending.items = json_int(json, "items", 0L) != 0L;
     if ((p = json_find(json, "ids")) != 0) {
         while (*p == ' ')
             p++;
@@ -1519,6 +1531,11 @@ dowhaction(VOID_ARGS)
         Strcpy(line, pending.line);
         presel_clear();
         return wh_debug_run(line);
+    }
+    /* one step of auto-explore (whexplore.c) */
+    if (is(a, "explore")) {
+        presel_clear();
+        return wh_explore_step(pending.xmode, pending.fresh, pending.items);
     }
     /* things done to the square underfoot or to oneself */
     if (is(a, "search"))

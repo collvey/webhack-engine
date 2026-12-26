@@ -89,6 +89,7 @@ jobs:
           node test/native/moves.test.mjs
           node test/native/died.test.mjs
           node test/native/lookat-pile.test.mjs
+          node test/native/explore.test.mjs 12
 
       - name: Write release manifest
         run: |
@@ -137,7 +138,10 @@ jobs:
             echo
             echo "\`manifest.json\` lists version, commit, toolchain and per-file checksums."
           } > release-notes.md
-          gh release create "${RELEASE_NAME}" \
+          # vX.Y.Z-webhack.N.M is a playtest pre-release: never the "latest"
+          # release, which the products' builds fetch
+          if [[ "$RELEASE_NAME" =~ -webhack\.[0-9]+\.[0-9]+$ ]]; then extra="--prerelease --latest=false"; else extra=""; fi
+          gh release create "${RELEASE_NAME}" $extra \
             --target "${GITHUB_SHA}" \
             --title "webhack-engine ${RELEASE_NAME}" \
             --notes-file release-notes.md \

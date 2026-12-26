@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whexplore.h"
 #include "lev.h"
 #include "whtutorial.h"
 #include "tcap.h" /* for TERMLIB and ASCIIGRAPH */
@@ -602,6 +603,7 @@ unsigned int *stuckid, *steedid;
     amii_setpens(amii_numcolors); /* use colors from save file */
 #endif
     mread(fd, (genericptr_t) &u, sizeof(struct you));
+    wh_explore_from_save(); /* whexplore.c: how levels are made */
     wh_tutorial_from_save(); /* whtutorial.c: is this a tutorial game */
 
 #define ReadTimebuf(foo)                   \

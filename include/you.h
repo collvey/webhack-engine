@@ -58,6 +58,7 @@ struct u_event {
     Bitfield(wh_tutorial, 1);       /* this is a tutorial game */
     Bitfield(wh_tut_fed, 1);        /* the food ration has been handed out */
     Bitfield(wh_tut_missed, 1);     /* the first fight's foe has been missed once */
+    Bitfield(wh_vanilla_maps, 1);   /* levels are made as the original does (whexplore.c) */
 };
 
 struct u_achieve {

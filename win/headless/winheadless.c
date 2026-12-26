@@ -4,6 +4,7 @@
 #include "hack.h"
 #include "dlb.h"
 #include "func_tab.h"  /* For extcmdlist[] */
+#include "whexplore.h"  /* EXPLORE */
 #include "whinteract.h" /* INTERACT / ACTION (WebHack-Steam#35) */
 #include "whdebug.h"    /* #debug: full map vision */
 #include "whgetpos.h"   /* GETPOS / map clicks (WebHack#18) */
@@ -1394,6 +1395,12 @@ int apply_character_options_from_js(void)
         return Module.characterOptions.blind ? 1 : 0;
     }) ? TRUE : FALSE;
 
+    /* characterOptions.vanillaMaps: levels as the original makes them, the
+     * way to the stairs may be hidden (whexplore.c). Saved with the game. */
+    wh_vanilla_maps = EM_ASM_INT({
+        return Module.characterOptions.vanillaMaps ? 1 : 0;
+    }) ? TRUE : FALSE;
+
     /* Play mode: "explore" starts the game in non-scoring explore
      * (discovery) mode, subject to the same sysconf EXPLORERS check as
      * #exploremode. Debug (wizard) mode is never granted from here. */
@@ -1665,6 +1672,13 @@ emit_interact_if_command(void)
         o = wh_names_json_if_changed();
         if (o) { /* WebHack-Steam#196: the game's own names, for the codex */
             emit_event("NAMES", o);
+            free(o);
+        }
+        /* the answer to the last step of auto-explore, before INTERACT:
+           the interface may ask for the next step once that is there */
+        o = wh_explore_json();
+        if (o) {
+            emit_event("EXPLORE", o);
             free(o);
         }
         j = wh_interact_json();

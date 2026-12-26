@@ -4,6 +4,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whexplore.h"
 #include "whtutorial.h"
 
 /* for UNIX, Rand #def'd to (long)lrand48() or (long)random() */
@@ -1024,6 +1025,7 @@ mklev()
             topologize(croom);
 #endif
     }
+    wh_open_way_to_stairs(); /* whexplore.c */
     set_wall_state();
     /* for many room types, rooms[].rtype is zeroed once the room has been
        entered; rooms[].orig_rtype always retains original rtype value */
