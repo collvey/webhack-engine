@@ -129,6 +129,8 @@ const char *line;
             (void) memset((genericptr_t) &pet, 0, sizeof pet);
     } else if (sscanf(line, "restore %u %d %d %d %d %d %n", &id, &glyph, &hp,
                       &hpmax, &dnum, &dlevel, &n) == 6 && n > 0) {
+        if (!dnum && !dlevel) /* it was on the hero's own level */
+            dnum = u.uz.dnum, dlevel = u.uz.dlevel;
         if (!id || dnum < 0 || dnum >= MAXDUNGEON || dlevel < 1
             || dlevel > dungeons[dnum].num_dunlevs || !glyph_is_pet(glyph))
             return;
