@@ -196,6 +196,33 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
   await q.s.close();
 }
 
+// ---- a pack of more than 600 does not fit through a narrow gap: says so, and how much is too much
+{
+  const p = await new Play({ WH_SEED: '1', WH_ROLE: 'valkyrie', WH_RACE: 'human' }).start();
+  const last = (k) => p.s.events.findLast((e) => e.kind === k)?.data;
+  const level = () => p.s.events.findLast((e) => e.kind === 'MAP_FRAME' && e.data.level)?.data.level;
+  await p.debug('level minetn');
+  await p.debug(`level ${level().depth - 1}`);
+  await p.debug('char hp 500'); await p.debug('char str 18'); await p.debug('char con 18');
+  await p.debug(`char gold ${(640 - last('STATUS').wt) * 100}`);
+  const all = async () => {
+    let r;
+    for (let i = 0; i < 60; i++) {
+      r = await p.run('walk');
+      if (['done', 'tight', 'level'].includes(r.why)) break;
+      if (r.why === 'foe' && !r.again) await p.debug(`mon kill ${r.at[0]} ${r.at[1]}`);
+      await p.debug('heal');
+    }
+    return r;
+  };
+  const r = await all();
+  check('too loaded for a narrow gap: says so', r.why === 'tight' && r.over === 40 && !r.down, JSON.stringify(r).slice(0, 160));
+  await p.debug('char gold 0');
+  const q = await all();
+  check('with less to carry it goes on, and finds the way down', q.why === 'done' && q.down === true, JSON.stringify(q).slice(0, 160));
+  await p.s.close();
+}
+
 // ---- the Gnomish Mines, where everybody is hostile to a human: nobody is removed but who stands beside the hero
 {
   let steps = 0, idle = 0, presses = 0, ended = 0, n = 0; const odd = [];

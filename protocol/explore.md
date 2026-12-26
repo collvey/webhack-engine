@@ -34,6 +34,7 @@ Stopped (`on: false`): `why`, and `at` / `n` (where, the name in the game's lang
 | `foe` | a monster that can follow has come into sight (`again`), or stands beside the hero (no `again`: it has to be dealt with). A `fresh` step means the player knows of everybody in sight: they do not stop the walk again until one is beside the hero. The walk keeps a square away from one that has not moved while there is another way |
 | `hurt`, `trap`, `trapped`, `moved`, `level`, `hungry`, `lowhp` | what happened to the hero |
 | `blocked` | `n` at `at` bars the only way on. `again`: asking again waits for it (somebody peaceful, a pet) or passes beside it; without it there is no room to pass |
+| `tight` | what is left, or the way down, is behind the gap at `at`: a diagonal step between two rocks, which needs a pack of 600 or less. `over`: how much has to be put down |
 | `shop`, `temple` | at its door; the walk does not go in |
 | `item` | only with `items` |
 | `blind`, `confused`, `hallu`, `swallowed`, `load`, `sokoban`, `place` | cannot explore now or here |

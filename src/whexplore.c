@@ -145,6 +145,7 @@ static short dist[COLNO][ROWNO];
 static coord from[COLNO][ROWNO];
 static char avoid[COLNO][ROWNO];
 static boolean pushing; /* boulders may be walked into */
+static boolean lighter; /* as if the pack were light enough for narrow gaps */
 
 static int
 CM(int x, int y)
@@ -451,6 +452,19 @@ boolean soft; /* also keep away from foes that could be walked up to */
  * Paths
  * ------------------------------------------------------------------------ */
 
+/* a diagonal step between two rocks that only the weight of the pack forbids
+   (test_move(): more than 600) */
+static boolean
+narrow(int x, int y, int dx, int dy)
+{
+    struct trap *t = t_at(x + dx, y + dy);
+
+    return (dx && dy && bad_rock(youmonst.data, x, y + dy)
+            && bad_rock(youmonst.data, x + dx, y)
+            && cant_squeeze_thru(&youmonst) == 2
+            && !is_boulder(x + dx, y + dy) && !(t && t->tseen));
+}
+
 static void
 measure()
 {
@@ -476,7 +490,8 @@ measure()
                 continue;
             if (is_boulder(nx, ny) && dx && dy)
                 continue;
-            if (!test_move(x, y, dx, dy, TEST_TRAV))
+            if (!test_move(x, y, dx, dy, TEST_TRAV)
+                && !(lighter && narrow(x, y, dx, dy)))
                 continue;
             dist[nx][ny] = dist[x][y] + 1;
             from[nx][ny].x = x, from[nx][ny].y = y;
@@ -801,7 +816,11 @@ blocked_by()
         if (m && shown(m))
             name_mon(m);
         else if (who)
-            Strcpy(S.name, _(mons[who - 1].mname));
+            {
+            const char *nm = nhi18n_monname(who - 1);
+
+            Strcpy(S.name, nm ? nm : mons[who - 1].mname);
+        }
         /* does asking again help? Somebody peaceful may move on; one that
            stays can be passed beside, unless there is no room */
         if (!who) {
@@ -821,6 +840,46 @@ blocked_by()
     measure();
     S.gx = 0;
     return ok;
+}
+
+/* is there more to see, or a way down, behind a gap the hero is too loaded
+   for? because() and the gap */
+static boolean
+too_loaded()
+{
+    int x, y, gx = 0, gy = 0;
+
+    lighter = TRUE;
+    measure();
+    if (pick_goal())
+        gx = S.gx, gy = S.gy;
+    else
+        for (x = 1; x < COLNO && !gx; x++)
+            for (y = 0; y < ROWNO; y++)
+                if (dist[x][y] > 1
+                    && (CM(x, y) == S_dnstair || CM(x, y) == S_dnladder
+                        || (L.down[x][y] && is_thing(x, y)))) {
+                    gx = x, gy = y;
+                    break;
+                }
+    if (gx) {
+        for (x = gx, y = gy; x != u.ux || y != u.uy;) {
+            int a = from[x][y].x, b = from[x][y].y;
+
+            if (narrow(a, b, x - a, y - b))
+                gx = x, gy = y;
+            x = a, y = b;
+        }
+    }
+    lighter = FALSE;
+    measure();
+    S.gx = 0;
+    /* reached without a gap after all: nothing to say */
+    if (!gx || dist[gx][gy])
+        return FALSE;
+    S.name[0] = '\0';
+    because("tight", gx, gy);
+    return TRUE;
 }
 
 /* ------------------------------------------------------------------------
@@ -1264,8 +1323,13 @@ wh_explore_json()
             ;
         } else if (S.mode == WHX_FIND) {
             on = TRUE;
-        } else if (!blocked_by()) {
-            because("done", 0, 0);
+        } else {
+            boolean bar = blocked_by();
+
+            if ((!bar || !S.again) && too_loaded())
+                S.again = FALSE;
+            else if (!bar)
+                because("done", 0, 0);
         }
     }
     if (!on) {
@@ -1314,8 +1378,14 @@ wh_explore_json()
         }
         if (S.again)
             xb_put(&b, ",\"again\":true");
+        if (!strcmp(S.why, "tight")) {
+            /* how much has to go: cant_squeeze_thru() */
+            Sprintf(t, ",\"over\":%d", inv_weight() + weight_cap() - 600);
+            xb_put(&b, t);
+        }
         if (!strcmp(S.why, "done") || !strcmp(S.why, "searched")
-            || !strcmp(S.why, "nothing") || !strcmp(S.why, "blocked")) {
+            || !strcmp(S.why, "nothing") || !strcmp(S.why, "blocked")
+            || !strcmp(S.why, "tight")) {
             put_next(&b);
             put_left(&b);
         }
