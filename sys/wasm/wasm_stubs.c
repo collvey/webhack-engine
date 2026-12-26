@@ -73,6 +73,15 @@ sys_random_seed(void)
 {
     /* Use JavaScript's Math.random() via time */
     /* In WASM, we can use emscripten's random */
+#ifdef WH_NATIVE_TEST
+    { /* tests: the same game again */
+        extern char *getenv(const char *);
+        const char *e = getenv("WH_SEED");
+
+        if (e && *e)
+            return (unsigned long) atol(e) * 7919UL;
+    }
+#endif
     return (unsigned long) time((time_t *) 0);
 }
 

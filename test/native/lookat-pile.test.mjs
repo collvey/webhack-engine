@@ -13,7 +13,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
 
-const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester' });
+const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_SEED: '1' });
 await s.start();
 const last = (kind) => s.events.filter((e) => e.kind === kind).at(-1)?.data;
 const hero = () => { const d = last('INTERACT'); return { x: d.hx, y: d.hy }; };
@@ -37,6 +37,7 @@ async function put(what) {
   await s.send('a ' + JSON.stringify({ a: 'drop', inv: letter }));
 }
 
+await dbg('mon kill all'); // the kitten would walk over the squares looked at
 await s.type('s');
 const g = new Game(s.events);
 const h = hero();
