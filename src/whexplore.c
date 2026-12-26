@@ -102,6 +102,7 @@ static struct {
     char given[COLNO][ROWNO];   /* could not be reached: not a goal again */
     char slow[COLNO][ROWNO];    /* SLOW_*: a monster that stays there */
     short who[COLNO][ROWNO];    /* what kind it is, + 1 */
+    int waits, wx, wy;          /* asked again for the one at <wx,wy> */
     boolean close;              /* the player has asked to pass beside them */
     char noted[COLNO][ROWNO];   /* the thing shown here has been told */
     char kicks[COLNO][ROWNO];
@@ -222,11 +223,15 @@ private_room(int x, int y)
     return 0;
 }
 
+/* the shop or temple of the door <x,y>: a door between two rooms belongs to
+   both, so the first room is not always the one */
 static int
 room_index(int x, int y)
 {
-    char *r = in_rooms(x, y, 0);
+    char *r = in_rooms(x, y, SHOPBASE);
 
+    if (!r || !*r)
+        r = in_rooms(x, y, TEMPLE);
     return (r && *r && *r < (int) sizeof L.room) ? *r : 0;
 }
 
@@ -799,8 +804,11 @@ blocked_by()
             Strcpy(S.name, _(mons[who - 1].mname));
         /* does asking again help? Somebody peaceful may move on; one that
            stays can be passed beside, unless there is no room */
-        if (!who)
-            S.again = TRUE;
+        if (!who) {
+            if (L.wx != S.ax || L.wy != S.ay)
+                L.waits = 0, L.wx = S.ax, L.wy = S.ay;
+            S.again = (++L.waits < 3); /* a guard may never move */
+        }
         else if (!L.close) {
             L.close = TRUE;
             make_avoid(FALSE);
@@ -1156,9 +1164,8 @@ put_left(struct xb *b)
 static void
 judge()
 {
-    int hp = Upolyd ? u.mh : u.uhp, x, y;
+    int hp = Upolyd ? u.mh : u.uhp, x, y, r;
     struct trap *t;
-    char *r;
 
     if (!on_level(&S.lev, &u.uz)) {
         because("level", 0, 0);
@@ -1201,15 +1208,11 @@ judge()
     /* at the door of a shop or temple */
     x = u.ux, y = u.uy;
     if (S.mode != WHX_REST && IS_DOOR(levl[x][y].typ)
-        && (r = in_rooms(x, y, 0)) != 0 && *r && *r < (int) sizeof L.room
-        && !L.room[(int) *r]) {
-        int ty = rooms[*r - ROOMOFFSET].rtype;
-
-        if (ty >= SHOPBASE || ty == TEMPLE) {
-            L.room[(int) *r] = 1;
-            because(ty == TEMPLE ? "temple" : "shop", x, y);
-            return;
-        }
+        && (r = room_index(x, y)) != 0 && !L.room[r]) {
+        L.room[r] = 1;
+        because(rooms[r - ROOMOFFSET].rtype == TEMPLE ? "temple" : "shop",
+                x, y);
+        return;
     }
 }
 

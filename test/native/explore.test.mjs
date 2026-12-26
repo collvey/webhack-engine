@@ -184,6 +184,19 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
   check('the Mines: nearly every press gets on', idle / presses < 0.25 && steps / n > 150, `${steps} steps, ${presses} presses, ${idle} without a step`);
   check('the Mines: "again" only for a foe that is not beside the hero, and a name for who bars the way', !odd.some((o) => /again|nobody/.test(o)));
 }
+// ---- Minetown: a shop whose door belongs to two rooms was walked to again and again
+{
+  let most = 0, shops = 0;
+  for (const seed of ['1', '3', '9']) {
+    const p = await new Play({ WH_SEED: seed, WH_ROLE: 'samurai', WH_RACE: 'human' }).start();
+    await p.debug('level minetn');
+    await p.debug('char hp 300');
+    const r = await p.level();
+    most = Math.max(most, r.steps); shops += r.whys.shop ?? 0;
+    await p.s.close();
+  }
+  check('Minetown: explored without walking back and forth', most < 1500 && shops > 0, `at most ${most} steps, ${shops} shops`);
+}
 {
   const p = await new Play({ WH_SEED: '5', WH_BLIND: '1' }).start();
   const b = await p.explore({ mode: 'walk', fresh: 1 });
