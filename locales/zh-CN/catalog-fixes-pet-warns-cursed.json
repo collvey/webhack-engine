@@ -1,5 +1,17 @@
 {
   "%s growls at %s.": "%s对着%s低吼。",
-  "%s hisses at %s.": "%s对着%s低吼。",
+  "%s roars at %s.": "%s对着%s咆哮。",
+  "%s hisses at %s.": "%s对着%s发出嘶嘶声。",
+  "%s squeaks at %s.": "%s对着%s吱吱叫。",
+  "%s screeches at %s.": "%s对着%s尖声大叫。",
+  "%s buzzes at %s.": "%s对着%s嗡嗡作响。",
+  "%s grunts at %s.": "%s对着%s闷哼。",
+  "%s snorts at %s.": "%s对着%s喷鼻息。",
+  "%s wails at %s.": "%s对着%s哀号。",
+  "%s shrieks at %s.": "%s对着%s尖叫。",
+  "%s gurgles at %s.": "%s对着%s发出咕噜声。",
+  "%s burbles at %s.": "%s对着%s发出咕噜声。",
+  "%s rattles its bones at %s.": "%s对着%s抖得骨头咔咔响。",
+  "%s warns you about %s.": "%s提醒你当心%s。",
   "%s shies away from %s.": "%s避开了%s。"
 }
