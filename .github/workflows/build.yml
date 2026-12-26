@@ -97,6 +97,7 @@ jobs:
           node test/native/died.test.mjs
           node test/native/lookat-pile.test.mjs
           node test/native/dark-floor.test.mjs
+          node test/native/untrap-beside.test.mjs
           node test/native/pet-warns-cursed.test.mjs
           node test/native/pet-avatar.test.mjs
           node test/native/explore.test.mjs 12
