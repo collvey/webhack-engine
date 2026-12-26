@@ -10,6 +10,7 @@
 
 extern boolean notonhead;
 
+STATIC_DCL const char *FDECL(pet_warning, (struct monst *, const char **));
 STATIC_DCL void FDECL(pet_warns_cursed, (struct monst *, struct edog *));
 STATIC_DCL boolean FDECL(dog_hunger, (struct monst *, struct edog *));
 STATIC_DCL int FDECL(dog_invent, (struct monst *, struct edog *, int));
@@ -893,8 +894,80 @@ struct monst *mtmp;   /* Pet */
     return best_targ;
 }
 
-/* A pet beside a cursed object lets the hero know, once: it growls, hisses or
-   shies away, and the object is known to be cursed from then on (bknown, as
+/* How a pet warns of a cursed object.  Nearly every monster can be a pet, so
+   this goes by the voice it has (msound), not by what kind of pet it is.
+   Returns the line; *id is the note the interface picks a sound by, 0 when
+   there is nothing to hear. */
+STATIC_OVL const char *
+pet_warning(mtmp, id)
+struct monst *mtmp;
+const char **id;
+{
+    if (Deaf) { /* the hero sees it draw back, whatever it says */
+        *id = 0;
+        return _("%s shies away from %s.");
+    }
+    switch (mtmp->data->msound) {
+    case MS_SILENT:
+        *id = "pet-warn-shy";
+        return _("%s shies away from %s.");
+    case MS_MEW:
+        *id = "pet-warn-cat";
+        return _("%s growls at %s.");
+    case MS_IMITATE:
+        if (humanoid(mtmp->data)) /* doppelganger; a leocrotta is a beast */
+            break;
+        /*FALLTHRU*/
+    case MS_BARK:
+    case MS_GROWL:
+        *id = "pet-warn-growl";
+        return _("%s growls at %s.");
+    case MS_ROAR:
+        *id = "pet-warn-roar";
+        return _("%s roars at %s.");
+    case MS_SQEEK:
+        *id = "pet-warn-squeak";
+        return _("%s squeaks at %s.");
+    case MS_SQAWK:
+        *id = "pet-warn-screech";
+        return _("%s screeches at %s.");
+    case MS_HISS:
+        *id = "pet-warn-hiss";
+        return _("%s hisses at %s.");
+    case MS_BUZZ:
+        *id = "pet-warn-buzz";
+        return _("%s buzzes at %s.");
+    case MS_GRUNT: /* and MS_ORC */
+        *id = "pet-warn-grunt";
+        return _("%s grunts at %s.");
+    case MS_NEIGH:
+        *id = "pet-warn-snort";
+        return _("%s snorts at %s.");
+    case MS_WAIL:
+        *id = "pet-warn-wail";
+        return _("%s wails at %s.");
+    case MS_SHRIEK:
+        *id = "pet-warn-wail";
+        return _("%s shrieks at %s.");
+    case MS_GURGLE:
+        *id = "pet-warn-gurgle";
+        return _("%s gurgles at %s.");
+    case MS_BURBLE:
+        *id = "pet-warn-gurgle";
+        return _("%s burbles at %s.");
+    case MS_BONES:
+        *id = "pet-warn-bones";
+        return _("%s rattles its bones at %s.");
+    default:
+        break;
+    }
+    /* the rest can speak */
+    *id = "pet-warn-voice";
+    return _("%s warns you about %s.");
+}
+
+/* A pet beside a cursed object lets the hero know, once: it growls, or does what its
+   kind does instead (pet_warning), and the object is known to be cursed from then on (bknown, as
    an altar would tell).  The same pets that step over cursed objects only
    reluctantly do this, the hero has to see both the pet and the object, and
    a pile with something the pet would rather eat gets no warning, just as it
@@ -906,7 +979,8 @@ struct edog *edog;
 {
     struct obj *obj;
     int x, y, otyp;
-    const char *fmt;
+    const char *fmt, *id;
+    boolean noted = FALSE;
 
     /* a priest sees curses without help */
     if (Blind || Hallucination || Role_if(PM_PRIEST) || mtmp->mconf
@@ -931,19 +1005,10 @@ struct edog *edog;
             if (obj)
                 continue; /* it has eyes for the food only */
 
-            switch (Deaf ? MS_SILENT : mtmp->data->msound) {
-            case MS_BARK:
-            case MS_GROWL:
-            case MS_ROAR:
-                fmt = _("%s growls at %s.");
-                break;
-            case MS_MEW:
-            case MS_HISS:
-                fmt = _("%s hisses at %s.");
-                break;
-            default:
-                fmt = _("%s shies away from %s.");
-                break;
+            fmt = pet_warning(mtmp, &id);
+            if (id && !noted) { /* one sound, however many it warns of */
+                pet_note(id, mtmp, x, y);
+                noted = TRUE;
             }
             for (obj = level.objects[x][y]; obj; obj = obj->nexthere)
                 if (obj->cursed && !obj->bknown) {

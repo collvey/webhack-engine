@@ -12,7 +12,7 @@ function check(name, ok, detail = '') {
   checks.push(ok);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
-const WARN = /(growls|hisses) at |shies away from |对着.*低吼|避开了/;
+const WARN = /(growls|roars|hisses|squeaks|screeches|buzzes|grunts|snorts|wails|shrieks|gurgles|burbles|rattles its bones) at |shies away from |warns you about |对着|避开了|提醒你当心/;
 
 async function game(env = {}) {
   const s = new Session({ WH_ROLE: 'valkyrie', WH_RACE: 'human', WH_NAME: 'Tester', WH_SEED: '1', ...env });
@@ -80,11 +80,11 @@ async function game(env = {}) {
   await g.pet('kitten');
   let said = g.text(await g.put('cursed dagger')).concat(g.text(await g.put('cursed helmet')), await g.wait(10));
   let w = said.filter((t) => WARN.test(t));
-  check('a cat hisses at both of two cursed objects', w.length === 2 && w.every((t) => /hisses at/.test(t)), JSON.stringify(w));
+  check('a cat growls at both of two cursed objects', w.length === 2 && w.every((t) => /growls at/.test(t)), JSON.stringify(w));
   await g.pet('pony');
   said = g.text(await g.put('cursed small shield')).concat(await g.wait(10));
   w = said.filter((t) => WARN.test(t));
-  check('a pony shies away, only from what is new', w.length === 1 && /shies away from .*shield/.test(w[0]), JSON.stringify(w));
+  check('a pony snorts, only at what is new', w.length === 1 && /snorts at .*shield/.test(w[0]), JSON.stringify(w));
 }
 { // no pet: nothing
   const g = await game();
@@ -142,6 +142,32 @@ async function game(env = {}) {
   await g.pet('little dog');
   const said = g.text(await g.put('cursed dagger')).concat(await g.wait(10));
   check('a priest needs no warning', !said.some((t) => WARN.test(t)));
+}
+{ // nearly every monster can be a pet: each warns in its own voice, with the note its sound goes by
+  const kinds = [
+    ['large dog', 'growls at', 'growl'], ['jaguar', 'growls at', 'growl'], ['leocrotta', 'growls at', 'growl'], ['large cat', 'growls at', 'cat'],
+    ['baby red dragon', 'roars at', 'roar'], ['owlbear', 'roars at', 'roar'], ['sewer rat', 'squeaks at', 'squeak'], ['raven', 'screeches at', 'screech'],
+    ['cobra', 'hisses at', 'hiss'], ['killer bee', 'buzzes at', 'buzz'], ['hill orc', 'grunts at', 'grunt'], ['ice troll', 'grunts at', 'grunt'],
+    ['white unicorn', 'snorts at', 'snort'], ['shade', 'wails at', 'wail'], ['jabberwock', 'burbles at', 'gurgle'], ['skeleton', 'rattles its bones at', 'bones'],
+    ['dwarf', 'warns you about', 'voice'], ['hobbit', 'warns you about', 'voice'], ['red naga', 'warns you about', 'voice'],
+    ['giant beetle', 'shies away from', 'shy'], ['human zombie', 'shies away from', 'shy'], ['stone golem', 'shies away from', 'shy'], ['fire elemental', 'shies away from', 'shy'],
+  ];
+  const wrong = [];
+  for (const [what, verb, id] of kinds) {
+    const g = await game();
+    await g.alone();
+    await g.put('cursed dagger');
+    await g.put('cursed helmet');
+    const from = g.s.events.length;
+    const made = g.text(await g.dbg(`mon add ${what} tame`)).join(' ');
+    for (let i = 0; i < 12 && !g.s.events.slice(from).some((e) => e.kind === 'NOTE' && /^pet-warn-/.test(e.data.id)); i++) await g.wait(1);
+    const evs = g.s.events.slice(from);
+    const w = g.text(evs).filter((t) => WARN.test(t)), notes = evs.filter((e) => e.kind === 'NOTE' && /^pet-warn-/.test(e.data.id));
+    const h = g.hero();
+    if (!(w.length === 2 && w.every((t) => t.includes(verb)) && notes.length === 1 && notes[0].data.id === 'pet-warn-' + id && notes[0].data.x === h.x && notes[0].data.y === h.y))
+      wrong.push([what, made, w, notes.map((n) => n.data)]);
+  }
+  check(`${kinds.length} kinds of pet warn, each in its own voice, one note for two objects`, !wrong.length, JSON.stringify(wrong));
 }
 { // Chinese
   const g = await game({ WH_LANG: 'zh-CN' });
