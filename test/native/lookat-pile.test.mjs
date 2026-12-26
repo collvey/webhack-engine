@@ -13,7 +13,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
 
-const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester' });
+const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_SEED: '1' });
 await s.start();
 const last = (kind) => s.events.filter((e) => e.kind === kind).at(-1)?.data;
 const hero = () => { const d = last('INTERACT'); return { x: d.hx, y: d.hy }; };
