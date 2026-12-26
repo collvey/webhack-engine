@@ -96,6 +96,7 @@ jobs:
           node test/native/moves.test.mjs
           node test/native/died.test.mjs
           node test/native/lookat-pile.test.mjs
+          node test/native/dark-floor.test.mjs
           node test/native/explore.test.mjs 12
 
       - name: Write release manifest
