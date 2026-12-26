@@ -593,6 +593,19 @@ reglyph_darkroom()
         for (y = 0; y < ROWNO; y++) {
             struct rm *lev = &levl[x][y];
 
+            /* WebHack: floor that was never lit is remembered as dark floor
+               without colour too, as map_location() and newsym() do. The
+               clients draw tiles and leave "color" off; this used to make
+               solid rock of it, so after reading a save or coming back to a
+               level all unlit floor the hero had walked was forgotten. Floor
+               that was lost that way comes back here. */
+            if (flags.dark_room && !iflags.use_color && !lev->waslit
+                && !Is_rogue_level(&u.uz)) {
+                if (lev->glyph == cmap_to_glyph(S_stone) && lev->typ == ROOM
+                    && lev->seenv && !cansee(x, y))
+                    lev->glyph = cmap_to_glyph(S_darkroom);
+                continue;
+            }
             if (!flags.dark_room || !iflags.use_color
                 || Is_rogue_level(&u.uz)) {
                 if (lev->glyph == cmap_to_glyph(S_darkroom))
