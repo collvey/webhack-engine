@@ -14,6 +14,7 @@
 #include "whinteract.h"
 #include "whdebug.h"
 #include "whexplore.h"
+#include "whpet.h"
 #include <stdarg.h>
 
 /* ------------------------------------------------------------------------
@@ -719,6 +720,30 @@ struct jb *b;
     jb_put(b, "]");
 }
 
+/* The pet the interface's avatar follows (whpet.c, protocol/pet.md). */
+static void
+json_pet(b)
+struct jb *b;
+{
+    struct wh_petinfo *p = wh_pet_update();
+
+    if (!p->id) {
+        jb_put(b, "\"pet\":null");
+        return;
+    }
+    jb_printf(b, "\"pet\":{\"id\":%u,\"g\":%d,\"hp\":%d,\"max\":%d,\"n\":",
+              p->id, p->glyph, p->hp, p->hpmax);
+    jb_str(b, p->name);
+    if (p->away)
+        jb_printf(b, ",\"away\":{\"dnum\":%d,\"dlevel\":%d,\"depth\":%d,"
+                     "\"branch\":%s}",
+                  (int) p->lev.dnum, (int) p->lev.dlevel, (int) depth(&p->lev),
+                  (p->lev.dnum != u.uz.dnum) ? "true" : "false");
+    else if (!p->seen)
+        jb_printf(b, ",\"dir\":%d", p->dir);
+    jb_put(b, "}");
+}
+
 /*
  * Map features the hero has seen on this level (#35 feedback 15): stairs,
  * ladders, altars, fountains, thrones, sinks, as [x,y,defsym]. The map
@@ -859,6 +884,8 @@ wh_interact_json()
     json_spells(&b);
     jb_put(&b, ",");
     json_features(&b);
+    jb_put(&b, ",");
+    json_pet(&b);
     jb_put(&b, "}");
     return b.p;
 }
@@ -1531,6 +1558,12 @@ dowhaction(VOID_ARGS)
         Strcpy(line, pending.line);
         presel_clear();
         return wh_debug_run(line);
+    }
+    /* the avatar's pet (whpet.c); takes no time */
+    if (is(a, "pet")) {
+        presel_clear();
+        wh_pet_action(pending.line);
+        return 0;
     }
     /* one step of auto-explore (whexplore.c) */
     if (is(a, "explore")) {
