@@ -710,6 +710,11 @@ struct jb *b;
         case AK_BOULDER:
         case AK_FLOOR:
             act_add(&a, "move");
+            /* A known trap that an object lies on can be disarmed as well;
+               under a boulder untrap() refuses. */
+            t = t_at(x, y);
+            if (k == AK_FLOOR && t && t->tseen && trap_disarmable(t))
+                act_add(&a, "untrap");
             break;
         default:
             break;
@@ -721,8 +726,16 @@ struct jb *b;
         jb_printf(b, "{\"dx\":%d,\"dy\":%d,\"k\":\"%s\",\"g\":%d,", xdir[d],
                   ydir[d], adjkind_names[k], glyph_at(x, y));
         /* the kind of trap: why it cannot be disarmed depends on it */
-        if (k == AK_TRAP && (t = t_at(x, y)) != 0 && t->tseen)
+        if ((k == AK_TRAP || k == AK_FLOOR || k == AK_BOULDER)
+            && (t = t_at(x, y)) != 0 && t->tseen) {
             jb_printf(b, "\"t\":%d,", t->ttyp);
+            /* covered by an object: the map does not show which trap it is */
+            if (k != AK_TRAP) {
+                jb_put(b, "\"tn\":");
+                jb_str(b, _(defsyms[trap_to_defsym(t->ttyp)].explanation));
+                jb_put(b, ",");
+            }
+        }
         if (m) {
             jb_put(b, "\"n\":");
             jb_str(b, Hallucination ? _("monster") : x_monnam(m, ARTICLE_NONE,

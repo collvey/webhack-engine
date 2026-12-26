@@ -6,7 +6,8 @@
  * chosen in the interface, not only of one about a box underfoot.
  *
  * Also: INTERACT offers #untrap only for the kinds that can be disarmed and
- * names the kind ("t"), and a box underfoot is still checked on its own.
+ * names the kind ("t"), also when an object or a corpse lies on the trap (then
+ * with its name, "tn"), and a box underfoot is still checked on its own.
  *
  *   test/native/build.sh && node test/native/untrap-beside.test.mjs
  */
@@ -39,8 +40,9 @@ async function act(a, ch = '\x1b') {
 }
 const dbg = (line) => act({ a: 'debug', line }, 'y');
 // a new game for each: a failed try can walk the hero onto the trap
+// no pet: it would stand on the square, or carry the object off
 async function begin() {
-  s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester' });
+  s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', NETHACKOPTIONS: '!color,pettype:none' });
   await s.start();
   await s.type('s');
 }
@@ -56,6 +58,30 @@ for (const [name, kind] of Object.entries(KINDS)) {
   const said = await act({ a: 'untrap', dx, dy });
   const want = name === 'squeaky board' ? /untrap with|anything to untrap/ : CAN.has(name) ? /disarm|remov|difficult|Whoops|stuck|web/i : /pit/.test(name) ? /filling the pit/ : /cannot disable that trap/;
   check(`${name}: the answer is about the trap`, want.test(said) && !/know of no traps|no door/.test(said), said);
+  await s.close();
+}
+
+// something lies on the trap: the map shows that thing, the trap is still known
+for (const [thing, name, kind] of [
+  ['newt corpse', 'bear trap', 5], ['dagger', 'web', 18], ['newt corpse', 'teleportation trap', 15], ['dagger', 'pit', 11], ['boulder', 'bear trap', 5],
+]) {
+  await begin();
+  const h = interact();
+  const { dx, dy } = h.adj.find((a) => a.k === 'floor' && (a.g === 2378 || a.g === 2379));
+  await dbg(`item add ${thing}`);
+  const letter = new RegExp(`(?:^|\\| )([a-zA-Z]) - [^|]*${thing}`).exec(textOf(s.events))?.[1];
+  if (letter) await act({ a: 'drop', inv: letter });
+  await dbg(`terrain ${h.hx} ${h.hy} floor`); // off the stairs, where no trap can be
+  await act({ a: 'move', dx, dy });
+  const to = { dx: h.hx - interact().hx, dy: h.hy - interact().hy };
+  const square = () => interact().adj.find((a) => a.dx === to.dx && a.dy === to.dy);
+  await dbg(`trap ${h.hx} ${h.hy} ${name}`);
+  const adj = square();
+  const can = CAN.has(name) && thing !== 'boulder';
+  check(`${name} under a ${thing}: named, #untrap ${can ? 'offered' : 'not offered'}`, adj?.k === (thing === 'boulder' ? 'boulder' : 'floor') && adj.t === kind && !!adj.tn && adj.acts.includes('untrap') === can, JSON.stringify(adj));
+  const said = await act({ a: 'untrap', ...to });
+  const want = thing === 'boulder' ? /boulder in your way/ : can ? /disarm|remov|difficult|Whoops|stuck|web/i : name === 'pit' ? /filling the pit/ : /cannot disable that trap/;
+  check(`${name} under a ${thing}: the answer is about the trap`, want.test(said), said);
   await s.close();
 }
 
