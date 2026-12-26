@@ -720,28 +720,30 @@ struct jb *b;
     jb_put(b, "]");
 }
 
-/* The pet the interface's avatar follows (whpet.c, protocol/pet.md). */
+/* The hero's pets, for the interface's avatars (whpet.c, protocol/pet.md). */
 static void
-json_pet(b)
+json_pets(b)
 struct jb *b;
 {
-    struct wh_petinfo *p = wh_pet_update();
+    struct wh_petinfo *p;
+    int i, n = wh_pets_update(&p);
 
-    if (!p->id) {
-        jb_put(b, "\"pet\":null");
-        return;
+    jb_put(b, "\"pets\":[");
+    for (i = 0; i < n; i++, p++) {
+        jb_printf(b, "%s{\"id\":%u,\"g\":%d,\"hp\":%d,\"max\":%d,\"n\":",
+                  i ? "," : "", p->id, p->glyph, p->hp, p->hpmax);
+        jb_str(b, p->name);
+        if (p->away)
+            jb_printf(b, ",\"away\":{\"dnum\":%d,\"dlevel\":%d,\"depth\":%d,"
+                         "\"branch\":%s}",
+                      (int) p->lev.dnum, (int) p->lev.dlevel,
+                      (int) depth(&p->lev),
+                      (p->lev.dnum != u.uz.dnum) ? "true" : "false");
+        else if (!p->seen)
+            jb_printf(b, ",\"dir\":%d", p->dir);
+        jb_put(b, "}");
     }
-    jb_printf(b, "\"pet\":{\"id\":%u,\"g\":%d,\"hp\":%d,\"max\":%d,\"n\":",
-              p->id, p->glyph, p->hp, p->hpmax);
-    jb_str(b, p->name);
-    if (p->away)
-        jb_printf(b, ",\"away\":{\"dnum\":%d,\"dlevel\":%d,\"depth\":%d,"
-                     "\"branch\":%s}",
-                  (int) p->lev.dnum, (int) p->lev.dlevel, (int) depth(&p->lev),
-                  (p->lev.dnum != u.uz.dnum) ? "true" : "false");
-    else if (!p->seen)
-        jb_printf(b, ",\"dir\":%d", p->dir);
-    jb_put(b, "}");
+    jb_put(b, "]");
 }
 
 /*
@@ -885,7 +887,7 @@ wh_interact_json()
     jb_put(&b, ",");
     json_features(&b);
     jb_put(&b, ",");
-    json_pet(&b);
+    json_pets(&b);
     jb_put(&b, "}");
     return b.p;
 }
@@ -1559,7 +1561,7 @@ dowhaction(VOID_ARGS)
         presel_clear();
         return wh_debug_run(line);
     }
-    /* the avatar's pet (whpet.c); takes no time */
+    /* the pet avatars (whpet.c); takes no time */
     if (is(a, "pet")) {
         presel_clear();
         wh_pet_action(pending.line);
