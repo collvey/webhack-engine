@@ -101,6 +101,16 @@ async function game(env = {}) {
   q = g.pet();
   check('back on its level: followed as before', q?.id === p.id && !q.away, JSON.stringify(q));
 }
+{ // after a load: which of two pets here was followed
+  const g = await game();
+  const p = g.pet();
+  await g.dbg('mon add large dog tame');
+  const m = (await g.mons()).find((q) => q.n === 'large dog');
+  await g.act({ a: 'pet', line: `restore ${p.id} ${p.g} ${p.hp} ${p.max} 0 0 ${p.n}` });
+  check('restore on the hero\'s own level keeps that pet', !!m && g.pet().id === p.id && !g.pet().away, JSON.stringify(g.pet()));
+  await g.act({ a: 'pet', line: `restore 999999 ${p.g} 1 1 0 0 x` });
+  check('and one that is gone gives way to a pet that is here', g.pet() && g.pet().id !== 999999, JSON.stringify(g.pet()));
+}
 { // names in Chinese
   const g = await game({ WH_LANG: 'zh-CN' });
   check('named in the game language', /[\u4e00-\u9fff]/.test(g.pet().n), g.pet().n);

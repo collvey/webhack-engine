@@ -19,4 +19,5 @@ time and leaves the pet as it is; the next pet on the level is followed.
 
 `{"a":"pet","line":"restore <id> <g> <hp> <max> <dnum> <dlevel> <name>"}` after
 loading a save: the record of a pet left on another level is not in the save
-file, the interface keeps it with the save.
+file, the interface keeps it with the save. `0 0` for the level: it was on the
+hero's own level (which of several pets here is followed is not saved either).
