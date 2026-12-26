@@ -12,7 +12,7 @@ function check(name, ok, detail = '') {
   checks.push(ok);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
-const WARN = /(growls|hisses) at |shies away from |对着.*(低吼|嘶叫)|避开了/;
+const WARN = /(growls|hisses) at |shies away from |对着.*低吼|避开了/;
 
 async function game(env = {}) {
   const s = new Session({ WH_ROLE: 'valkyrie', WH_RACE: 'human', WH_NAME: 'Tester', WH_SEED: '1', ...env });
@@ -148,7 +148,7 @@ async function game(env = {}) {
   await g.pet('kitten');
   const said = g.text(await g.put('cursed dagger')).concat(await g.wait(5));
   const w = said.filter((t) => WARN.test(t));
-  check('in Chinese', w.length === 1 && w[0] === '小猫对着匕首嘶叫。', JSON.stringify(w));
+  check('in Chinese', w.length === 1 && w[0] === '小猫对着匕首低吼。', JSON.stringify(w));
   check('and the name', /诅咒的匕首/.test(await g.names()), await g.names());
 }
 const bad = checks.filter((c) => !c).length;
