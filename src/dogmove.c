@@ -10,6 +10,7 @@
 
 extern boolean notonhead;
 
+STATIC_DCL void FDECL(pet_warns_cursed, (struct monst *, struct edog *));
 STATIC_DCL boolean FDECL(dog_hunger, (struct monst *, struct edog *));
 STATIC_DCL int FDECL(dog_invent, (struct monst *, struct edog *, int));
 STATIC_DCL int FDECL(dog_goal, (struct monst *, struct edog *, int, int, int));
@@ -892,6 +893,67 @@ struct monst *mtmp;   /* Pet */
     return best_targ;
 }
 
+/* A pet beside a cursed object lets the hero know, once: it growls, hisses or
+   shies away, and the object is known to be cursed from then on (bknown, as
+   an altar would tell).  The same pets that step over cursed objects only
+   reluctantly do this, the hero has to see both the pet and the object, and
+   a pile with something the pet would rather eat gets no warning, just as it
+   gets no reluctance.  Silence says nothing: only a curse is ever told. */
+STATIC_OVL void
+pet_warns_cursed(mtmp, edog)
+struct monst *mtmp;
+struct edog *edog;
+{
+    struct obj *obj;
+    int x, y, otyp;
+    const char *fmt;
+
+    /* a priest sees curses without help */
+    if (Blind || Hallucination || Role_if(PM_PRIEST) || mtmp->mconf
+        || mtmp == u.usteed || !canseemon(mtmp))
+        return;
+
+    for (x = mtmp->mx - 1; x <= mtmp->mx + 1; x++)
+        for (y = mtmp->my - 1; y <= mtmp->my + 1; y++) {
+            if (!isok(x, y) || !cansee(x, y) || !could_reach_item(mtmp, x, y))
+                continue;
+            for (obj = level.objects[x][y]; obj; obj = obj->nexthere)
+                if (obj->cursed && !obj->bknown)
+                    break;
+            if (!obj)
+                continue; /* nothing to tell here */
+            /* food under the hero is out of its reach */
+            obj = (x == u.ux && y == u.uy) ? 0 : level.objects[x][y];
+            for (; obj; obj = obj->nexthere)
+                if (!obj->cursed && (otyp = dogfood(mtmp, obj)) < MANFOOD
+                    && (otyp < ACCFOOD || edog->hungrytime <= monstermoves))
+                    break;
+            if (obj)
+                continue; /* it has eyes for the food only */
+
+            switch (Deaf ? MS_SILENT : mtmp->data->msound) {
+            case MS_BARK:
+            case MS_GROWL:
+            case MS_ROAR:
+                fmt = _("%s growls at %s.");
+                break;
+            case MS_MEW:
+            case MS_HISS:
+                fmt = _("%s hisses at %s.");
+                break;
+            default:
+                fmt = _("%s shies away from %s.");
+                break;
+            }
+            for (obj = level.objects[x][y]; obj; obj = obj->nexthere)
+                if (obj->cursed && !obj->bknown) {
+                    /* named as it looked before the warning */
+                    pline(fmt, noit_Monnam(mtmp), distant_name(obj, doname));
+                    set_bknown(obj, 1);
+                }
+        }
+}
+
 /* return 0 (no move), 1 (move) or 2 (dead) */
 int
 dog_move(mtmp, after)
@@ -939,6 +1001,9 @@ int after; /* this is extra fast monster movement */
     } else if (!udist)
         /* maybe we tamed him while being swallowed --jgm */
         return 0;
+
+    if (has_edog)
+        pet_warns_cursed(mtmp, edog);
 
     nix = omx; /* set before newdogpos */
     niy = omy;
