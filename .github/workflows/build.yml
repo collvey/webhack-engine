@@ -42,8 +42,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then echo "::error::A manual release must run on main, not $GITHUB_REF"; exit 1; fi
-          if [[ ! "$RELEASE_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-webhack\.[0-9]+$ ]]; then echo "::error::release_version must look like v3.6.7-webhack.24, got '$RELEASE_NAME'"; exit 1; fi
+          # vX.Y.Z-webhack.N.M: a playtest pre-release, made from its own branch
+          if [[ "$RELEASE_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-webhack\.[0-9]+\.[0-9]+$ ]]; then
+            if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then echo "::error::$RELEASE_NAME is a playtest pre-release; main does not release those"; exit 1; fi
+          elif [[ "$GITHUB_REF" != "refs/heads/main" ]]; then echo "::error::A manual release must run on main, not $GITHUB_REF"; exit 1
+          elif [[ ! "$RELEASE_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-webhack\.[0-9]+$ ]]; then echo "::error::release_version must look like v3.6.7-webhack.24, got '$RELEASE_NAME'"; exit 1; fi
           if gh release view "$RELEASE_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::Release $RELEASE_NAME already exists"; exit 1; fi
 
       - name: Install Emscripten ${{ env.EMSDK_VERSION }}
