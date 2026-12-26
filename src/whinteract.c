@@ -1390,6 +1390,40 @@ static int pending_key;
 static char pending_ext[32];
 
 /*
+ * LOOKAT "objs": every object lying on a square that shows an object, top
+ * first, when the hero sees the square now. Left out (the client then has
+ * the far-look text only) when the square is merely remembered, when what is
+ * on top hides the rest (a boulder), and when the object shown is not the
+ * one that lies there (a mimic, hallucination). The names are those of a
+ * thing seen from afar: asking teaches the hero nothing.
+ */
+static void
+json_floor_objs(b, x, y, glyph)
+struct jb *b;
+int x, y, glyph;
+{
+    struct obj *o = level.objects[x][y];
+    int n = 0;
+
+    if (!o || Blind || Hallucination || u.uswallow || !cansee(x, y)
+        || covers_objects(x, y) || o->otyp == BOULDER
+        || (!glyph_is_object(glyph) && !glyph_is_statue(glyph))
+        || obj_to_glyph(o, rn2_on_display_rng) != glyph)
+        return;
+    jb_put(b, ",\"objs\":[");
+    for (; o; o = o->nexthere) {
+        jb_printf(b, "%s{\"id\":%u,\"g\":%d,\"otyp\":%d,\"c\":%d,\"q\":%ld,"
+                     "\"n\":",
+                  n++ ? "," : "", o->o_id,
+                  obj_to_glyph(o, rn2_on_display_rng), o->otyp,
+                  (int) o->oclass, o->quan);
+        jb_str(b, distant_name(o, doname));
+        jb_put(b, "}");
+    }
+    jb_put(b, "]");
+}
+
+/*
  * LOOKAT (#35 feedback): what the hero knows is at <x,y>, in the words of
  * the far-look command (;). Answered while the engine waits for a command;
  * takes no time and prints nothing.
@@ -1454,6 +1488,8 @@ const char *json;
               : glyph_is_trap(glyph) ? trap_to_defsym(glyph_to_trap(glyph))
               : -1);
     jb_str(&b, text);
+    if (isok(x, y))
+        json_floor_objs(&b, x, y, glyph);
     jb_put(&b, "}");
     return b.p;
 }
