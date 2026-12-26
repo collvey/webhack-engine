@@ -5,11 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** The options as they are in the browser: nothing turns "color" on there, while here TERM might. */
+const WEB = { NETHACKOPTIONS: '!color' };
+
 /** Run one game: `input` is the script for native_lib.c, `env` the WH_* options. */
 export function play(input, env = {}, outDir = process.env.WH_NATIVE_OUT || 'build/native') {
   const r = spawnSync('bash', [path.join(here, 'run.sh'), outDir], {
     input: Array.isArray(input) ? input.join('\n') + '\n' : input,
-    env: { ...process.env, ...env },
+    env: { ...process.env, ...WEB, ...env },
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
   });
@@ -27,7 +30,7 @@ export function play(input, env = {}, outDir = process.env.WH_NATIVE_OUT || 'bui
  */
 export class Session {
   constructor(env = {}, outDir = process.env.WH_NATIVE_OUT || 'build/native') {
-    this.proc = spawn('bash', [path.join(here, 'run.sh'), outDir], { env: { ...process.env, ...env } });
+    this.proc = spawn('bash', [path.join(here, 'run.sh'), outDir], { env: { ...process.env, ...WEB, ...env } });
     this.events = [];
     this.buf = '';
     this.exited = false;

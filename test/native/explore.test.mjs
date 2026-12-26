@@ -154,6 +154,48 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
   } else check('a square for the foe', false);
   await p.s.close();
 }
+// ---- unlit floor the hero has walked is still known after reading a save and after coming back to a level:
+// it used to turn into solid rock, and v said "explored" on the spot (a rogue's game in the Mines)
+{
+  const env = { WH_SEED: '3', WH_ROLE: 'rogue', WH_RACE: 'human' };
+  const DARK = 2379; // S_darkroom
+  const dark = (p) => {
+    const g = new Map(); let k = '';
+    for (const e of p.s.events) {
+      if (e.kind !== 'MAP_FRAME' || !e.data.cells) continue;
+      const l = e.data.level && JSON.stringify([e.data.level.branch, e.data.level.dlevel]);
+      if (l && l !== k) { k = l; g.clear(); }
+      for (const c of e.data.cells) g.set(`${c.x},${c.y}`, c.glyph);
+    }
+    return [...g.values()].filter((v) => v === DARK).length;
+  };
+  const p = await new Play(env).start();
+  const level = () => p.s.events.findLast((e) => e.kind === 'MAP_FRAME' && e.data.level)?.data.level;
+  await p.debug('level minetn');
+  const mines = level().depth - 1;
+  await p.debug(`level ${mines}`);
+  await p.debug('char hp 300');
+  for (let i = 0, n = 0; i < 12 && n < 120; i++) {
+    let r = await p.explore({ mode: 'walk', fresh: 1 });
+    while (r?.on && n < 120) { n++; r = await p.explore({ mode: 'walk' }); }
+    if (r?.why === 'foe' && !r.again) await p.debug(`mon kill ${r.at[0]} ${r.at[1]}`);
+  }
+  const before = dark(p);
+  await p.debug(`level ${mines + 1}`);
+  await p.debug(`level ${mines}`);
+  const back = dark(p);
+  await p.s.send('k 83');
+  await p.s.send(JSON.stringify({ v: 1, type: 'RESP', kind: 'PROMPT_YN', corr: p.s.events.findLast((e) => e.type === 'REQ')?.id, ch: 'y' }));
+  await p.s.close();
+  const q = await new Play({ ...env, WH_KEEP_DATA: '1' }).start();
+  const loaded = dark(q);
+  const r = await q.explore({ mode: 'walk', fresh: 1 });
+  check('dark floor is remembered on coming back to a level', before > 50 && back >= before, `${before} squares, ${back} after`);
+  check('dark floor is remembered after reading the save', loaded >= before, `${before} squares, ${loaded} after`);
+  check('and v goes on where it was, instead of "explored"', r.on || !['done', 'blocked'].includes(r.why), JSON.stringify(r).slice(0, 120));
+  await q.s.close();
+}
+
 // ---- the Gnomish Mines, where everybody is hostile to a human: nobody is removed but who stands beside the hero
 {
   let steps = 0, idle = 0, presses = 0, ended = 0, n = 0; const odd = [];
