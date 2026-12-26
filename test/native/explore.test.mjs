@@ -147,12 +147,42 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
   const spot = near.find(([cx, cy]) => p.s.game.ch(cx, cy) === '.' && p.s.game.ch((cx + h.hx) >> 1, (cy + h.hy) >> 1) === '.');
   if (spot) {
     await p.debug(`mon add goblin at ${spot[0]} ${spot[1]} hostile asleep`);
-    const f = await p.explore({ mode: 'walk', fresh: 1 });
-    check('a foe in sight: does not start', f.on === false && f.why === 'foe' && f.at.join() === spot.join() && /goblin/.test(f.n), JSON.stringify(f));
+    const f = await p.explore({ mode: 'walk' });
+    check('a foe comes into sight: stops, and says asking again goes on', f.on === false && f.why === 'foe' && f.again === true && f.at.join() === spot.join() && /goblin/.test(f.n), JSON.stringify(f));
     const g = await p.explore({ mode: 'walk', fresh: 1 });
-    check('it has not moved, asked again: walks around it', g.on || g.why !== 'foe', JSON.stringify(g).slice(0, 120));
+    check('asked again: walks on with it in sight', g.on || g.why !== 'foe', JSON.stringify(g).slice(0, 120));
   } else check('a square for the foe', false);
   await p.s.close();
+}
+// ---- the Gnomish Mines, where everybody is hostile to a human: nobody is removed but who stands beside the hero
+{
+  let steps = 0, idle = 0, presses = 0, ended = 0, n = 0; const odd = [];
+  for (let seed = 1; seed <= 6; seed++) {
+    const p = await new Play({ WH_SEED: String(seed), WH_ROLE: 'rogue', WH_RACE: 'human' }).start();
+    const level = () => p.s.events.findLast((e) => e.kind === 'MAP_FRAME' && e.data.level)?.data.level;
+    await p.debug('level minetn');
+    await p.debug(`level ${level().depth - 1}`);
+    await p.debug('char hp 300');
+    n++;
+    let end = '';
+    for (let i = 0; i < 150 && !end && !p.s.exited; i++) {
+      const r = await p.run('walk'), h = p.s.events.findLast((e) => e.kind === 'INTERACT')?.data;
+      const beside = r.why === 'foe' && Math.max(Math.abs(r.at[0] - h.hx), Math.abs(r.at[1] - h.hy)) <= 1;
+      presses++; steps += r.steps;
+      if (!r.steps && !beside) idle++;
+      if (r.why === 'foe' && beside === !!r.again) odd.push(`${seed}: again ${r.again} beside ${beside}`);
+      if (r.loop) end = 'loop';
+      else if (['done', 'level', undefined].includes(r.why)) end = r.why ?? 'level'; // undefined: debug mode asks where a level teleporter leads
+      else if (r.why === 'blocked' && !r.again) { end = 'blocked'; if (!r.n) odd.push(`${seed}: blocked by nobody`); }
+      if (beside) await p.debug(`mon kill ${r.at[0]} ${r.at[1]}`);
+      await p.debug('heal');
+    }
+    if (end && end !== 'loop') ended++; else odd.push(`${seed}: ${end || 'never done'}`);
+    await p.s.close();
+  }
+  check('the Mines: every level comes to an end with the foes left in', ended === n, `${ended}/${n} ${odd.join('; ')}`);
+  check('the Mines: nearly every press gets on', idle / presses < 0.25 && steps / n > 150, `${steps} steps, ${presses} presses, ${idle} without a step`);
+  check('the Mines: "again" only for a foe that is not beside the hero, and a name for who bars the way', !odd.some((o) => /again|nobody/.test(o)));
 }
 {
   const p = await new Play({ WH_SEED: '5', WH_BLIND: '1' }).start();

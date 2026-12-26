@@ -92,6 +92,8 @@ xb_str(struct xb *b, const char *s)
 
 #define SLOW_NEAR 1 /* keep a square away */
 #define SLOW_ON 2   /* never attacks by itself: only its own square */
+#define SLOW_SOFT 3 /* a foe that has not moved: a square away while there is
+                       another way, else up to it (the walk stops beside it) */
 
 static struct {
     boolean valid;
@@ -99,6 +101,8 @@ static struct {
     char locked[COLNO][ROWNO];  /* a door that turned out to be locked */
     char given[COLNO][ROWNO];   /* could not be reached: not a goal again */
     char slow[COLNO][ROWNO];    /* SLOW_*: a monster that stays there */
+    short who[COLNO][ROWNO];    /* what kind it is, + 1 */
+    boolean close;              /* the player has asked to pass beside them */
     char noted[COLNO][ROWNO];   /* the thing shown here has been told */
     char kicks[COLNO][ROWNO];
     char down[COLNO][ROWNO];    /* stairs down seen here: a thing may lie on them now */
@@ -109,7 +113,9 @@ static struct {
 /* squares the hero has stood on, for every level of this session */
 static uchar been[128][COLNO][(ROWNO + 7) / 8];
 
-static struct { unsigned id; int x, y; boolean ok; } foes[MAXFOES];
+/* foes seen on this level. ok: the player has asked to go on with it in sight;
+   still: it has not moved since it was first seen */
+static struct { unsigned id; int x, y; boolean ok, still; } foes[MAXFOES];
 static int nfoes;
 
 static struct {
@@ -351,9 +357,10 @@ threat()
         if (!couldsee(m->mx, m->my))
             continue;
         i = foe_index(m->m_id);
-        /* the player has said to go on: as long as it stays where it is */
-        if (i >= 0 && foes[i].ok && foes[i].x == m->mx && foes[i].y == m->my
-            && distmin(u.ux, u.uy, m->mx, m->my) > 1)
+        /* the player has said to go on: until it is beside the hero. Where
+           everybody is hostile (the Mines, for most heroes) stopping for
+           every move of every foe would mean no walk at all. */
+        if (i >= 0 && foes[i].ok && distmin(u.ux, u.uy, m->mx, m->my) > 1)
             continue;
         if (!best || distu(m->mx, m->my) < distu(best->mx, best->my))
             best = m;
@@ -361,13 +368,12 @@ threat()
     return best;
 }
 
-/* remember who is in sight and where; ok: the ones that have not moved since
-   they were last remembered may stay */
-static boolean
-note_foes(boolean ok)
+/* remember who is in sight and where; ok: the player goes on all the same */
+static void
+note_foes(ok)
+boolean ok;
 {
     struct monst *m;
-    boolean all = TRUE;
     int i;
 
     for (m = fmon; m; m = m->nmon) {
@@ -381,21 +387,18 @@ note_foes(boolean ok)
             i = nfoes++;
             foes[i].id = m->m_id;
             foes[i].ok = FALSE;
-            all = FALSE;
-        } else if (foes[i].x != m->mx || foes[i].y != m->my) {
-            foes[i].ok = FALSE;
-            all = FALSE;
-        } else if (ok && distmin(u.ux, u.uy, m->mx, m->my) > 1)
+            foes[i].still = TRUE;
+        } else if (foes[i].x != m->mx || foes[i].y != m->my)
+            foes[i].still = FALSE;
+        if (ok)
             foes[i].ok = TRUE;
-        else if (ok)
-            all = FALSE;
         foes[i].x = m->mx, foes[i].y = m->my;
     }
-    return all;
 }
 
 static void
-make_avoid()
+make_avoid(soft)
+boolean soft; /* also keep away from foes that could be walked up to */
 {
     struct monst *m;
     int x, y, i, j;
@@ -411,19 +414,27 @@ make_avoid()
         if (!shown(m) || m->mtame)
             continue;
         if (m->mpeaceful) {
-            if (S.wait > 4)
+            /* go around it; with no other way wait for it longer */
+            if (S.wait > (soft ? 4 : 20))
                 avoid[m->mx][m->my] = 1;
         } else if (is_slow(m)) {
             L.slow[m->mx][m->my] = only_passive(m) ? SLOW_ON : SLOW_NEAR;
+            L.who[m->mx][m->my] = monsndx(m->data) + 1;
         } else if ((i = foe_index(m->m_id)) >= 0 && foes[i].ok) {
-            L.slow[m->mx][m->my] = SLOW_NEAR;
+            if (foes[i].still && foes[i].x == m->mx && foes[i].y == m->my) {
+                L.slow[m->mx][m->my] = SLOW_SOFT;
+                L.who[m->mx][m->my] = monsndx(m->data) + 1;
+            } else if (soft)
+                avoid[m->mx][m->my] = 1;
         }
     }
     for (x = 1; x < COLNO; x++)
         for (y = 0; y < ROWNO; y++) {
-            if (L.slow[x][y] == SLOW_ON)
+            if (L.slow[x][y] == SLOW_ON
+                || (L.slow[x][y] == SLOW_NEAR && L.close && !soft))
                 avoid[x][y] = 1;
-            else if (L.slow[x][y])
+            else if (L.slow[x][y] == SLOW_NEAR
+                     || (L.slow[x][y] == SLOW_SOFT && soft))
                 for (i = -1; i <= 1; i++)
                     for (j = -1; j <= 1; j++)
                         if (isok(x + i, y + j))
@@ -493,10 +504,21 @@ pick_goal()
 static boolean
 aim()
 {
-    make_avoid();
+    int gx = S.gx, gy = S.gy;
+
+    make_avoid(TRUE);
     measure();
-    if (S.gx && dist[S.gx][S.gy] > 1 && frontier(S.gx, S.gy))
+    if (gx && dist[gx][gy] > 1 && frontier(gx, gy))
         return TRUE;
+    if (pick_goal())
+        return TRUE;
+    /* only past a foe the player knows of: go up to it */
+    make_avoid(FALSE);
+    measure();
+    if (gx && dist[gx][gy] > 1 && frontier(gx, gy)) {
+        S.gx = gx, S.gy = gy;
+        return TRUE;
+    }
     return pick_goal();
 }
 
@@ -584,18 +606,13 @@ static boolean
 seen_threat()
 {
     struct monst *m = threat();
-    int i;
 
     if (!m)
         return FALSE;
-    i = foe_index(m->m_id);
     because("foe", m->mx, m->my);
     name_mon(m);
-    /* one that has not moved since it was first told of can be walked
-       around, when the player asks again */
+    /* beside the hero it has to be dealt with; else asking again goes on */
     S.again = (distmin(u.ux, u.uy, m->mx, m->my) > 1);
-    if (i >= 0 && (foes[i].x != m->mx || foes[i].y != m->my))
-        S.again = FALSE;
     return TRUE;
 }
 
@@ -750,7 +767,7 @@ static boolean
 blocked_by()
 {
     char sv[COLNO][ROWNO];
-    int x, y, i, j;
+    int x, y, i, j, who = 0;
     struct monst *m = 0;
     boolean ok;
 
@@ -771,11 +788,26 @@ blocked_by()
                                 || (!i && !j && m_at(x, y)))) {
                             S.ax = x + i, S.ay = y + j;
                             m = m_at(x + i, y + j);
+                            who = L.slow[x + i][y + j] ? L.who[x + i][y + j]
+                                                       : 0;
                         }
             x = a, y = b;
         }
         if (m && shown(m))
             name_mon(m);
+        else if (who)
+            Strcpy(S.name, _(mons[who - 1].mname));
+        /* does asking again help? Somebody peaceful may move on; one that
+           stays can be passed beside, unless there is no room */
+        if (!who)
+            S.again = TRUE;
+        else if (!L.close) {
+            L.close = TRUE;
+            make_avoid(FALSE);
+            measure();
+            S.again = pick_goal();
+            L.close = FALSE;
+        }
     }
     (void) memcpy((genericptr_t) avoid, (genericptr_t) sv, sizeof avoid);
     measure();
@@ -832,6 +864,7 @@ walk_to(int x, int y)
                 S.stuck = 0;
                 because("blocked", x, y);
                 name_mon(m);
+                S.again = TRUE;
             }
         } else if (!u.utrap && ++S.stuck > 5) {
             if (S.gx)
@@ -934,10 +967,11 @@ int mode, fresh, items;
         S.wait = S.stuck = 0;
         S.strug = (u.utrap != 0);
         S.gx = S.sx = S.sleft = 0;
-        /* asked again about the same thing: what stayed put is let be */
-        if (S.lastwhy[0] && !strcmp(S.lastwhy, "foe"))
-            (void) note_foes(TRUE);
+        /* the player asks with these foes in sight: that is a yes */
+        note_foes(TRUE);
     }
+    if (fresh && !strcmp(S.lastwhy, "blocked"))
+        L.close = TRUE;
     pushing = FALSE;
     if (unfit() || seen_threat())
         return 0;
@@ -987,6 +1021,7 @@ note_things(struct xb *b, boolean *thing, int *ox, int *oy)
             if (nfoes >= MAXFOES)
                 nfoes = 0;
             foes[nfoes].id = m->m_id, foes[nfoes].ok = FALSE;
+            foes[nfoes].still = TRUE;
             foes[nfoes].x = m->mx, foes[nfoes].y = m->my;
             nfoes++;
             if (b) {
@@ -1205,7 +1240,7 @@ wh_explore_json()
         name_square(ox, oy);
     }
     /* the plan; also what "next" and "left" are measured by */
-    make_avoid();
+    make_avoid(FALSE);
     measure();
     if (S.mode == WHX_REST) {
         if (!S.why[0]) {
@@ -1234,7 +1269,7 @@ wh_explore_json()
         /* asking again means "yes, I know" for a while */
         Strcpy(S.lastwhy, S.again ? S.why : "");
         S.lastmoves = moves;
-        (void) note_foes(FALSE);
+        note_foes(FALSE);
     }
     S.turns = moves - S.t0;
 
