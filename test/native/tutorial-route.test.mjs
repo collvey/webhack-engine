@@ -147,7 +147,9 @@ check('the four traps are not displayed before searching', spots.every(([x, y]) 
 for (let i = 0; i < 300 && spots.filter(([x, y]) => shown(x, y) === '^').length < 4; i++) await type('s');
 const traps = spots.filter(([x, y]) => shown(x, y) === '^');
 check('searching reveals exactly four traps around (15,11)', traps.length === 4, traps.map((t) => t.join(',')).join(' '));
-check('INTERACT lists the four as adjacent traps, each with #untrap', interact().adj.filter((a) => a.k === 'trap').length === 4 && interact().adj.filter((a) => a.k === 'trap').every((a) => a.acts.includes('untrap')), JSON.stringify(interact().adj.map((a) => a.k)));
+// kind 4 is a squeaky board (can be disarmed), 8 a sleeping gas trap (cannot)
+const adjTraps = interact().adj.filter((a) => a.k === 'trap');
+check('INTERACT lists the four as adjacent traps, #untrap on the squeaky boards only', adjTraps.length === 4 && adjTraps.every((a) => [4, 8].includes(a.t) && a.acts.includes('untrap') === (a.t === 4)), JSON.stringify(adjTraps.map((a) => [a.t, a.acts])));
 check('they are sleeping gas traps or squeaky boards', log.filter((m) => /^You find an? (sleeping gas trap|squeaky board)/.test(m)).length >= 4 && !log.some((m) => /^You find an? (?!sleeping gas trap|squeaky board|hidden door)/.test(m)), log.filter((m) => /^You find/.test(m)).join(' | '));
 for (const [x, y] of traps) blocked.add(`${x},${y}`);
 blocked.add('15,16'); // the web

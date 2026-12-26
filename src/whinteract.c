@@ -537,6 +537,26 @@ boolean reach;
     jb_put(b, "}");
 }
 
+/* Can #untrap do anything about a trap of this kind?  The cases of
+   trap.c untrap(); for the others it only says that it cannot, so the
+   menu shows the action greyed out. */
+static boolean
+trap_disarmable(t)
+struct trap *t;
+{
+    switch (t->ttyp) {
+    case BEAR_TRAP:
+    case WEB:
+    case LANDMINE:
+    case SQKY_BOARD:
+    case DART_TRAP:
+    case ARROW_TRAP:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 static void
 json_trap(b, t)
 struct jb *b;
@@ -545,7 +565,7 @@ struct trap *t;
     struct acts a;
 
     memset(&a, 0, sizeof a);
-    if (t->ttyp != VIBRATING_SQUARE)
+    if (trap_disarmable(t))
         act_add(&a, "untrap");
     if ((t->ttyp == HOLE || t->ttyp == TRAPDOOR)
         || ((t->ttyp == PIT || t->ttyp == SPIKED_PIT)
@@ -682,7 +702,7 @@ struct jb *b;
             break;
         case AK_TRAP:
             t = t_at(x, y);
-            if (t && t->tseen && t->ttyp != VIBRATING_SQUARE)
+            if (t && t->tseen && trap_disarmable(t))
                 act_add(&a, "untrap");
             act_add(&a, "idtrap");
             act_add(&a, "move");
@@ -700,6 +720,9 @@ struct jb *b;
         first = 0;
         jb_printf(b, "{\"dx\":%d,\"dy\":%d,\"k\":\"%s\",\"g\":%d,", xdir[d],
                   ydir[d], adjkind_names[k], glyph_at(x, y));
+        /* the kind of trap: why it cannot be disarmed depends on it */
+        if (k == AK_TRAP && (t = t_at(x, y)) != 0 && t->tseen)
+            jb_printf(b, "\"t\":%d,", t->ttyp);
         if (m) {
             jb_put(b, "\"n\":");
             jb_str(b, Hallucination ? _("monster") : x_monnam(m, ARTICLE_NONE,

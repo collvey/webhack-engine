@@ -4429,8 +4429,10 @@ boolean force;
     ttmp = t_at(x, y);
     if (ttmp && !ttmp->tseen)
         ttmp = 0;
-    /* WebHack (WebHack-Steam#35): acting on a chosen box: leave the trap alone */
-    if (wh_presel_active() && !wh_presel_trap_only())
+    /* WebHack (WebHack-Steam#35): acting on a chosen box: leave the trap alone.
+       Boxes are only worked on underfoot; an action aimed at a neighbouring
+       square is about the trap there. */
+    if (!u.dx && !u.dy && wh_presel_active() && !wh_presel_trap_only())
         ttmp = 0;
     trapdescr = ttmp ? _(defsyms[trap_to_defsym(ttmp->ttyp)].explanation) : 0;
     here = (x == u.ux && y == u.uy); /* !u.dx && !u.dy */
