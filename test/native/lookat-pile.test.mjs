@@ -37,6 +37,7 @@ async function put(what) {
   await s.send('a ' + JSON.stringify({ a: 'drop', inv: letter }));
 }
 
+await dbg('mon kill all'); // the kitten would walk over the squares looked at
 await s.type('s');
 const g = new Game(s.events);
 const h = hero();
