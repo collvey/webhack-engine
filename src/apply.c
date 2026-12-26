@@ -2374,7 +2374,8 @@ struct obj *tstone;
                && objects[TOUCHSTONE].oc_name_known)
                   ? coins_gems
                   : allowall;
-    Sprintf(stonebuf, _("rub on the stone%s"), plur(tstone->quan));
+    /* in English: getobj() looks at the word, and translates it itself */
+    Sprintf(stonebuf, "rub on the stone%s", plur(tstone->quan));
     if ((obj = getobj(choices, stonebuf)) == 0)
         return;
 
@@ -2392,7 +2393,8 @@ struct obj *tstone;
             pline(_("Oh, wow, look at the pretty shards."));
         else
             pline(_("A sharp crack shatters %s%s."),
-                  (obj->quan > 1L) ? _("one of ") : "", the(xname(obj)));
+                  (obj->quan > 1L) ? NC_("gem", "one of ") : "",
+                  the(xname(obj)));
         useup(obj);
         return;
     }
@@ -2447,7 +2449,10 @@ struct obj *tstone;
             if (!obj->known) /* note: not "whetstone" */
                 You(_("must think this is a wetstone, do you?"));
             else
-                pline(_("%s a little wetter now."), Tobjnam(tstone, _("are")));
+                pline(_("%s a little wetter now."),
+                      /* zh: no "to be" before what it is like now */
+                      Tobjnam(tstone, nhi18n_uses_articles() ? "are"
+                                                             : (char *) 0));
             return;
         case WAX:
             streak_color = _("waxy");
@@ -2480,7 +2485,7 @@ struct obj *tstone;
     if (do_scratch)
         You(_("make %s%sscratch marks on the %s."),
             streak_color ? streak_color : (const char *) "",
-            streak_color ? " " : "", stonebuf);
+            (streak_color && nhi18n_uses_articles()) ? " " : "", stonebuf);
     else if (streak_color)
         You_see(_("%s streaks on the %s."), streak_color, stonebuf);
     else
@@ -3547,10 +3552,9 @@ char class_list[];
 {
     register struct obj *otmp;
     int otyp;
-    boolean knowoil, knowtouchstone, addpotions, addstones, addfood;
+    boolean knowoil, addpotions, addstones, addfood;
 
     knowoil = objects[POT_OIL].oc_name_known;
-    knowtouchstone = objects[TOUCHSTONE].oc_name_known;
     addpotions = addstones = addfood = FALSE;
     for (otmp = invent; otmp; otmp = otmp->nobj) {
         otyp = otmp->otyp;
@@ -3559,10 +3563,9 @@ char class_list[];
                 && (!otmp->dknown
                     || (!knowoil && !objects[otyp].oc_name_known))))
             addpotions = TRUE;
-        if (otyp == TOUCHSTONE
-            || (is_graystone(otmp)
-                && (!otmp->dknown
-                    || (!knowtouchstone && !objects[otyp].oc_name_known))))
+        /* WebHack: every gray stone, identified or not.  Things can be rubbed
+           on any of them (use_stone), and the interface offers it */
+        if (is_graystone(otmp))
             addstones = TRUE;
         if (otyp == CREAM_PIE || otyp == EUCALYPTUS_LEAF)
             addfood = TRUE;

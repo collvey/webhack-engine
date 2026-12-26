@@ -1,0 +1,11 @@
+{
+  "What do you want to rub on the stone?": "你想在石头上摩擦什么？",
+  "verb\u0004rub on the stone": "在石头上摩擦",
+  "make %s%sscratch marks on the %s.": "在%3$s上留下了%1$s%2$s划痕。",
+  "%s streaks on the %s.": "%2$s上留下了%1$s条痕。",
+  "%s a little more polished now.": "%s比刚才光亮了一点。",
+  "%s a little wetter now.": "%s比刚才湿了一点。",
+  "rub %s on itself.": "拿%s摩擦它自己。",
+  "gem\u0004one of ": "其中一颗",
+  "mime %s something%s%s.": "比划着%s某物%s%s。"
+}

@@ -1743,6 +1743,11 @@ register const char *let, *word;
             if (!allownone) {
                 char *suf = (char *) 0;
 
+                if (!nhi18n_uses_articles()) { /* zh: the verb as a whole */
+                    You(_("mime %s something%s%s."), NC_("verb", word), "",
+                        "");
+                    return (struct obj *) 0;
+                }
                 strcpy(buf, word);
                 if ((bp = strstr(buf, " on the ")) != 0) {
                     /* rub on the stone[s] */
