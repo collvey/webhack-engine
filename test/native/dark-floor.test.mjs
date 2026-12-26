@@ -46,7 +46,7 @@ const lost = (s, was) => { const g = map(s); return was.filter((k) => !g.has(k))
 let s, was = [], depth = 0;
 for (let game = 0; game < 20 && was.length < 25; game++) {
   if (s) await s.close();
-  s = new Session(env);
+  s = new Session({ ...env, WH_SEED: String(game + 1) });
   await s.start();
   await debug(s, 'level minetn');
   const town = level(s).depth;

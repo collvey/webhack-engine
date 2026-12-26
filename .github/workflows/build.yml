@@ -63,7 +63,11 @@ jobs:
 
       # The same C sources built as a native program and played through
       # stdin: the tutorial game (collvey/webhack-engine#45), start to exit.
+      # A fixed seed: a test that hangs on the dice (does the pet eat?) must not
+      # stop a build at random. wasm_stubs.c, native tests only.
       - name: Native tests
+        env:
+          WH_SEED: '1'
         run: |
           bash test/native/build.sh
           node test/native/tutorial-route.test.mjs valkyrie

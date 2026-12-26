@@ -5,6 +5,7 @@
  *   WH_GAME_MODE=first-time|classic                  default classic
  *   WH_TUTORIAL=1                                    a tutorial game
  *   WH_LANG=zh-CN                                    the game text language
+ *   WH_SEED=<n>                                      the random numbers start from n (wasm_stubs.c)
  *   WH_BLIND=1                                       the "blind" option (Zen conduct)
  */
 #include "hack.h"

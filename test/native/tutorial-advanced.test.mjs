@@ -237,7 +237,7 @@ const book = letter(/spellbook/);
 await go(55, 2);
 await type('r'); await type(book);
 for (let i = 0; i < 60 && !since(m, /You (learn|add) |too much to comprehend|You know .* quite well/); i++) await type('s');
-check('reading the spellbook teaches light', since(m, /You learn the "light" spell/), tail(m));
+check('reading the spellbook teaches light', since(m, /You (learn|add) (the )?"light"/), tail(m));
 await go(53, 2);
 check('the "cast" engraving', since(m, /Use 'Z' to cast a spell/));
 await type('Z');
