@@ -797,6 +797,39 @@ struct jb *b;
     jb_put(b, "]");
 }
 
+/*
+ * Where the stairs and ladders the hero has seen lead (protocol/stairs.md):
+ * the dungeon branch on the other side, by the name in dungeon.def. A level
+ * with a branch staircase has two ways down (or up) that look the same on
+ * the map. Under the same rule as json_features(): nothing unseen.
+ */
+static void
+json_stairs(b)
+struct jb *b;
+{
+    int x, y, first = 1;
+    schar typ;
+
+    jb_put(b, "\"stairs\":[");
+    for (x = 1; x < COLNO; x++)
+        for (y = 0; y < ROWNO; y++) {
+            boolean up = at_upstairs(x, y);
+
+            typ = levl[x][y].typ;
+            if (lastseentyp[x][y] != typ || (typ != STAIRS && typ != LADDER)
+                || (!up && !at_dnstairs(x, y)))
+                continue;
+            jb_printf(b, "%s{\"x\":%d,\"y\":%d,\"up\":%s,\"to\":",
+                      first ? "" : ",", x, y, up ? "true" : "false");
+            jb_str(b, dungeons[(x == sstairs.sx && y == sstairs.sy)
+                                   ? sstairs.tolev.dnum
+                                   : u.uz.dnum].dname);
+            jb_put(b, "}");
+            first = 0;
+        }
+    jb_put(b, "]");
+}
+
 static void
 json_spells(b)
 struct jb *b;
@@ -909,6 +942,8 @@ wh_interact_json()
     json_spells(&b);
     jb_put(&b, ",");
     json_features(&b);
+    jb_put(&b, ",");
+    json_stairs(&b);
     jb_put(&b, ",");
     json_pets(&b);
     jb_put(&b, "}");
