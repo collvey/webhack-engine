@@ -54,6 +54,7 @@ node test/native/debug.test.mjs                # the debug command line: #debug 
 node test/native/effects-events.test.mjs       # MISSILE and REVEAL: things in flight and squares a detection shows
 node test/native/explore.test.mjs              # auto-explore, and stairs that can be reached (protocol/explore.md)
 node test/native/objects.test.mjs              # OBJECTS: what the hero knows of object types (looks, names)
+node test/native/stairs.test.mjs               # where each staircase leads (protocol/stairs.md), and auto-explore never climbs
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host
