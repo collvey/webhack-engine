@@ -56,6 +56,7 @@ node test/native/explore.test.mjs              # auto-explore, and stairs that c
 node test/native/objects.test.mjs              # OBJECTS: what the hero knows of object types (looks, names)
 node test/native/stairs.test.mjs               # where each staircase leads (protocol/stairs.md), and auto-explore never climbs
 node test/native/level-maps.test.mjs           # the remembered maps of other levels (protocol/level-maps.md)
+node test/native/buildings.test.mjs            # walls and doors as they stand, whatever has been seen (protocol/buildings.md)
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host
