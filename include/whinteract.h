@@ -48,6 +48,12 @@ extern struct permonst *FDECL(lookat, (int, int, char *, char *));
 /* pray.c, weapon.c: what the hero's own menu points out (protocol/self.md) */
 extern const char *NDECL(wh_major_trouble);
 extern int NDECL(wh_skills_ready);
+/* pray.c: turns since the last prayer (-1 none yet, -2 not known: an old
+   save), and the chance in percent that one now would be heard, -1 if that
+   cannot be said (protocol/self.md) */
+extern void NDECL(wh_prayed_init);
+extern long NDECL(wh_prayed_ago);
+extern int NDECL(wh_prayer_odds);
 /* SKILLS (protocol/skills.md): every skill of the hero, as JSON (caller
    frees). wh_skills_open(): #enhance was given; TRUE when the interface has
    a panel for it, which then opens. */

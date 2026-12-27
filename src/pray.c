@@ -3,9 +3,13 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "whinteract.h"
 #include "whnote.h"
 
 STATIC_PTR int NDECL(prayer_done);
+STATIC_DCL void NDECL(wh_prayed_now);
+STATIC_DCL void NDECL(wh_prayed_gift);
+STATIC_DCL int FDECL(rnz_outcomes, (int, int, double *, double *));
 STATIC_DCL struct obj *NDECL(worst_cursed_item);
 STATIC_DCL int NDECL(in_trouble);
 STATIC_DCL void FDECL(fix_worst_trouble, (int));
@@ -325,6 +329,130 @@ wh_major_trouble()
         break;
     }
     return (const char *) 0;
+}
+
+/* ------------------------------------------------------------------------
+ * When the hero last prayed, and the chance that a prayer would be heard
+ * (INTERACT self.prayed and self.odds, protocol/self.md)
+ *
+ * u.uprayed holds, from the top: 1 bit, this game has kept the record from
+ * its start (or from a prayer on); 20 bits, the turn of the last prayer (0:
+ * none); 10 bits, how long after it an artifact was given at an altar, which
+ * starts the prayer timeout anew as a prayer does, in units of 128 turns.
+ * ------------------------------------------------------------------------ */
+#define PRAYED_KEPT 0x40000000L
+#define PRAYED_TURN(v) (((v) >> 10) & 0xFFFFFL)
+#define PRAYED_GIFT(v) (((v) & 0x3FFL) * 128L)
+
+void
+wh_prayed_init()
+{
+    u.uprayed = PRAYED_KEPT;
+}
+
+STATIC_OVL void
+wh_prayed_now()
+{
+    u.uprayed = PRAYED_KEPT | (min(moves, 0xFFFFFL) << 10);
+}
+
+STATIC_OVL void
+wh_prayed_gift()
+{
+    long since = (moves - PRAYED_TURN(u.uprayed) + 127L) / 128L;
+
+    u.uprayed = (u.uprayed & ~0x3FFL) | min(max(since, 1L), 0x3FFL);
+}
+
+long
+wh_prayed_ago()
+{
+    if (PRAYED_TURN(u.uprayed))
+        return moves - PRAYED_TURN(u.uprayed);
+    /* no prayer on record: with nothing godly ever done there was none */
+    return ((u.uprayed & PRAYED_KEPT) || !u.uconduct.gnostic) ? -1L : -2L;
+}
+
+/* rnz(i)'s outcomes with their chances, `steps' of its thousand in-between
+   values standing for all; returns how many */
+STATIC_OVL int
+rnz_outcomes(i, steps, val, wt)
+int i, steps;
+double *val, *wt;
+{
+    int k, r, n = 0, top = (u.ulevel < 15) ? 5 : u.ulevel / 3;
+    double p, tmp, reach = 1.0;
+
+    for (k = 1; k <= top; k++) {
+        p = (k < top) ? reach * 0.75 : reach; /* rne(4) == k */
+        reach *= 0.25;
+        for (r = 0; r < steps; r++) {
+            tmp = (1.0 + (r + 0.5) / steps) * k;
+            val[n] = i * tmp;
+            wt[n++] = p / (2.0 * steps);
+            val[n] = i / tmp;
+            wt[n++] = p / (2.0 * steps);
+        }
+    }
+    return n;
+}
+
+/*
+ * The chance that a prayer now would fix the hero's major trouble. What only
+ * the timeout decides is an estimate from what the player has seen (when the
+ * hero last prayed, by the odds of rnz()), not a look at u.ublesscnt. The
+ * rest is can_pray() and pleased(): bad luck, an angry god, a misdeed or
+ * another god's altar mean no.
+ */
+#define ODDS_MAX 400
+int
+wh_prayer_odds()
+{
+    static double v0[ODDS_MAX], w0[ODDS_MAX], v1[ODDS_MAX], w1[ODDS_MAX];
+    aligntyp god = on_altar() ? a_align(u.ux, u.uy) : u.ualign.type;
+    long ago = wh_prayed_ago(), gift = PRAYED_GIFT(u.uprayed), since;
+    double odds = 0.0, room;
+    int n0, n1, i, j, k, kick;
+
+    if (Inhell || (int) Luck < 0 || u.ugangr || u.ualign.record < 0
+        || god != u.ualign.type
+        || (is_demon(youmonst.data) && god != A_CHAOTIC)
+        || (is_undead(youmonst.data) && god == A_LAWFUL))
+        return 0;
+    if (ago == -2L && !gift)
+        return -1;
+    if (ago == -1L && !gift) {
+        /* the timeout the game starts with is no secret */
+        odds = (moves > 100L) ? 1.0 : 0.0;
+    } else {
+        since = moves - PRAYED_TURN(u.uprayed) - gift;
+        room = 200.0 + max(since, 0L);
+        /* the crowned and the demigods wait longer (pleased()) */
+        kick = gift ? 0
+                    : (u.uevent.udemigod ? 1 : 0)
+                          + (u.uevent.uhand_of_elbereth ? 1 : 0);
+        n0 = rnz_outcomes(gift ? 300 + 50 * u.ugifts : 350, kick ? 4 : 20, v0,
+                          w0);
+        n1 = kick ? rnz_outcomes(1000, 4, v1, w1) : 0;
+        for (i = 0; i < n0; i++) {
+            if (!kick) {
+                if (v0[i] <= room)
+                    odds += w0[i];
+                continue;
+            }
+            for (j = 0; j < n1; j++)
+                if (v0[i] + kick * v1[j] <= room)
+                    odds += w0[i] * w1[j];
+        }
+        if (odds > 0.99)
+            odds = 0.99;
+    }
+    /* no credit with the god: heard, and helped every other time (rnl(2)) */
+    if (u.ualign.record == 0) {
+        k = (Luck + 1) / 3;
+        odds *= k ? 1.0 - 0.5 / (37 + k) : 0.5;
+    }
+    return (int) (odds * 100.0 + 0.5);
 }
 
 /* select an item for TROUBLE_CURSED_ITEMS */
@@ -1828,7 +1956,8 @@ dosacrifice()
                     dropy(otmp);
                     godvoice(u.ualign.type, _("Use my gift wisely!"));
                     u.ugifts++;
-                    u.ublesscnt = rnz(300 + (50 * nartifacts));
+                                u.ublesscnt = rnz(300 + (50 * nartifacts));
+                    wh_prayed_gift();
                     exercise(A_WIS, TRUE);
                     /* make sure we can use this weapon */
                     unrestrict_weapon_skill(weapon_type(otmp));
@@ -1924,6 +2053,7 @@ dopray()
     /* set up p_type and p_alignment */
     if (!can_pray(TRUE))
         return 0;
+    wh_prayed_now();
 
     if (wizard && p_type >= 0) {
         if (yn(_("Force the gods to be pleased?")) == 'y') {

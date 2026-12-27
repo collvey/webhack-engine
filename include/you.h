@@ -388,7 +388,10 @@ struct you {
     int ugifts;              /* number of artifacts bestowed */
     int ublessed, ublesscnt; /* blessing/duration from #pray */
     long umoney0;
-    long uspare1;
+    /* When the hero last prayed (pray.c, wh_prayed_*; webhack). It was the
+       spare `uspare1', always 0, so saves keep their layout; 0 in a save
+       from before. */
+    long uprayed;
     long uexp, urexp;
     long ucleansed;          /* to record moves when player was cleansed */
     long usleep;             /* sleeping; monstermove you last started */
