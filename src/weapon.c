@@ -1256,8 +1256,9 @@ int skill;
     P_SKILL(skill)++;
     u.skill_record[u.skills_advanced++] = skill;
     /* subtly change the advance message to indicate no more advancement */
-    You(_("are now %s skilled in %s."),
-        P_SKILL(skill) >= P_MAX_SKILL(skill) ? _("most") : _("more"),
+    You((P_SKILL(skill) >= P_MAX_SKILL(skill))
+            ? _("are now most skilled in %s.")
+            : _("are now more skilled in %s."),
         P_NAME(skill));
 }
 
