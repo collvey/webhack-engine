@@ -817,8 +817,9 @@ struct jb *b;
  * the map. Under the same rule as json_features(): nothing unseen.
  */
 static void
-json_stairs(b)
+json_stairs(b, dnum)
 struct jb *b;
+int dnum; /* the branch this level is in */
 {
     int x, y, first = 1;
     schar typ;
@@ -836,7 +837,7 @@ struct jb *b;
                       first ? "" : ",", x, y, up ? "true" : "false");
             jb_str(b, dungeons[(x == sstairs.sx && y == sstairs.sy)
                                    ? sstairs.tolev.dnum
-                                   : u.uz.dnum].dname);
+                                   : dnum].dname);
             jb_put(b, "}");
             first = 0;
         }
@@ -956,7 +957,7 @@ wh_interact_json()
     jb_put(&b, ",");
     json_features(&b);
     jb_put(&b, ",");
-    json_stairs(&b);
+    json_stairs(&b, u.uz.dnum);
     jb_put(&b, ",");
     json_pets(&b);
     jb_put(&b, "}");
@@ -1603,6 +1604,181 @@ const char *json;
     if (isok(x, y))
         json_floor_objs(&b, x, y, glyph);
     jb_put(&b, "}");
+    return b.p;
+}
+
+/* ------------------------------------------------------------------------
+ * The maps of other levels (protocol/level-maps.md)
+ *
+ * A level the hero has left lies in its level file, with what the hero
+ * remembers of it (levl[][].glyph, lastseentyp). LEVELS lists those levels;
+ * LEVEL_MAP reads one of them, and nothing of it stays in the game's state.
+ * ------------------------------------------------------------------------ */
+
+/* Can this level's map be shown? Not one the hero has forgotten (amnesia):
+   its file still has the old map, which goto_level() wipes on return. */
+static boolean
+level_remembered(ledger)
+int ledger;
+{
+    return (ledger > 0 && ledger <= maxledgerno()
+            && (level_info[ledger].flags & LFILE_EXISTS)
+            && (level_info[ledger].flags & VISITED)
+            && !(level_info[ledger].flags & FORGOTTEN))
+               ? TRUE : FALSE;
+}
+
+static void
+json_level_id(b, lev)
+struct jb *b;
+d_level *lev;
+{
+    jb_printf(b, "\"dnum\":%d,\"dlevel\":%d,\"depth\":%d,\"branch\":",
+              (int) lev->dnum, (int) lev->dlevel, (int) depth(lev));
+    jb_str(b, dungeons[lev->dnum].dname);
+}
+
+/* LEVELS: the level the hero is on and those remembered */
+char *
+wh_levels_json()
+{
+    struct jb b;
+    d_level lev;
+    int i, n = 0;
+
+    memset(&b, 0, sizeof b);
+    jb_put(&b, "{\"levels\":[");
+    for (i = 1; i <= maxledgerno(); i++) {
+        boolean here;
+
+        lev.dnum = ledger_to_dnum((xchar) i);
+        lev.dlevel = ledger_to_dlev((xchar) i);
+        here = on_level(&lev, &u.uz);
+        if (!here && !level_remembered(i))
+            continue;
+        jb_put(&b, n++ ? ",{" : "{");
+        json_level_id(&b, &lev);
+        jb_printf(&b, ",\"here\":%s}", here ? "true" : "false");
+    }
+    jb_put(&b, "]}");
+    return b.p;
+}
+
+static boolean
+read_all(fd, buf, len)
+int fd;
+genericptr_t buf;
+unsigned len;
+{
+    return ((unsigned) read(fd, buf, len) == len) ? TRUE : FALSE;
+}
+
+/* The start of a level file, in the order of savelev0(), into the globals.
+   Read plainly: this port does not compress level files, and unlike
+   mread() a short file is an answer here, not a panic. */
+static boolean
+read_level_map(fd, ledger)
+int fd, ledger;
+{
+#if defined(RLECOMP) || defined(ZEROCOMP) || defined(TOS)
+    nhUse(fd);
+    nhUse(ledger);
+    return FALSE;
+#else
+    int hpid, nobones;
+    xchar dlvl;
+    struct cemetery c;
+    long when;
+
+    if (!read_all(fd, (genericptr_t) &hpid, sizeof hpid)
+        || !read_all(fd, (genericptr_t) &dlvl, sizeof dlvl)
+        || dlvl != ledger
+        || !read_all(fd, (genericptr_t) &nobones, sizeof nobones))
+        return FALSE;
+    if (!nobones)
+        do {
+            if (!read_all(fd, (genericptr_t) &c, sizeof c))
+                return FALSE;
+        } while (c.next);
+    return (read_all(fd, (genericptr_t) levl, sizeof levl)
+            && read_all(fd, (genericptr_t) lastseentyp, sizeof lastseentyp)
+            && read_all(fd, (genericptr_t) &when, sizeof when)
+            && read_all(fd, (genericptr_t) &upstair, sizeof upstair)
+            && read_all(fd, (genericptr_t) &dnstair, sizeof dnstair)
+            && read_all(fd, (genericptr_t) &upladder, sizeof upladder)
+            && read_all(fd, (genericptr_t) &dnladder, sizeof dnladder)
+            && read_all(fd, (genericptr_t) &sstairs, sizeof sstairs))
+               ? TRUE : FALSE;
+#endif
+}
+
+/* LEVEL_MAP: what the hero remembers of another level */
+char *
+wh_level_map_json(json)
+const char *json;
+{
+    struct jb b;
+    d_level lev;
+    extern int n_dgns; /* dungeon.c */
+    int fd, x, y, n = 0, ledger = 0;
+    int dnum = json ? (int) json_int(json, "dnum", -1L) : -1;
+    int dlev = json ? (int) json_int(json, "dlevel", -1L) : -1;
+    boolean ok = FALSE;
+
+    memset(&b, 0, sizeof b);
+    if (dnum < 0 || dnum >= n_dgns || dlev < 1
+        || dlev > dungeons[dnum].num_dunlevs) {
+        jb_printf(&b, "{\"dnum\":%d,\"dlevel\":%d,\"ok\":false}", dnum, dlev);
+        return b.p;
+    }
+    lev.dnum = (xchar) dnum, lev.dlevel = (xchar) dlev;
+    ledger = (int) ledger_no(&lev);
+    jb_put(&b, "{");
+    json_level_id(&b, &lev);
+    if (!on_level(&lev, &u.uz) && level_remembered(ledger)
+        && (fd = open_levelfile(ledger, (char *) 0)) >= 0) {
+        /* the helpers below read the current level: lend them the other
+           one, and put this one back */
+        genericptr_t map = (genericptr_t) alloc((unsigned) sizeof levl);
+        genericptr_t seen = (genericptr_t) alloc((unsigned) sizeof lastseentyp);
+        stairway up = upstair, dn = dnstair, upl = upladder, dnl = dnladder,
+                 ss = sstairs;
+
+        (void) memcpy(map, (genericptr_t) levl, sizeof levl);
+        (void) memcpy(seen, (genericptr_t) lastseentyp, sizeof lastseentyp);
+        ok = read_level_map(fd, ledger);
+        (void) nhclose(fd);
+        if (ok) {
+            jb_put(&b, ",\"cells\":[");
+            for (y = 0; y < ROWNO; y++)
+                for (x = 1; x < COLNO; x++) {
+                    int glyph = levl[x][y].glyph, ch = ' ', color = 0;
+                    unsigned special = 0;
+                    char c[2];
+
+                    if (glyph == cmap_to_glyph(S_stone)
+                        || glyph < 0 || glyph >= NO_GLYPH)
+                        continue;
+                    (void) mapglyph(glyph, &ch, &color, &special, x, y, 0);
+                    c[0] = (ch >= 32 && ch < 127) ? (char) ch : ' ';
+                    c[1] = '\0';
+                    jb_printf(&b, "%s[%d,%d,%d,", n++ ? "," : "", x, y, glyph);
+                    jb_str(&b, c);
+                    jb_put(&b, "]");
+                }
+            jb_put(&b, "],");
+            json_features(&b);
+            jb_put(&b, ",");
+            json_stairs(&b, dnum);
+        }
+        (void) memcpy((genericptr_t) levl, map, sizeof levl);
+        (void) memcpy((genericptr_t) lastseentyp, seen, sizeof lastseentyp);
+        upstair = up, dnstair = dn, upladder = upl, dnladder = dnl;
+        sstairs = ss;
+        free(map);
+        free(seen);
+    }
+    jb_printf(&b, ",\"ok\":%s}", ok ? "true" : "false");
     return b.p;
 }
 

@@ -1721,10 +1721,17 @@ headless_getkey(void)
         /* the same channel carries the damage estimate's queries
            (collvey/webhack-engine#62): {"q":"estimate",...} */
         boolean estimate = (q && strstr(q, "\"q\":\"estimate\"")) ? TRUE : FALSE;
-        char *a = estimate ? wh_estimate_json(q) : wh_lookat_json(q);
+        /* and those for the maps of other levels (protocol/level-maps.md) */
+        boolean levels = (q && strstr(q, "\"q\":\"levels\"")) ? TRUE : FALSE;
+        boolean levelmap = (q && strstr(q, "\"q\":\"levelmap\"")) ? TRUE : FALSE;
+        char *a = estimate ? wh_estimate_json(q)
+                  : levels ? wh_levels_json()
+                  : levelmap ? wh_level_map_json(q)
+                  : wh_lookat_json(q);
 
         if (a) {
-            emit_event(estimate ? "ESTIMATE" : "LOOKAT", a);
+            emit_event(estimate ? "ESTIMATE" : levels ? "LEVELS"
+                       : levelmap ? "LEVEL_MAP" : "LOOKAT", a);
             free(a);
         }
         if (q)

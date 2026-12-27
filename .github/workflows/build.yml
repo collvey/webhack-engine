@@ -103,6 +103,7 @@ jobs:
           node test/native/pet-avatar.test.mjs
           node test/native/explore.test.mjs 12
           node test/native/stairs.test.mjs
+          node test/native/level-maps.test.mjs
 
       - name: Write release manifest
         run: |

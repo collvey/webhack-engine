@@ -175,6 +175,14 @@ mergeInto(LibraryManager.library, {
       throw new Error('[headless_lib.js] FATAL: wasmGetNextInputKey not defined - input system not initialized');
     }
     
+    // Resuming: Asyncify runs this call once more to pick up the key that woke
+    // it. Asking for the next one here would take it off the worker's queue
+    // and throw it away: a key was lost, and of two queued LOOKAT queries only
+    // one was announced, so every later answer was the one before it.
+    if (Asyncify.state === Asyncify.State.Rewinding) {
+      return Asyncify.handleSleep(function() {});
+    }
+
     var result = globalObj.wasmGetNextInputKey();
     
     // wasmGetNextInputKey returns either:
