@@ -12,7 +12,7 @@ function check(name, ok, detail = '') {
   checks.push(!!ok);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 }
-const s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_SEED: '3' });
+let s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_SEED: '3' });
 await s.start();
 const self = () => s.events.findLast((e) => e.kind === 'INTERACT').data.self;
 const msgs = (ev) => ev.filter((e) => e.kind === 'MESSAGE').map((e) => e.data.msgid + ' | ' + e.data.text);
@@ -57,13 +57,49 @@ await dbg('char hp 60');
 await dbg('char hunger 100');
 check('Hungry is a minor trouble: not reported', !self().trouble, show());
 await dbg('char hunger 40');
-check('Weak is reported', self().trouble === 'starving', show());
+check('a Valkyrie starts with no credit: heard every other time', self().odds === 50, show());
+await dbg('char align 10');
+check('Weak is reported; no prayer yet and turn 100 is past: it is sure to be heard', self().trouble === 'starving' && self().prayed === -1 && self().odds === 100, show());
 await dbg('char prayer 0');
 await dbg('char luck 0');
 await dbg('char align 10');
 await act({ a: 'pray' });
 for (let i = 0; i < 8 && self().trouble; i++) await act({ a: 'search' });
 check('a prayer that is heard clears it', !self().trouble, show());
+
+// ---- when the hero last prayed, and the chance that a prayer now is heard
+const rne = () => { let k = 1; while (k < 5 && Math.random() < 0.25) k++; return k; };
+const rnz = (i) => { const t = (1000 + Math.floor(Math.random() * 1000)) * rne(); return Math.floor(Math.random() < 0.5 ? (i * t) / 1000 : (i * 1000) / t); };
+const simulated = (since) => { let n = 0; for (let k = 0; k < 200000; k++) if (rnz(350) - since <= 200) n++; return (100 * n) / 200000; };
+const last = (k) => s.events.findLast((e) => e.kind === k).data;
+await dbg('char god on');
+await dbg('char hunger 40');
+await dbg('char align 10');
+const first = self();
+check('just after a prayer: some turns ago, and the odds of the timeout alone', first.prayed >= 3 && first.prayed < 40 && Math.abs(first.odds - simulated(first.prayed)) <= 2, `${show()} simulated ${simulated(first.prayed)}`);
+for (let i = 0; i < 900 && self().prayed < 300; i++) { if (i % 50 === 49) await dbg('mon kill all'); await act({ a: 'search' }); if (last('STATUS').hunger >= -1) await dbg('char hunger 40'); }
+await dbg('char hunger 40');
+check('later: better odds, still those of the timeout', self().prayed >= 300 && self().odds > first.odds && Math.abs(self().odds - simulated(self().prayed)) <= 2, `${show()} simulated ${simulated(self().prayed)}`);
+const before = self();
+await dbg('char prayer 900');
+check('the timeout itself is not looked at', self().odds === before.odds, show());
+await dbg('char align 0');
+check('no credit with the god: half the odds', Math.abs(self().odds - before.odds / 2) <= 1, show());
+await dbg('char align -5');
+check('a misdeed: prayer is sure to fail, nothing is pointed out', !self().trouble && !('odds' in self()), show());
+await dbg('char align 10');
+await dbg('char luck -1');
+check('bad luck: the same', !self().trouble, show());
+await dbg('char luck 0');
+check('and back', self().trouble === 'starving' && self().odds === before.odds, show());
+// ---- the record is part of the save
+await dbg('mon kill all');
+const kept = self(), turnThen = last('STATUS').turn;
+await s.type('S');
+for (let i = 0; i < 6 && !s.exited; i++) { const r = s.lastBatch.findLast((e) => e.type === 'REQ'); if (!r) break; await s.send(JSON.stringify({ v: 1, type: 'RESP', kind: r.kind, corr: r.id, ch: 'y' })); }
+s = new Session({ WH_ROLE: 'valkyrie', WH_NAME: 'Tester', WH_KEEP_DATA: '1' });
+await s.start();
+check('after loading the game: the same prayer, the same odds', self().prayed - kept.prayed === last('STATUS').turn - turnThen && Math.abs(self().odds - kept.odds) <= 1, `${JSON.stringify(kept)} -> ${show()}`);
 await dbg('char hunger 40');
 await dbg('level valley');
 check('in Gehennom no prayer is answered: not reported', !self().trouble, show());

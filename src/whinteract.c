@@ -931,8 +931,16 @@ wh_interact_json()
     /* what the menu points out (protocol/self.md) */
     jb_printf(&b, ",\"enhance\":%d", wh_skills_ready());
     if ((trouble = wh_major_trouble()) != 0) {
-        jb_put(&b, ",\"trouble\":");
-        jb_str(&b, trouble);
+        int odds = wh_prayer_odds();
+
+        /* a prayer sure to fail is nothing to point out */
+        if (odds) {
+            jb_put(&b, ",\"trouble\":");
+            jb_str(&b, trouble);
+            jb_printf(&b, ",\"prayed\":%ld", wh_prayed_ago());
+            if (odds > 0)
+                jb_printf(&b, ",\"odds\":%d", odds);
+        }
     }
     jb_put(&b, "},");
 
