@@ -40,13 +40,15 @@ Stopped (`on: false`): `why`, and `at` / `n` (where, the name in the game's lang
 | `blind`, `confused`, `hallu`, `swallowed`, `load`, `sokoban`, `place` | cannot explore now or here |
 | `healed` | end of `rest` |
 | `done` | everything that can be reached has been seen |
-| `searched`, `nothing` | end of a `find`: nothing found here; nothing left to try |
+| `searched`, `nothing` | end of a `find` (it stops with `blocked` once when somebody who does not move bars the way to all other places to search): nothing found here; nothing left to try |
 
 `done`, `searched`, `nothing` and `blocked` also carry
 
 - `down`: stairs down are known;
 - `next`: what could be done, `[{"k":"down"|"boulder"|"door"|"search","x":,"y":,"turns":}]`. `search` is
-  chosen by the map as the hero knows it, never by what is hidden;
+  chosen by the map as the hero knows it, never by what is hidden: doorways with nothing behind them
+  first, then ends of corridors, then walls with blank map beyond, a wide blank before a narrow one. A round
+  of 15 turns that found nothing leaves a tenth of a place's worth, so the next round goes elsewhere;
 - `left`, `leftn`: objects and features seen and not walked to, nearest first, at most 12 of `leftn`:
   `{"x":,"y":,"g":glyph,"d":steps or -1,"n":name}`.
 

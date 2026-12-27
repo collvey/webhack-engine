@@ -95,26 +95,52 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
 
 // ---- "find": when the walk is done and the stairs are not there
 {
-  let stuck = 0, found = 0, loops = 0, none = 0;
-  for (let seed = 1; seed <= 16; seed++) {
+  let stuck = 0, found = 0, loops = 0, none = 0, row = 0, rounds = 0; const rows = [];
+  for (let seed = 1; seed <= 60; seed++) {
     const p = await new Play({ WH_SEED: String(seed), WH_VANILLA_MAPS: '1' }).start();
     let r = await p.level();
     if (r.why === 'done' && !r.down) {
       stuck++;
+      let last = '', run = 0;
       for (let i = 0; i < 60 && !r.down; i++) {
         const f = await p.run('find');
+        rounds++;
         if (f.loop || !f.why) { loops++; break; }
         if (f.why === 'nothing') { none++; break; }
-        if (f.why === 'foe') await p.debug(`mon kill ${f.at[0]} ${f.at[1]}`);
+        await p.debug('mon kill all'); // only the searching is measured here
         await p.debug('heal');
         if (f.why === 'level') break;
+        if (f.why === 'searched') {
+          const h = p.s.events.findLast((e) => e.kind === 'INTERACT').data, at = h.hx + ',' + h.hy;
+          run = at === last ? run + 1 : 1; last = at;
+          if (run > row) { row = run; rows.push(`${seed}: ${at} x${run}`); }
+        }
         r = f.next ? f : r;
       }
       if (r.down) found++;
     }
     await p.s.close();
   }
-  check('find: opens a way on in most levels', stuck > 0 && found / stuck >= 0.5 && !loops, `${found} of ${stuck}, ${none} with nothing left to try, ${loops} without an end`);
+  check('find: opens a way on in most levels', stuck > 0 && found / stuck >= 0.75 && !loops, `${found} of ${stuck} in ${rounds} rounds, ${none} with nothing left to try, ${loops} without an end`);
+  check('find: goes elsewhere when a place gave nothing', row <= 3, `at most ${row} rounds in a row at one place (${rows.at(-1)})`);
+}
+
+// ---- "find" shut in by something that does not move: says who, once
+{
+  let told = 0, named = 0; const who = [];
+  for (const seed of [184, 212, 36, 37, 63]) {
+    const p = await new Play({ WH_SEED: String(seed), WH_VANILLA_MAPS: '1' }).start();
+    await p.level();
+    for (let i = 0; i < 60; i++) {
+      const f = await p.run('find');
+      if (f.down || f.why === 'nothing' || !f.why) break;
+      if (f.why === 'blocked') { told++; if (f.n) named++; who.push(`${seed}: ${f.n}`); break; }
+      if (f.why === 'foe') await p.debug(`mon kill ${f.at[0]} ${f.at[1]}`);
+      await p.debug('heal');
+    }
+    await p.s.close();
+  }
+  check('find: says who bars the way to the other places', told > 0 && told === named, who.join('; '));
 }
 
 // ---- one room, made to order

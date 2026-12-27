@@ -108,6 +108,7 @@ static struct {
     char kicks[COLNO][ROWNO];
     char down[COLNO][ROWNO];    /* stairs down seen here: a thing may lie on them now */
     uchar searched[COLNO][ROWNO];
+    boolean shutin;             /* told who bars the way to other places to search */
     char room[MAXNROFROOMS * 2 + 4]; /* this shop or temple has been told */
 } L;
 
@@ -655,36 +656,91 @@ blank_beyond(int x, int y, int dx, int dy)
     return n * 100 / 77;
 }
 
-static boolean
+/* where the way breaks off: 3 a doorway with nothing behind it, 2 the end of a
+   corridor, 1 a corridor square whose ways on all lie together on one side (an
+   end beside a bend looks like this, and so do some bends); else 0 */
+static int
 dead_end(int x, int y)
 {
-    int i, j, n = 0;
+    int i, a, b, n = 0, turns = 0;
+    boolean on[8];
+    int c = CM(x, y);
 
+    if (c == S_ndoor || c == S_vodoor || c == S_hodoor) {
+        for (i = 0; i < 8; i += 2) {
+            a = x + xdir[i], b = y + ydir[i];
+            if (isok(a, b) && CM(a, b) == S_stone && !walkable(a, b)
+                && !is_boulder(a, b)
+                && isok(x - xdir[i], y - ydir[i])
+                && walkable(x - xdir[i], y - ydir[i]))
+                return 3;
+        }
+        return 0;
+    }
     if (!corridor(x, y) && !(is_thing(x, y) && levl[x][y].typ == CORR))
-        return FALSE;
-    for (i = -1; i <= 1; i++)
-        for (j = -1; j <= 1; j++)
-            if ((i || j) && isok(x + i, y + j)
-                && (is_boulder(x + i, y + j) || closed_dr(x + i, y + j)
-                    || walkable(x + i, y + j)))
+        return 0;
+    for (i = 0; i < 8; i++) { /* xdir, ydir go round the square */
+        a = x + xdir[i], b = y + ydir[i];
+        on[i] = isok(a, b) && (is_boulder(a, b) || closed_dr(a, b)
+                               || walkable(a, b));
+        n += on[i];
+    }
+    if (n <= 1)
+        return 2;
+    for (i = 0; i < 8; i++)
+        turns += (on[i] != on[(i + 1) % 8]);
+    return (turns == 2 && n <= 3) ? 1 : 0;
+}
+
+/* How likely something hidden is still there after n searches beside it, as a
+   share of what it was before: each search finds it one time in seven. After a
+   round of 15 a tenth is left, so another place comes first. */
+static double
+unfound(int n)
+{
+    double v = 1.0;
+
+    while (n-- > 0)
+        v *= 6.0 / 7.0;
+    return v;
+}
+
+/* the share of a wide stretch of map beyond <x,y>, in that direction, that is
+   still blank: a room fits there. 0..1 */
+static double
+blank_land(int x, int y, int dx, int dy)
+{
+    int i, j, a, b, n = 0, m = 0;
+
+    for (i = -10; i <= 10; i++)
+        for (j = -5; j <= 5; j++) {
+            a = x + dx * 11 + i, b = y + dy * 6 + j;
+            m++;
+            if (a > 1 && a < COLNO - 1 && b > 0 && b < ROWNO - 1
+                && CM(a, b) == S_stone)
                 n++;
-    return (n <= 1);
+        }
+    return (double) n / m;
 }
 
 /* how much searching from <x,y> promises, by the map alone */
 static double
 promise(int x, int y)
 {
-    double v = 0.0, k;
-    int i, j, a, b, c, n;
+    double v = 0.0, w, land = 0.0;
+    int i, j, a, b, c, n, k;
 
-    if (dead_end(x, y)) {
+    if ((k = dead_end(x, y)) != 0) {
         for (n = 0, i = 0; i < 8; i += 2) {
             b = blank_beyond(x, y, xdir[i], ydir[i]);
             if (b > n)
                 n = b;
+            w = blank_land(x, y, xdir[i], ydir[i]);
+            if (w > land)
+                land = w;
         }
-        return 3.0 * (0.3 + n / 100.0) / (1.0 + L.searched[x][y] / 15.0);
+        return (k == 3 ? 6.0 : k == 2 ? 3.0 : 1.0) * (0.3 + n / 100.0)
+               * (0.1 + land * land) * unfound(L.searched[x][y]);
     }
     for (i = -1; i <= 1; i++)
         for (j = -1; j <= 1; j++) {
@@ -693,15 +749,15 @@ promise(int x, int y)
                 continue;
             c = CM(a, b);
             if (c == S_vwall && i)
-                n = blank_beyond(a, b, i, 0);
+                n = blank_beyond(a, b, i, 0), land = blank_land(a, b, i, 0);
             else if (c == S_hwall && j)
-                n = blank_beyond(a, b, 0, j);
+                n = blank_beyond(a, b, 0, j), land = blank_land(a, b, 0, j);
             else
                 continue;
-            if (n < 45)
+            if (n < 30)
                 continue;
-            k = 1.0 + L.searched[a][b] / 10.0;
-            v += n / 100.0 / 6.0 / (k * k);
+            v += n / 100.0 / 6.0 * (0.1 + land * land)
+                 * unfound(L.searched[a][b]);
         }
     return v;
 }
@@ -716,7 +772,7 @@ best_search(int *bx, int *by)
     for (x = 1; x < COLNO; x++)
         for (y = 0; y < ROWNO; y++)
             if (dist[x][y]
-                && (v = promise(x, y) / (dist[x][y] + 12)) > best)
+                && (v = promise(x, y) / (dist[x][y] + 30)) > best)
                 best = v, *bx = x, *by = y;
     return (*bx != 0);
 }
@@ -782,19 +838,30 @@ boulder_way(int *bx, int *by)
     return (ok && *bx);
 }
 
-/* who bars the way to what is left to explore: because() and TRUE */
+/* who bars the way to what is left to explore, or (find) to the best place to
+   search: because() and TRUE */
 static boolean
-blocked_by()
+blocked_by(boolean find)
 {
     char sv[COLNO][ROWNO];
     int x, y, i, j, who = 0;
     struct monst *m = 0;
-    boolean ok;
+    boolean ok, barred = FALSE;
 
     (void) memcpy((genericptr_t) sv, (genericptr_t) avoid, sizeof sv);
     (void) memset((genericptr_t) avoid, 0, sizeof avoid);
     measure();
-    ok = pick_goal();
+    ok = find ? best_search(&S.gx, &S.gy) : pick_goal();
+    if (ok && find) {
+        for (x = S.gx, y = S.gy; x != u.ux || y != u.uy;) {
+            int a = from[x][y].x, b = from[x][y].y;
+
+            if (sv[x][y])
+                barred = TRUE;
+            x = a, y = b;
+        }
+        ok = barred;
+    }
     if (ok) {
         because("blocked", 0, 0);
         for (x = S.gx, y = S.gy; x != u.ux || y != u.uy;) {
@@ -832,7 +899,7 @@ blocked_by()
             L.close = TRUE;
             make_avoid(FALSE);
             measure();
-            S.again = pick_goal();
+            S.again = find ? (dist[S.gx][S.gy] != 0) : pick_goal();
             L.close = FALSE;
         }
     }
@@ -995,6 +1062,18 @@ find_step()
             if (!best_search(&S.sx, &S.sy)) {
                 because("nothing", 0, 0);
                 return FALSE;
+            } else if (L.searched[S.sx][S.sy] >= 2 * SEARCH_TURNS
+                       && !L.shutin) {
+                /* going round the same places: is it because somebody stands
+                   in the way to the others? Said once */
+                int sx = S.sx, sy = S.sy;
+
+                if (blocked_by(TRUE)) {
+                    L.shutin = TRUE;
+                    S.sx = 0;
+                    return FALSE;
+                }
+                S.sx = sx, S.sy = sy;
             }
         if (S.sx != u.ux || S.sy != u.uy) {
             first_step(S.sx, S.sy, &x, &y);
@@ -1324,7 +1403,7 @@ wh_explore_json()
         } else if (S.mode == WHX_FIND) {
             on = TRUE;
         } else {
-            boolean bar = blocked_by();
+            boolean bar = blocked_by(FALSE);
 
             if ((!bar || !S.again) && too_loaded())
                 S.again = FALSE;
