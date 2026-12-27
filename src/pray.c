@@ -398,7 +398,10 @@ double *val, *wt;
 }
 
 /*
- * The chance that a prayer now would fix the hero's major trouble. What only
+ * The chance that a prayer now would be heard, and fix the hero's major
+ * trouble if there is one. How far the timeout must have come down depends on
+ * the trouble (can_pray()); a curse the hero may not know of counts for
+ * nothing here, so the number does not give it away. What only
  * the timeout decides is an estimate from what the player has seen (when the
  * hero last prayed, by the odds of rnz()), not a look at u.ublesscnt. The
  * rest is can_pray() and pleased(): bad luck, an angry god, a misdeed or
@@ -410,7 +413,8 @@ wh_prayer_odds()
 {
     static double v0[ODDS_MAX], w0[ODDS_MAX], v1[ODDS_MAX], w1[ODDS_MAX];
     aligntyp god = on_altar() ? a_align(u.ux, u.uy) : u.ualign.type;
-    long ago = wh_prayed_ago(), gift = PRAYED_GIFT(u.uprayed), since;
+    long ago = wh_prayed_ago(), gift = PRAYED_GIFT(u.uprayed), since, limit;
+    boolean major = (wh_major_trouble() != 0);
     double odds = 0.0, room;
     int n0, n1, i, j, k, kick;
 
@@ -421,12 +425,19 @@ wh_prayer_odds()
         return 0;
     if (ago == -2L && !gift)
         return -1;
+    if (major) {
+        limit = 200L;
+    } else {
+        k = in_trouble();
+        limit = (k < 0 && k != TROUBLE_CURSED_ITEMS && k != TROUBLE_FUMBLING
+                 && k != TROUBLE_SADDLE) ? 100L : 0L;
+    }
     if (ago == -1L && !gift) {
         /* the timeout the game starts with is no secret */
-        odds = (moves > 100L) ? 1.0 : 0.0;
+        odds = (moves > 300L - limit) ? 1.0 : 0.0;
     } else {
         since = moves - PRAYED_TURN(u.uprayed) - gift;
-        room = 200.0 + max(since, 0L);
+        room = (double) (limit + max(since, 0L));
         /* the crowned and the demigods wait longer (pleased()) */
         kick = gift ? 0
                     : (u.uevent.udemigod ? 1 : 0)
@@ -447,8 +458,9 @@ wh_prayer_odds()
         if (odds > 0.99)
             odds = 0.99;
     }
-    /* no credit with the god: heard, and helped every other time (rnl(2)) */
-    if (u.ualign.record == 0) {
+    /* no credit with the god: heard, and helped every other time (rnl(2));
+       without a trouble pleased() raises the record first */
+    if (major && u.ualign.record == 0) {
         k = (Luck + 1) / 3;
         odds *= k ? 1.0 - 0.5 / (37 + k) : 0.5;
     }
