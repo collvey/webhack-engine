@@ -706,7 +706,9 @@ unfound(int n)
 }
 
 /* the share of a wide stretch of map beyond <x,y>, in that direction, that is
-   still blank: a room fits there. 0..1 */
+   still blank, 0..1: a room fits there. Only what lies on the map counts, so a
+   strip along its edge is worth as much as one in the middle, as long as it is
+   wide enough for a room */
 static double
 blank_land(int x, int y, int dx, int dy)
 {
@@ -715,12 +717,13 @@ blank_land(int x, int y, int dx, int dy)
     for (i = -10; i <= 10; i++)
         for (j = -5; j <= 5; j++) {
             a = x + dx * 11 + i, b = y + dy * 6 + j;
+            if (a <= 1 || a >= COLNO - 1 || b <= 0 || b >= ROWNO - 1)
+                continue;
             m++;
-            if (a > 1 && a < COLNO - 1 && b > 0 && b < ROWNO - 1
-                && CM(a, b) == S_stone)
+            if (CM(a, b) == S_stone)
                 n++;
         }
-    return (double) n / m;
+    return (m < 40) ? 0.0 : (double) n / m;
 }
 
 /* how much searching from <x,y> promises, by the map alone */
