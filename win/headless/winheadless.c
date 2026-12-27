@@ -12,6 +12,8 @@
 #include "whtutorial.h"
 #include "whestimate.h"
 extern int FDECL(wh_light_sources_json, (char *, int));
+extern int FDECL(wh_wall_arms, (int, int));
+extern int FDECL(wh_door_arms, (int, int));
 
 /* ---- MAP_FRAME "level": what level this is (protocol/level-info.md) -------
  *
@@ -846,6 +848,77 @@ note_mons_hp(void)
     if (!g_map_dirty && mons_hp_sum() != g_mons_sent) g_map_dirty = 1;
 }
 
+/* MAP_FRAME "built" (protocol/buildings.md): the buildings on the squares the
+ * map shows, as they stand and not as far as they have been seen.
+ *   "walls": 21 rows of 80 characters, '.' or a base-32 digit;
+ *   "size":  the walls of the whole level, and those that are not straight;
+ *   "under": [x,y,glyph], the ground below what covers a square. */
+static int
+wh_built_json(char *buf, int len)
+{
+    static const char dig[] = "0123456789abcdefghijklmnopqrstuv";
+    static signed char arms[ROWNO][COLNO];
+    int x, y, i, j, pos = 0, nwall = 0, nnode = 0, n = 0;
+
+#define wh_node(a) ((a) > 0 && (a) != 5 && (a) != 10)
+    for (y = 0; y < ROWNO; y++)
+        for (x = 0; x < COLNO; x++) {
+            int a = isok(x, y) ? wh_wall_arms(x, y) : -1;
+
+            arms[y][x] = (signed char) a;
+            if (a >= 0) {
+                nwall++;
+                if (!a || wh_node(a))
+                    nnode++;
+            }
+        }
+    pos += snprintf(buf + pos, len - pos, ",\"built\":{\"v\":1,\"size\":[%d,%d],\"walls\":[", nwall, nnode);
+    for (y = 0; y < ROWNO; y++) {
+        char row[COLNO + 1];
+
+        for (x = 0; x < COLNO; x++) {
+            int glyph = g_map[y][x].glyph, a = -1;
+
+            row[x] = '.';
+            if (glyph == NO_GLYPH || !isok(x, y) || glyph == cmap_to_glyph(S_stone)
+                || !(levl[x][y].seenv || wh_fullmap || (x == u.ux && y == u.uy)))
+                continue;
+            if ((a = arms[y][x]) < 0) {
+                a = wh_door_arms(x, y);
+            } else {
+                /* a corner or junction right beside: no room for a tower */
+                for (j = max(0, y - 1); j <= min(ROWNO - 1, y + 1) && a < 16; j++)
+                    for (i = max(0, x - 1); i <= min(COLNO - 1, x + 1) && a < 16; i++)
+                        if ((i != x || j != y) && wh_node(arms[j][i]))
+                            a |= 16;
+            }
+            if (a >= 0)
+                row[x] = dig[a];
+        }
+        row[COLNO] = '\0';
+        pos += snprintf(buf + pos, len - pos, "%s\"%s\"", y ? "," : "", row);
+    }
+#undef wh_node
+    pos += snprintf(buf + pos, len - pos, "],\"under\":[");
+    if (!u.uswallow)
+        for (y = 0; y < ROWNO; y++)
+            for (x = 1; x < COLNO; x++) {
+                int glyph = g_map[y][x].glyph, under;
+                struct trap *t;
+
+                if (glyph == NO_GLYPH || glyph_is_cmap(glyph)
+                    || !(levl[x][y].seenv || wh_fullmap || (x == u.ux && y == u.uy)))
+                    continue;
+                if (len - pos < 40)
+                    break;
+                t = t_at(x, y);
+                under = (t && t->tseen) ? cmap_to_glyph(trap_to_defsym(t->ttyp)) : back_to_glyph(x, y);
+                pos += snprintf(buf + pos, len - pos, "%s[%d,%d,%d]", n++ ? "," : "", x, y, under);
+            }
+    pos += snprintf(buf + pos, len - pos, "]}");
+    return pos;
+}
+
 /* M2: Emit map frame with all glyphs
  * If force is TRUE, emit even if map isn't dirty (for cursor-only updates)
  */
@@ -1037,6 +1110,8 @@ emit_map_frame_ex(int force)
     }
     if (sizeof(buf) - pos > 2048)
         pos += wh_level_info_json(buf + pos, (int) (sizeof(buf) - pos) - 8);
+    if (sizeof(buf) - pos > 8192)
+        pos += wh_built_json(buf + pos, (int) (sizeof(buf) - pos) - 8);
     pos += snprintf(buf + pos, sizeof(buf) - pos, "}");
 
     emit_event("MAP_FRAME", buf);

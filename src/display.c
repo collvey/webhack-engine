@@ -2656,4 +2656,94 @@ struct rm *lev;
     return idx;
 }
 
+/*
+ * The building on a square, for clients that draw it as a building
+ * (protocol/buildings.md). wall_angle() above picks a wall's symbol from the
+ * sides it has been seen from, so the symbol of a T wall changes while the
+ * hero looks around. Here the symbol is the one the wall has once it has been
+ * seen from every open square beside it: it depends on the level alone.
+ */
+#define wh_built(typ) \
+    (((typ) >= VWALL && (typ) <= DBWALL) || (typ) == SDOOR || (typ) == DOOR || (typ) == IRONBARS)
+
+STATIC_OVL int
+wh_typ_at(x, y)
+int x, y;
+{
+    return isok(x, y) ? (int) levl[x][y].typ : STONE;
+}
+
+/* Which sides of the wall at x,y go on as wall: 1 north, 2 east, 4 south,
+   8 west; 0 for a wall that stands alone. -1 when there is no wall. */
+int
+wh_wall_arms(x, y)
+int x, y;
+{
+    struct rm lev;
+    int typ = wh_typ_at(x, y), dx, dy, sym;
+
+    if (!((typ >= VWALL && typ < DBWALL) || typ == SDOOR))
+        return -1;
+    if (!wh_built(wh_typ_at(x, y - 1)) && !wh_built(wh_typ_at(x + 1, y))
+        && !wh_built(wh_typ_at(x, y + 1)) && !wh_built(wh_typ_at(x - 1, y)))
+        return 0;
+    if (typ == SDOOR) /* looks like the wall it is hidden in */
+        typ = levl[x][y].horizontal ? HWALL : VWALL;
+
+    lev = levl[x][y];
+    lev.typ = typ;
+    lev.seenv = 0;
+    for (dx = -1; dx <= 1; dx++)
+        for (dy = -1; dy <= 1; dy++) {
+            int t = wh_typ_at(x + dx, y + dy);
+
+            if ((dx || dy) && (!IS_ROCK(t) || t == DBWALL))
+                lev.seenv |= seenv_matrix[dy + 1][-dx + 1];
+        }
+    sym = lev.seenv ? wall_angle(&lev) : S_stone;
+    switch (sym) {
+    case S_vwall:  return 5;
+    case S_hwall:  return 10;
+    case S_tlcorn: return 6;
+    case S_trcorn: return 12;
+    case S_blcorn: return 3;
+    case S_brcorn: return 9;
+    case S_crwall: return 15;
+    case S_tuwall: return 11;
+    case S_tdwall: return 14;
+    case S_tlwall: return 13;
+    case S_trwall: return 7;
+    default:
+        break;
+    }
+    switch (typ) {
+    case VWALL:    return 5;
+    case TLCORNER: return 6;
+    case TRCORNER: return 12;
+    case BLCORNER: return 3;
+    case BRCORNER: return 9;
+    case CROSSWALL: return 15;
+    case TUWALL:   return 11;
+    case TDWALL:   return 14;
+    case TLWALL:   return 13;
+    case TRWALL:   return 7;
+    default:       return 10;
+    }
+}
+
+/* The way the wall runs that a door, a doorway, iron bars or a raised
+   drawbridge at x,y stands in: 5 north-south, 10 east-west; -1 for any
+   other square. */
+int
+wh_door_arms(x, y)
+int x, y;
+{
+    int typ = wh_typ_at(x, y);
+
+    if (typ != DOOR && typ != IRONBARS && typ != DBWALL)
+        return -1;
+    return (wh_built(wh_typ_at(x + 1, y)) + wh_built(wh_typ_at(x - 1, y))
+            >= wh_built(wh_typ_at(x, y - 1)) + wh_built(wh_typ_at(x, y + 1))) ? 10 : 5;
+}
+
 /*display.c*/
