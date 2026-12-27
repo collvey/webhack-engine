@@ -873,6 +873,7 @@ wh_interact_json()
     struct trap *t;
     struct engr *e;
     struct acts self;
+    const char *trouble;
     boolean reach = can_reach_floor(TRUE);
 
     memset(&b, 0, sizeof b);
@@ -927,6 +928,12 @@ wh_interact_json()
     jb_printf(&b, ",\"twoweap\":%s,\"hands\":%s",
               u.twoweap ? "true" : "false",
               (uwep && uswapwep) ? "true" : "false");
+    /* what the menu points out (protocol/self.md) */
+    jb_printf(&b, ",\"enhance\":%d", wh_skills_ready());
+    if ((trouble = wh_major_trouble()) != 0) {
+        jb_put(&b, ",\"trouble\":");
+        jb_str(&b, trouble);
+    }
     jb_put(&b, "},");
 
     /* underfoot */

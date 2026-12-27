@@ -1132,6 +1132,19 @@ int skill;
                           >= practice_needed_to_advance(P_SKILL(skill))));
 }
 
+/* how many skills #enhance would let the hero advance now (INTERACT
+   self.enhance, protocol/self.md) */
+int
+wh_skills_ready()
+{
+    int i, n = 0;
+
+    for (i = 0; i < P_NUM_SKILLS; i++)
+        if (can_advance(i, FALSE))
+            n++;
+    return n;
+}
+
 STATIC_OVL void
 skill_advance(skill)
 int skill;

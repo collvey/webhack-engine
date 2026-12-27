@@ -214,7 +214,7 @@ dbg_help()
         "  level                            the level menu",
         "  level flag <noteleport|hardfloor|nommap|shortsighted> [on|off]",
         "  level info                       where the hero is; on the invocation level, the vibrating square",
-        "  char level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger|prayer <n>",
+        "  char level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger|prayer|practice <n>",
         "  char poly <monster> | char unpoly",
         "  char intrinsic <name> [on|off]   telepathy, see_invisible, fast, fire_res, flying ...",
         "  char god [on|off]                cannot be hurt",
@@ -503,7 +503,7 @@ const char *line;
         return;
     }
     if (!hasn) {
-        pline("Usage: char <level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger> <n>");
+        pline("Usage: char <level|hp|hpmax|pw|pwmax|str|int|wis|dex|con|cha|luck|align|gold|hunger|prayer|practice> <n>");
         return;
     }
     if (is(what, "level")) {
@@ -563,6 +563,9 @@ const char *line;
     } else if (is(what, "prayer")) {
         /* the prayer timeout: 0 lets the next prayer be heard at once */
         u.ublesscnt = n < 0 ? 0 : (int) n;
+    } else if (is(what, "practice")) {
+        /* practice with what is wielded, by the ordinary way (use_skill) */
+        use_skill(uwep_skill_type(), n < 0 ? 0 : (int) n);
     } else {
         for (i = 0; i < SIZE(attrs); i++)
             if (is(what, attrs[i].name)) {
