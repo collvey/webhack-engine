@@ -105,6 +105,8 @@ jobs:
           node test/native/stairs.test.mjs
           node test/native/level-maps.test.mjs
           node test/native/buildings.test.mjs
+          node test/native/self-hints.test.mjs
+          node test/native/skills.test.mjs
 
       - name: Write release manifest
         run: |

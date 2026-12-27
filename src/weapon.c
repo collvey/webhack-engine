@@ -9,6 +9,7 @@
  *      code for monsters.
  */
 #include "hack.h"
+#include "whinteract.h"
 
 STATIC_DCL void FDECL(give_may_advance_msg, (int));
 STATIC_DCL boolean FDECL(could_advance, (int));
@@ -1132,6 +1133,121 @@ int skill;
                           >= practice_needed_to_advance(P_SKILL(skill))));
 }
 
+/* how many skills #enhance would let the hero advance now (INTERACT
+   self.enhance, protocol/self.md) */
+int
+wh_skills_ready()
+{
+    int i, n = 0;
+
+    for (i = 0; i < P_NUM_SKILLS; i++)
+        if (can_advance(i, FALSE))
+            n++;
+    return n;
+}
+
+/* The skills panel (protocol/skills.md): what the interface needs to know of
+   one skill. The bonuses of each level come from weapon_hit_bonus() and
+   weapon_dam_bonus() themselves, asked with the level lent for a moment. */
+
+/* an object that stands for the skill: its picture in the panel */
+int
+wh_skill_object(skill)
+int skill;
+{
+    int i = skill_names_indices[skill];
+
+    if (i > 0)
+        return i;
+    switch (skill) {
+    case P_POLEARMS:
+        return HALBERD;
+    case P_SABER:
+        return SILVER_SABER;
+    case P_HAMMER:
+        return WAR_HAMMER;
+    case P_WHIP:
+        return BULLWHIP;
+    case P_BARE_HANDED_COMBAT:
+        return LEATHER_GLOVES;
+    case P_TWO_WEAPON_COMBAT:
+        return SHORT_SWORD;
+    case P_RIDING:
+        return SADDLE;
+    default:
+        return SPE_BLANK_PAPER;
+    }
+}
+
+const char *
+wh_skill_name(skill)
+int skill;
+{
+    return P_NAME(skill);
+}
+
+/* skill slots it takes to reach `level' from the one below */
+int
+wh_skill_cost(skill, level)
+int skill, level;
+{
+    int cost, now = P_SKILL(skill);
+
+    P_SKILL(skill) = level - 1;
+    cost = slots_required(skill);
+    P_SKILL(skill) = now;
+    return cost;
+}
+
+/* to-hit and damage at `level'; FALSE for a spell school, which has none */
+boolean
+wh_skill_bonus(skill, level, hit, dam)
+int skill, level, *hit, *dam;
+{
+    struct obj wep, *uwep_now = uwep;
+    struct monst *steed_now = u.usteed;
+    boolean two_now = u.twoweap;
+    int now = P_SKILL(skill), base = 0, wtype = P_NONE, i;
+
+    if (skill >= P_FIRST_SPELL && skill <= P_LAST_SPELL)
+        return FALSE;
+    wep = zeroobj;
+    wep.oclass = FOOD_CLASS; /* no weapon: no skill of its own */
+    wep.otyp = FOOD_RATION;
+    if (skill <= P_LAST_WEAPON || skill == P_TWO_WEAPON_COMBAT) {
+        wtype = (skill == P_TWO_WEAPON_COMBAT) ? P_LONG_SWORD : skill;
+        for (i = 1; i < NUM_OBJECTS; i++)
+            if ((objects[i].oc_class == WEAPON_CLASS
+                 || objects[i].oc_class == TOOL_CLASS)
+                && abs(objects[i].oc_skill) == wtype)
+                break;
+        if (i == NUM_OBJECTS)
+            return FALSE;
+        wep.otyp = i;
+        wep.oclass = objects[i].oc_class;
+    }
+    u.usteed = (skill == P_RIDING) ? &youmonst : (struct monst *) 0;
+    u.twoweap = (skill == P_TWO_WEAPON_COMBAT);
+    if (u.twoweap) {
+        /* the lesser of the two skills counts: let it be this one */
+        uwep = &wep;
+        base = P_SKILL(wtype);
+        P_SKILL(wtype) = P_EXPERT;
+    }
+    P_SKILL(skill) = level;
+    *hit = weapon_hit_bonus(skill == P_BARE_HANDED_COMBAT ? (struct obj *) 0
+                                                          : &wep);
+    *dam = weapon_dam_bonus(skill == P_BARE_HANDED_COMBAT ? (struct obj *) 0
+                                                          : &wep);
+    P_SKILL(skill) = now;
+    if (u.twoweap)
+        P_SKILL(wtype) = base;
+    uwep = uwep_now;
+    u.usteed = steed_now;
+    u.twoweap = two_now;
+    return TRUE;
+}
+
 STATIC_OVL void
 skill_advance(skill)
 int skill;
@@ -1140,8 +1256,9 @@ int skill;
     P_SKILL(skill)++;
     u.skill_record[u.skills_advanced++] = skill;
     /* subtly change the advance message to indicate no more advancement */
-    You(_("are now %s skilled in %s."),
-        P_SKILL(skill) >= P_MAX_SKILL(skill) ? _("most") : _("more"),
+    You((P_SKILL(skill) >= P_MAX_SKILL(skill))
+            ? _("are now most skilled in %s.")
+            : _("are now more skilled in %s."),
         P_NAME(skill));
 }
 
@@ -1173,6 +1290,9 @@ enhance_weapon_skill()
     winid win;
     boolean speedy = FALSE;
 
+    /* an interface with a panel of its own shows that instead */
+    if (wh_skills_open())
+        return 0;
     if (wizard && yn(_("Advance skills without practice?")) == 'y')
         speedy = TRUE;
 
@@ -1299,6 +1419,15 @@ enhance_weapon_skill()
         }
     } while (speedy && n > 0);
     return 0;
+}
+
+/* The panel's own #enhance: one skill, chosen there. Checked again here. */
+void
+wh_skill_advance(skill)
+int skill;
+{
+    if (skill > P_NONE && skill < P_NUM_SKILLS && can_advance(skill, FALSE))
+        skill_advance(skill);
 }
 
 /*

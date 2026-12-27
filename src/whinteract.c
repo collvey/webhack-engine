@@ -873,6 +873,7 @@ wh_interact_json()
     struct trap *t;
     struct engr *e;
     struct acts self;
+    const char *trouble;
     boolean reach = can_reach_floor(TRUE);
 
     memset(&b, 0, sizeof b);
@@ -927,6 +928,12 @@ wh_interact_json()
     jb_printf(&b, ",\"twoweap\":%s,\"hands\":%s",
               u.twoweap ? "true" : "false",
               (uwep && uswapwep) ? "true" : "false");
+    /* what the menu points out (protocol/self.md) */
+    jb_printf(&b, ",\"enhance\":%d", wh_skills_ready());
+    if ((trouble = wh_major_trouble()) != 0) {
+        jb_put(&b, ",\"trouble\":");
+        jb_str(&b, trouble);
+    }
     jb_put(&b, "},");
 
     /* underfoot */
@@ -1638,6 +1645,91 @@ d_level *lev;
     jb_str(b, dungeons[lev->dnum].dname);
 }
 
+/* ------------------------------------------------------------------------
+ * SKILLS: the skills panel (protocol/skills.md)
+ * ------------------------------------------------------------------------ */
+
+/* set by the interface's first query: it has a panel, so #enhance opens it */
+static boolean skills_panel = FALSE;
+
+/* win/headless/winheadless.c */
+extern void FDECL(headless_skills, (const char *));
+
+char *
+wh_skills_json(open)
+boolean open;
+{
+    struct jb b;
+    int i, r, n = 0, m, hit, dam, sp, held;
+
+    skills_panel = TRUE;
+    memset(&b, 0, sizeof b);
+    jb_printf(&b, "{\"open\":%s,\"points\":%d,\"list\":[",
+              open ? "true" : "false", u.weapon_slots);
+    held = uwep_skill_type();
+    for (i = P_NONE + 1; i < P_NUM_SKILLS; i++) {
+        boolean spell = (i >= P_FIRST_SPELL && i <= P_LAST_SPELL);
+
+        if (P_RESTRICTED(i))
+            continue;
+        sp = spell ? wh_school_spell(i) : -1;
+        jb_printf(&b, "%s{\"id\":%d,\"k\":\"%s\",\"n\":", n++ ? "," : "", i,
+                  spell ? "spell" : i == P_RIDING ? "riding"
+                  : i == P_TWO_WEAPON_COMBAT ? "two"
+                  : i == P_BARE_HANDED_COMBAT ? "hands" : "weapon");
+        jb_str(&b, wh_skill_name(i));
+        jb_printf(&b,
+                  ",\"g\":%d,\"r\":%d,\"max\":%d,\"at\":%d,\"from\":%d,"
+                  "\"need\":%d,\"can\":%s,\"use\":%s",
+                  (i == held && uwep && !u.twoweap)
+                      ? obj_to_glyph(uwep, rn2_on_display_rng)
+                      : objnum_to_glyph(wh_skill_object(i)),
+                  P_SKILL(i), P_MAX_SKILL(i), P_ADVANCE(i),
+                  practice_needed_to_advance(P_SKILL(i) - 1),
+                  practice_needed_to_advance(P_SKILL(i)),
+                  can_advance(i, FALSE) ? "true" : "false",
+                  (i == held || (i == P_RIDING && u.usteed)) ? "true"
+                                                             : "false");
+        if (sp >= 0) {
+            jb_put(&b, ",\"sp\":");
+            jb_str(&b, nhi18n_objname(spellid(sp)) ? nhi18n_objname(spellid(sp))
+                                               : OBJ_NAME(objects[spellid(sp)]));
+        }
+        /* each level: [level, slots, to-hit, damage] or [level, slots, fail%] */
+        jb_put(&b, ",\"lv\":[");
+        m = 0;
+        /* martial artists start at Basic: nothing below it */
+        for (r = (i == P_BARE_HANDED_COMBAT
+                  && P_MAX_SKILL(i) > P_EXPERT) ? P_BASIC : P_UNSKILLED;
+             r <= P_MAX_SKILL(i); r++) {
+            jb_printf(&b, "%s[%d,%d", m++ ? "," : "", r,
+                      r > P_UNSKILLED ? wh_skill_cost(i, r) : 0);
+            if (wh_skill_bonus(i, r, &hit, &dam))
+                jb_printf(&b, ",%d,%d", hit, dam);
+            else if (sp >= 0)
+                jb_printf(&b, ",%d", wh_spell_fail_at(sp, i, r));
+            jb_put(&b, "]");
+        }
+        jb_put(&b, "]}");
+    }
+    jb_put(&b, "]}");
+    return b.p;
+}
+
+boolean
+wh_skills_open()
+{
+    char *a;
+
+    if (!skills_panel)
+        return FALSE;
+    if ((a = wh_skills_json(TRUE)) != 0) {
+        headless_skills(a);
+        free(a);
+    }
+    return TRUE;
+}
+
 /* LEVELS: the level the hero is on and those remembered */
 char *
 wh_levels_json()
@@ -1812,6 +1904,14 @@ dowhaction(VOID_ARGS)
     if (is(a, "pet")) {
         presel_clear();
         wh_pet_action(pending.line);
+        return 0;
+    }
+    /* the skills panel's button (protocol/skills.md); takes no time */
+    if (is(a, "enhance")) {
+        int skill = (int) pending.cnt;
+
+        presel_clear();
+        wh_skill_advance(skill);
         return 0;
     }
     /* one step of auto-explore (whexplore.c) */
