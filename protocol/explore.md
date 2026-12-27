@@ -45,7 +45,8 @@ Stopped (`on: false`): `why`, and `at` / `n` (where, the name in the game's lang
 `done`, `searched`, `nothing` and `blocked` also carry
 
 - `down`: stairs down are known;
-- `next`: what could be done, `[{"k":"down"|"boulder"|"door"|"search","x":,"y":,"turns":}]`. `search` is
+- `next`: what could be done, `[{"k":"down"|"thing"|"boulder"|"door"|"search","x":,"y":,"turns":}]`. `thing`: no stairs
+  down are known, and they may be under this object, which the hero has not stood on. `search` is
   chosen by the map as the hero knows it, never by what is hidden: doorways with nothing behind them
   first, then ends of corridors, then walls with blank map beyond, a wide blank before a narrow one. A round
   of 15 turns that found nothing leaves a tenth of a place's worth, so the next round goes elsewhere;

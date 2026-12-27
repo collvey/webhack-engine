@@ -125,10 +125,42 @@ check('original maps hide it more often', v.down / v.levels < a.down / a.levels 
   check('find: goes elsewhere when a place gave nothing', row <= 3, `at most ${row} rounds in a row at one place (${rows.at(-1)})`);
 }
 
+// ---- the stairs lie under something: "find" looks there before it searches walls
+{
+  const res = [];
+  for (const seed of [2, 72, 205]) { // original maps with a thing on the stairs down
+    const p = await new Play({ WH_SEED: String(seed), WH_VANILLA_MAPS: '1' }).start();
+    await p.level();
+    let turns = 0, things = 0, r;
+    for (let i = 0; i < 80; i++) {
+      r = await p.run('find'); turns += r.turns || 0;
+      if (r.next?.[0]?.k === 'thing') things++;
+      if (r.down || !r.why || r.why === 'nothing') break;
+      await p.debug('mon kill all'); await p.debug('heal');
+    }
+    res.push({ seed, down: r.down, why: r.why, turns, things });
+    await p.s.close();
+  }
+  check('find: looks under things for the stairs', res.every((r) => r.down), JSON.stringify(res));
+}
+
+// ---- hungry or hurt, with nothing left to walk to: asking again gets past it
+{
+  const p = await new Play({ WH_SEED: '1' }).start();
+  await p.level();
+  await p.debug('char hunger 40'); await p.act({ a: 'search' });
+  const a = await p.run('walk'), b = await p.run('walk'), c = await p.run('walk');
+  check('weak from hunger: said once, then the card', a.why === 'hungry' && b.why === 'done' && c.why === 'done', [a, b, c].map((r) => r.why).join());
+  await p.debug('char hp 3');
+  const d = await p.run('walk'), e = await p.run('walk'), f = await p.run('walk');
+  check('and with few hit points as well', [d, e, f].map((r) => r.why).includes('done') && f.why === 'done', [d, e, f].map((r) => r.why).join());
+  await p.s.close();
+}
+
 // ---- "find" shut in by something that does not move: says who, once
 {
   let told = 0, named = 0; const who = [];
-  for (const seed of [184, 212, 36, 37, 63]) {
+  for (const seed of [58, 69, 76, 232]) {
     const p = await new Play({ WH_SEED: String(seed), WH_VANILLA_MAPS: '1' }).start();
     await p.level();
     for (let i = 0; i < 60; i++) {
