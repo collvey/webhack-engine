@@ -57,6 +57,7 @@ node test/native/objects.test.mjs              # OBJECTS: what the hero knows of
 node test/native/stairs.test.mjs               # where each staircase leads (protocol/stairs.md), and auto-explore never climbs
 node test/native/level-maps.test.mjs           # the remembered maps of other levels (protocol/level-maps.md)
 node test/native/self-hints.test.mjs           # a skill that can be advanced, and what a prayer would fix (protocol/self.md)
+node test/native/skills.test.mjs               # the skills panel: SKILLS and the action "enhance" (protocol/skills.md)
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host
