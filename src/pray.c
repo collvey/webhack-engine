@@ -269,6 +269,64 @@ in_trouble()
     return 0;
 }
 
+/*
+ * The major trouble a prayer would be asked to fix now, as a word for the
+ * interface (INTERACT self.trouble, protocol/self.md), or NULL. The test is
+ * in_trouble() itself, so the two never disagree about what is an emergency.
+ * Held back are a curse the hero has not recognized (the word would tell),
+ * and every case where prayer is sure to fail by what the player can see:
+ * in Gehennom, and in the first 100 turns (the timeout starts at 300 and a
+ * major trouble needs 200 or less).
+ */
+const char *
+wh_major_trouble()
+{
+    if (Inhell || moves <= 100L)
+        return (const char *) 0;
+    switch (in_trouble()) {
+    case TROUBLE_STONED:
+        return "stoned";
+    case TROUBLE_SLIMED:
+        return "slimed";
+    case TROUBLE_STRANGLED:
+        return "strangled";
+    case TROUBLE_LAVA:
+        return "lava";
+    case TROUBLE_SICK:
+        return "sick";
+    case TROUBLE_STARVING:
+        return "starving";
+    case TROUBLE_REGION:
+        return "region";
+    case TROUBLE_HIT:
+        return "hit";
+    case TROUBLE_LYCANTHROPE:
+        return "lycanthrope";
+    case TROUBLE_COLLAPSING:
+        return "collapsing";
+    case TROUBLE_STUCK_IN_WALL:
+        return "stuck";
+    case TROUBLE_CURSED_LEVITATION:
+        if ((Cursed_obj(uarmf, LEVITATION_BOOTS) && uarmf->bknown)
+            || (uleft && uleft->otyp == RIN_LEVITATION && uleft->bknown)
+            || (uright && uright->otyp == RIN_LEVITATION && uright->bknown))
+            return "levitation";
+        break;
+    case TROUBLE_UNUSEABLE_HANDS:
+        /* a form without hands is no secret; a welded weapon may be one */
+        if (!welded(uwep) || uwep->bknown)
+            return "hands";
+        break;
+    case TROUBLE_CURSED_BLINDFOLD:
+        if (ublindf->bknown)
+            return "blindfold";
+        break;
+    default:
+        break;
+    }
+    return (const char *) 0;
+}
+
 /* select an item for TROUBLE_CURSED_ITEMS */
 STATIC_OVL struct obj *
 worst_cursed_item()

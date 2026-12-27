@@ -45,6 +45,10 @@ extern char *NDECL(wh_names_json_if_changed);
 /* pager.c: the name of what is shown at <x,y> */
 extern struct permonst *FDECL(lookat, (int, int, char *, char *));
 
+/* pray.c, weapon.c: what the hero's own menu points out (protocol/self.md) */
+extern const char *NDECL(wh_major_trouble);
+extern int NDECL(wh_skills_ready);
+
 /* cmd.c: replace the pending key queue (directions for prompts). */
 extern void FDECL(wh_queue_keys, (const char *));
 
