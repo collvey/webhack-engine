@@ -138,6 +138,8 @@ static struct {
     int sx, sy, sleft;   /* searching at <sx,sy> */
     boolean found;       /* searching opened a way on */
     long turns, t0;      /* turns this run has taken */
+    boolean okhungry, oklowhp; /* told, and asked again: also while there is
+                                  nothing to walk to and no turn passes */
     char lastwhy[MAXWHY]; /* the last refusal, and when */
     long lastmoves;
 } S;
@@ -588,7 +590,6 @@ static boolean
 unfit()
 {
     int hp = Upolyd ? u.mh : u.uhp, mx = Upolyd ? u.mhmax : u.uhpmax;
-    boolean asked = (S.lastwhy[0] && S.lastmoves == moves);
 
     if (u.uswallow)
         because("swallowed", 0, 0);
@@ -609,12 +610,11 @@ unfit()
         because("place", 0, 0);
     else if (S.mode != WHX_REST && near_capacity() > MOD_ENCUMBER)
         because("load", 0, 0);
-    else if (u.uhs >= WEAK && !(asked && !strcmp(S.lastwhy, "hungry"))
-             && S.t0 == moves) {
+    else if (u.uhs >= WEAK && !S.okhungry && S.t0 == moves) {
         because("hungry", 0, 0);
         S.again = TRUE;
     } else if (S.mode != WHX_REST && hp * 3 < mx && S.t0 == moves
-               && !(asked && !strcmp(S.lastwhy, "lowhp"))) {
+               && !S.oklowhp) {
         because("lowhp", 0, 0);
         S.again = TRUE;
     } else
@@ -912,6 +912,22 @@ blocked_by(boolean find)
     return ok;
 }
 
+/* a way down is at <x,y>, as far as the hero knows: seen there, maybe before
+   something came to lie on it, or stood on */
+static boolean
+way_down(int x, int y)
+{
+    int c = CM(x, y);
+    boolean stairs = (x == xdnstair && y == ydnstair)
+                     || (x == xdnladder && y == ydnladder)
+                     || (x == sstairs.sx && y == sstairs.sy && !sstairs.up);
+
+    if (x == u.ux && y == u.uy)
+        return stairs;
+    return (c == S_dnstair || c == S_dnladder
+            || (is_thing(x, y) && (L.down[x][y] || (stairs && been_at(x, y)))));
+}
+
 /* is there more to see, or a way down, behind a gap the hero is too loaded
    for? because() and the gap */
 static boolean
@@ -927,8 +943,7 @@ too_loaded()
         for (x = 1; x < COLNO && !gx; x++)
             for (y = 0; y < ROWNO; y++)
                 if (dist[x][y] > 1
-                    && (CM(x, y) == S_dnstair || CM(x, y) == S_dnladder
-                        || (L.down[x][y] && is_thing(x, y)))) {
+                    && way_down(x, y)) {
                     gx = x, gy = y;
                     break;
                 }
@@ -1026,13 +1041,42 @@ search_here()
     (void) dosearch();
 }
 
-/* a step of "find": boulders, then locked doors, then searching */
+/* no way down is known: it may be under something. The nearest thing on the
+   floor of a room that the hero has not stood on */
+static boolean
+under_what(int *bx, int *by)
+{
+    int x, y, best = 0;
+
+    *bx = *by = 0;
+    for (x = 1; x < COLNO; x++)
+        for (y = 0; y < ROWNO; y++) {
+            if (way_down(x, y))
+                return FALSE;
+            if (dist[x][y] && is_thing(x, y) && !been_at(x, y)
+                && (x != u.ux || y != u.uy) && levl[x][y].typ != CORR
+                && !inside_shop(x, y) && (!best || dist[x][y] < best))
+                best = dist[x][y], *bx = x, *by = y;
+        }
+    if (Is_botlevel(&u.uz))
+        *bx = 0; /* nothing to look for */
+    return (*bx != 0);
+}
+
+/* a step of "find": what may lie on the stairs, then boulders, then locked
+   doors, then searching */
 static boolean
 find_step()
 {
     int x, y, dx, dy, kx, ky;
 
     if (S.sleft <= 0) {
+        if (under_what(&dx, &dy)) {
+            first_step(dx, dy, &x, &y);
+            S.tx = x, S.ty = y;
+            walk_to(x, y);
+            return TRUE;
+        }
         if (boulder_way(&x, &y)) {
             pushing = TRUE;
             measure();
@@ -1112,6 +1156,12 @@ int mode, fresh, items;
     S.hs = u.uhs;
     assign_level(&S.lev, &u.uz);
     if (fresh) {
+        if (S.lastmoves != moves || S.turns > 0)
+            S.okhungry = S.oklowhp = FALSE;
+        if (S.lastmoves == moves && !strcmp(S.lastwhy, "hungry"))
+            S.okhungry = TRUE;
+        if (S.lastmoves == moves && !strcmp(S.lastwhy, "lowhp"))
+            S.oklowhp = TRUE;
         S.t0 = moves;
         S.wait = S.stuck = 0;
         S.strug = (u.utrap != 0);
@@ -1221,25 +1271,20 @@ put_place(struct xb *b, int *n, const char *k, int x, int y, int turns)
 static void
 put_next(struct xb *b)
 {
-    int x, y, n = 0, dx, dy, kx, ky, c;
+    int x, y, n = 0, dx, dy, kx, ky;
     boolean down = FALSE;
 
     xb_put(b, ",\"next\":[");
     for (x = 1; x < COLNO; x++)
         for (y = 0; y < ROWNO; y++) {
-            c = CM(x, y);
-            if ((x == u.ux && y == u.uy)
-                    ? ((x == xdnstair && y == ydnstair)
-                       || (x == xdnladder && y == ydnladder)
-                       || (x == sstairs.sx && y == sstairs.sy
-                           && !sstairs.up))
-                    : (c == S_dnstair || c == S_dnladder
-                       || (L.down[x][y] && is_thing(x, y)))) {
+            if (way_down(x, y)) {
                 put_place(b, &n, "down", x, y,
                           dist[x][y] ? dist[x][y] - 1 : 0);
                 down = TRUE;
             }
         }
+    if (under_what(&x, &y))
+        put_place(b, &n, "thing", x, y, dist[x][y] - 1);
     if (boulder_way(&x, &y))
         {
         int i, j, near = 0;
@@ -1404,7 +1449,11 @@ wh_explore_json()
         } else if (S.why[0]) {
             ;
         } else if (S.mode == WHX_FIND) {
-            on = TRUE;
+            if (way_down(u.ux, u.uy) && !L.down[u.ux][u.uy]) {
+                L.down[u.ux][u.uy] = 1; /* it was under something */
+                because("done", 0, 0);
+            } else
+                on = TRUE;
         } else {
             boolean bar = blocked_by(FALSE);
 
