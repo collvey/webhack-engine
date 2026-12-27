@@ -30,6 +30,10 @@ extern const char *NDECL(wh_action_cmd);
 extern int NDECL(dowhaction);
 /* LOOKAT: the far-look text of a map square, as JSON (caller frees). */
 extern char *FDECL(wh_lookat_json, (const char *));
+/* LEVELS and LEVEL_MAP (protocol/level-maps.md): the levels whose maps the
+   hero remembers, and one of those maps; caller frees */
+extern char *NDECL(wh_levels_json);
+extern char *FDECL(wh_level_map_json, (const char *));
 /* OBJECTS (WebHack-Steam#189): the hero's knowledge of every object type
    with looks of its own, when it changed since the last call (else NULL;
    caller frees). */
