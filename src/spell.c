@@ -1908,4 +1908,30 @@ struct obj *obj;
     return;
 }
 
+/* the skills panel (protocol/skills.md) */
+int
+wh_school_spell(skill)
+int skill;
+{
+    int i, best = -1;
+
+    for (i = 0; i < MAXSPELL && spellid(i) != NO_SPELL; i++)
+        if (spell_skilltype(spellid(i)) == skill && spellknow(i) > 0
+            && (best < 0 || spellev(i) > spellev(best)))
+            best = i;
+    return best;
+}
+
+int
+wh_spell_fail_at(spell, skill, level)
+int spell, skill, level;
+{
+    int fail, now = P_SKILL(skill);
+
+    P_SKILL(skill) = level;
+    fail = 100 - percent_success(spell);
+    P_SKILL(skill) = now;
+    return fail;
+}
+
 /*spell.c*/

@@ -48,6 +48,20 @@ extern struct permonst *FDECL(lookat, (int, int, char *, char *));
 /* pray.c, weapon.c: what the hero's own menu points out (protocol/self.md) */
 extern const char *NDECL(wh_major_trouble);
 extern int NDECL(wh_skills_ready);
+/* SKILLS (protocol/skills.md): every skill of the hero, as JSON (caller
+   frees). wh_skills_open(): #enhance was given; TRUE when the interface has
+   a panel for it, which then opens. */
+extern char *FDECL(wh_skills_json, (BOOLEAN_P));
+extern boolean NDECL(wh_skills_open);
+extern int FDECL(wh_skill_object, (int));
+extern const char *FDECL(wh_skill_name, (int));
+extern int FDECL(wh_skill_cost, (int, int));
+extern boolean FDECL(wh_skill_bonus, (int, int, int *, int *));
+extern void FDECL(wh_skill_advance, (int));
+/* spell.c: the hero's hardest known spell of a school, or -1; its failure
+   rate were the school's skill at `level' */
+extern int FDECL(wh_school_spell, (int));
+extern int FDECL(wh_spell_fail_at, (int, int, int));
 
 /* cmd.c: replace the pending key queue (directions for prompts). */
 extern void FDECL(wh_queue_keys, (const char *));
