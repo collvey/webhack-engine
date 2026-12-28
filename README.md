@@ -55,6 +55,7 @@ node test/native/effects-events.test.mjs       # MISSILE and REVEAL: things in f
 node test/native/explore.test.mjs              # auto-explore, and stairs that can be reached (protocol/explore.md)
 node test/native/objects.test.mjs              # OBJECTS: what the hero knows of object types (looks, names)
 node test/native/stairs.test.mjs               # where each staircase leads (protocol/stairs.md), and auto-explore never climbs
+node test/native/demo.test.mjs                 # where the free demo ends (protocol/demo.md)
 node test/native/level-maps.test.mjs           # the remembered maps of other levels (protocol/level-maps.md)
 node test/native/buildings.test.mjs            # walls and doors as they stand, whatever has been seen (protocol/buildings.md)
 node test/native/self-hints.test.mjs           # a skill that can be advanced, and what a prayer would fix (protocol/self.md)

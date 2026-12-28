@@ -7,6 +7,7 @@
  *   WH_LANG=zh-CN                                    the game text language
  *   WH_SEED=<n>                                      the random numbers start from n (wasm_stubs.c)
  *   WH_VANILLA_MAPS=1                                levels as the original makes them
+ *   WH_DEMO_LEVELS=<n>                               the main dungeon ends at level n (whdemo.c)
  *   WH_BLIND=1                                       the "blind" option (Zen conduct)
  */
 #include "hack.h"
