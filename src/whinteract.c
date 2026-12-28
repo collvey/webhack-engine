@@ -938,8 +938,7 @@ wh_interact_json()
         jb_str(&b, trouble);
     }
     jb_printf(&b, ",\"prayed\":%ld", wh_prayed_ago());
-    if (odds >= 0)
-        jb_printf(&b, ",\"odds\":%d", odds);
+    jb_printf(&b, ",\"odds\":%d", odds);
     jb_put(&b, "},");
 
     /* underfoot */
