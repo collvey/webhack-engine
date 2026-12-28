@@ -11,6 +11,7 @@
 #include "whnote.h"     /* NOTE events for the effects pack (WebHack-Steam#77) */
 #include "whtutorial.h"
 #include "whestimate.h"
+#include "whdemo.h"
 extern int FDECL(wh_light_sources_json, (char *, int));
 extern int FDECL(wh_wall_arms, (int, int));
 extern int FDECL(wh_door_arms, (int, int));
@@ -1761,6 +1762,11 @@ emit_interact_if_command(void)
         o = wh_explore_json();
         if (o) {
             emit_event("EXPLORE", o);
+            free(o);
+        }
+        o = wh_demo_json(); /* protocol/demo.md */
+        if (o) {
+            emit_event("DEMO", o);
             free(o);
         }
         j = wh_interact_json();

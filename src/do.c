@@ -6,6 +6,7 @@
 /* Contains code for 'd', 'D' (drop), '>', '<' (up, down) */
 
 #include "hack.h"
+#include "whdemo.h"
 #include "whnote.h"
 #include "whdebug.h"
 #include "lev.h"
@@ -1060,6 +1061,10 @@ dodown()
         You(_("are held back by your pet!"));
         return 0;
     }
+
+    /* the free demo ends at this level: the client says so (whdemo.c) */
+    if (wh_demo_stops_descent())
+        return 0;
 
     if (trap) {
         const char *down_or_thru = trap->ttyp == HOLE ? _("down") : _("through");
