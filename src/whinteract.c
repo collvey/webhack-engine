@@ -874,6 +874,7 @@ wh_interact_json()
     struct engr *e;
     struct acts self;
     const char *trouble;
+    int odds;
     boolean reach = can_reach_floor(TRUE);
 
     memset(&b, 0, sizeof b);
@@ -930,18 +931,15 @@ wh_interact_json()
               (uwep && uswapwep) ? "true" : "false");
     /* what the menu points out (protocol/self.md) */
     jb_printf(&b, ",\"enhance\":%d", wh_skills_ready());
-    if ((trouble = wh_major_trouble()) != 0) {
-        int odds = wh_prayer_odds();
-
-        /* a prayer sure to fail is nothing to point out */
-        if (odds) {
-            jb_put(&b, ",\"trouble\":");
-            jb_str(&b, trouble);
-            jb_printf(&b, ",\"prayed\":%ld", wh_prayed_ago());
-            if (odds > 0)
-                jb_printf(&b, ",\"odds\":%d", odds);
-        }
+    odds = wh_prayer_odds();
+    /* a prayer sure to fail is nothing to point out */
+    if (odds && (trouble = wh_major_trouble()) != 0) {
+        jb_put(&b, ",\"trouble\":");
+        jb_str(&b, trouble);
     }
+    jb_printf(&b, ",\"prayed\":%ld", wh_prayed_ago());
+    if (odds >= 0)
+        jb_printf(&b, ",\"odds\":%d", odds);
     jb_put(&b, "},");
 
     /* underfoot */
