@@ -403,8 +403,8 @@ double *val, *wt;
  * the trouble (can_pray()); a curse the hero may not know of counts for
  * nothing here, so the number does not give it away. What only
  * the timeout decides is an estimate from what the player has seen (when the
- * hero last prayed, by the odds of rnz()), not a look at u.ublesscnt. The
- * rest is can_pray() and pleased(): bad luck, an angry god, a misdeed or
+ * hero last prayed, by the odds of rnz()), not a look at u.ublesscnt; only a
+ * save that never kept the turn leaves nothing else to go by. The rest is can_pray() and pleased(): bad luck, an angry god, a misdeed or
  * another god's altar mean no.
  */
 #define ODDS_MAX 400
@@ -423,8 +423,6 @@ wh_prayer_odds()
         || (is_demon(youmonst.data) && god != A_CHAOTIC)
         || (is_undead(youmonst.data) && god == A_LAWFUL))
         return 0;
-    if (ago == -2L && !gift)
-        return -1;
     if (major) {
         limit = 200L;
     } else {
@@ -435,6 +433,11 @@ wh_prayer_odds()
     if (ago == -1L && !gift) {
         /* the timeout the game starts with is no secret */
         odds = (moves > 300L - limit) ? 1.0 : 0.0;
+    } else if (ago == -2L && !gift) {
+        /* a save from before the turn was kept, and something godly was done:
+           a prayer, or only things dropped on an altar. Nothing the player
+           could be told an estimate from: the timeout itself answers */
+        odds = ((long) u.ublesscnt <= limit) ? 1.0 : 0.0;
     } else {
         since = moves - PRAYED_TURN(u.uprayed) - gift;
         room = (double) (limit + max(since, 0L));
