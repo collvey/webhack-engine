@@ -3383,4 +3383,304 @@ int threat;
     return FALSE;
 }
 
+/* ------------------------------------------------------------------------
+ * WebHack: what eating this would do to the hero now, for the interface's
+ * tooltip of "eat" (protocol/food.md).  Mirrors eatcorpse(), cprefx(),
+ * cpostfx(), doeat() and fpostfx() above, changes nothing and draws no
+ * random numbers.  A curse, a tin's contents or an egg's kind that the hero
+ * does not know is not given away.
+ * ------------------------------------------------------------------------ */
+
+static void
+wh_food_add(f, k, pct)
+struct wh_food *f;
+const char *k;
+int pct;
+{
+    if (pct > 0 && f->n < WH_FOOD_MAX) {
+        f->k[f->n] = k;
+        f->pct[f->n++] = pct;
+    }
+}
+
+/* flesh of a monster: a corpse, or what is known to be in a tin */
+static void
+wh_food_flesh(f, pm)
+struct wh_food *f;
+int pm;
+{
+    static const struct {
+        int prop;
+        const char *k;
+    } intr[] = { { FIRE_RES, "fire" }, { COLD_RES, "cold" },
+                 { SLEEP_RES, "sleep" }, { SHOCK_RES, "shock" },
+                 { POISON_RES, "poison" }, { DISINT_RES, "disint" },
+                 { TELEPORT, "teleport" },
+                 { TELEPORT_CONTROL, "teleportControl" },
+                 { TELEPAT, "telepathy" } };
+    struct permonst *ptr = &mons[pm];
+    boolean mimics = (youmonst.data->mlet != S_MIMIC && !Unchanging);
+    int i;
+
+    f->mon = pm;
+    /* cprefx() */
+    if (is_rider(ptr))
+        wh_food_add(f, "rider", 100);
+    if (flesh_petrifies(ptr) && !Stone_resistance
+        && !poly_when_stoned(youmonst.data))
+        wh_food_add(f, "stone", 100);
+    if (pm == PM_GREEN_SLIME && !Unchanging && !slimeproof(youmonst.data))
+        wh_food_add(f, "slime", 100);
+    if (!CANNIBAL_ALLOWED()) {
+        if (your_race(ptr) || (Upolyd && same_race(youmonst.data, ptr))
+            || (u.ulycn >= LOW_PM && were_beastie(pm) == u.ulycn))
+            wh_food_add(f, "cannibal", 100);
+        if (pm == PM_LITTLE_DOG || pm == PM_DOG || pm == PM_LARGE_DOG
+            || pm == PM_KITTEN || pm == PM_HOUSECAT || pm == PM_LARGE_CAT)
+            wh_food_add(f, "pet", 100);
+    }
+    if (Stoned && (pm == PM_LIZARD || acidic(ptr)))
+        wh_food_add(f, "+unstone", 100);
+    if (Role_if(PM_MONK) && !vegetarian(ptr))
+        wh_food_add(f, "monk", 100);
+    /* cpostfx() */
+    switch (pm) {
+    case PM_NEWT:
+        wh_food_add(f, "+newt", 100);
+        return;
+    case PM_WRAITH:
+        wh_food_add(f, "+wraith", 100);
+        return;
+    case PM_HUMAN_WERERAT:
+    case PM_HUMAN_WEREJACKAL:
+    case PM_HUMAN_WEREWOLF:
+        wh_food_add(f, "were", 100);
+        return;
+    case PM_STALKER:
+        wh_food_add(f, "+invisible", 100);
+        /*FALLTHRU*/
+    case PM_YELLOW_LIGHT:
+    case PM_GIANT_BAT:
+    case PM_BAT:
+        wh_food_add(f, "stun", 100);
+        return;
+    case PM_GIANT_MIMIC:
+    case PM_LARGE_MIMIC:
+    case PM_SMALL_MIMIC:
+        if (mimics)
+            wh_food_add(f, "mimic", 100);
+        return;
+    case PM_QUANTUM_MECHANIC:
+        wh_food_add(f, (HFast & INTRINSIC) ? "slow" : "+fast", 100);
+        return;
+    case PM_LIZARD:
+        if ((HStun & TIMEOUT) > 2 || (HConfusion & TIMEOUT) > 2)
+            wh_food_add(f, "+lizard", 100);
+        return;
+    case PM_CHAMELEON:
+    case PM_DOPPELGANGER:
+    case PM_SANDESTIN:
+        if (!Unchanging)
+            wh_food_add(f, "poly", 100);
+        return;
+    case PM_DISENCHANTER:
+        wh_food_add(f, "disenchant", 100);
+        return;
+    case PM_NURSE:
+        wh_food_add(f, "+nurse", 100);
+        break;
+    case PM_MIND_FLAYER:
+    case PM_MASTER_MIND_FLAYER:
+        if (ABASE(A_INT) < ATTRMAX(A_INT))
+            wh_food_add(f, "+brain", 50);
+        break;
+    default:
+        break;
+    }
+    if (dmgtype(ptr, AD_STUN) || dmgtype(ptr, AD_HALU)
+        || pm == PM_VIOLET_FUNGUS)
+        wh_food_add(f, "hallu", 100);
+    /* the intrinsics it can give that the hero lacks; the chance of each is
+       in the interface's own table (one of them is drawn, then givit()) */
+    if (is_giant(ptr) && ABASE(A_STR) < ATTRMAX(A_STR))
+        f->gain[f->ngain++] = "str";
+    for (i = 0; i < SIZE(intr); i++)
+        if (intrinsic_possible(intr[i].prop, ptr)
+            && !(u.uprops[intr[i].prop].intrinsic & INTRINSIC))
+            f->gain[f->ngain++] = intr[i].k;
+}
+
+void
+wh_food_facts(obj, f)
+struct obj *obj;
+struct wh_food *f;
+{
+    struct obj tmp;
+    int r, base, left, bad = 0, sick = 0, pm = obj->corpsenm;
+    boolean corpse = (obj->otyp == CORPSE || obj->globby),
+            cursed = (obj->bknown && obj->cursed),
+            blessed = (obj->bknown && obj->blessed);
+    long h;
+
+    (void) memset((genericptr_t) f, 0, sizeof *f);
+    f->mon = NON_PM;
+    f->nut = f->time = f->after = -1;
+
+    if (obj->otyp == TIN) {
+        if (cursed)
+            wh_food_add(f, "tinCursed", 100);
+        if (!obj->known) {
+            wh_food_add(f, "tinUnknown", 100);
+            return;
+        }
+        if (obj->spe == 1) {
+            f->nut = cursed ? 201 : blessed ? 600 : 401;
+            wh_food_add(f, cursed ? "strLoss" : "+str", 100);
+        } else if (pm == NON_PM) {
+            f->nut = 0;
+        } else {
+            /* how it was prepared shows once cknown; a curse rots it */
+            if (obj->cknown && obj->spe < 0 && -obj->spe - 1 < TTSZ - 1) {
+                r = -obj->spe - 1;
+                f->nut = (tintxts[r].nut > 0) ? tintxts[r].nut : 0;
+                if (tintxts[r].nut < 0 && !cursed)
+                    wh_food_add(f, "vomit", 100);
+                if (tintxts[r].greasy)
+                    wh_food_add(f, "greasy", 100);
+            }
+            wh_food_flesh(f, pm);
+        }
+        goto fed;
+    }
+
+    if (obj->oclass != FOOD_CLASS) { /* a polymorphed hero's odd meals */
+        f->nut = (obj->oclass == COIN_CLASS)
+                     ? (obj->quan > 200000L ? 2000 : (int) (obj->quan / 100L))
+                     : (obj->oclass == BALL_CLASS || obj->oclass == CHAIN_CLASS)
+                           ? weight(obj)
+                           : objects[obj->otyp].oc_nutrition;
+        f->time = 1;
+        if (obj->oclass == WEAPON_CLASS && obj->opoisoned
+            && !Poison_resistance)
+            wh_food_add(f, "poison", 100);
+        goto fed;
+    }
+
+    tmp = *obj; /* obj_nutrition() may correct oeaten */
+    base = (int) obj_nutrition(&tmp);
+    left = tmp.oeaten ? (int) tmp.oeaten : base;
+    f->nut = left;
+    f->time = corpse
+                  ? 3 + ((obj->globby ? (int) obj->owt : (int) mons[pm].cwt)
+                         >> 6)
+                  : objects[obj->otyp].oc_delay;
+    if (base > 0)
+        f->time = rounddiv(f->time * (long) left, base);
+    if (f->time < 1)
+        f->time = 1;
+
+    if (corpse) {
+        struct permonst *ptr = &mons[pm];
+        boolean stops = (pm == PM_ACID_BLOB
+                         || (flesh_petrifies(ptr) && !Stone_resistance
+                             && !poly_when_stoned(youmonst.data))
+                         || (pm == PM_GREEN_SLIME && !Slimed && !Unchanging
+                             && !slimeproof(youmonst.data)));
+
+        if (!nonrotting_corpse(pm)) {
+            long age = monstermoves - peek_at_iced_corpse_age(obj), rotted;
+
+            /* over the twenty values of rn2(20) in eatcorpse() */
+            for (r = 0; r < 20; r++) {
+                rotted = age / (10L + r) + (cursed ? 2L : blessed ? -2L : 0L);
+                if (rotted > 5L && !stops)
+                    bad += 5;
+                else if (rotted > 5L)
+                    sick += 5;
+                else if (rotted > 3L)
+                    sick += 4;
+            }
+            f->rot = 14; /* !rn2(7) */
+        }
+        if (bad && !Sick_resistance)
+            wh_food_add(f, "tainted", bad);
+        if (acidic(ptr) && !Acid_resistance) {
+            wh_food_add(f, "acid", 100 - bad);
+            f->rot = 0;
+        } else {
+            if (poisonous(ptr)) {
+                if (!Poison_resistance)
+                    wh_food_add(f, "poison", (100 - bad) * 4 / 5);
+                sick /= 5;
+                f->rot /= 5;
+            }
+            if (!Sick_resistance)
+                wh_food_add(f, "sick", sick);
+        }
+        wh_food_flesh(f, pm);
+        goto fed;
+    }
+
+    /* other food: doeat() */
+    if (obj->otyp != FORTUNE_COOKIE) {
+        if (cursed)
+            f->rot = 100;
+        else if (!nonrotting_food(obj->otyp)
+                 && monstermoves - obj->age > (blessed ? 50L : 30L))
+            f->rot = 14;
+    }
+    switch (obj->otyp) {
+    case EGG:
+        if (!obj->known)
+            wh_food_add(f, "eggUnknown", 100);
+        else if (pm >= LOW_PM && flesh_petrifies(&mons[pm])
+                 && !Stone_resistance && !poly_when_stoned(youmonst.data))
+            wh_food_add(f, "stone", 100);
+        break;
+    case TRIPE_RATION:
+        if (!(carnivorous(youmonst.data) && !humanoid(youmonst.data))
+            && !maybe_polyd(is_orc(youmonst.data), Race_if(PM_ORC))
+            && !CANNIBAL_ALLOWED())
+            wh_food_add(f, "vomit", 50);
+        break;
+    case CLOVE_OF_GARLIC:
+        if (is_undead(youmonst.data))
+            wh_food_add(f, "vomit", 100);
+        break;
+    case APPLE:
+        if (cursed && !Sleep_resistance)
+            wh_food_add(f, "sleep", 100);
+        break;
+    case LUMP_OF_ROYAL_JELLY:
+        wh_food_add(f, cursed ? "strLoss" : "+str", 100);
+        wh_food_add(f, cursed ? "hurt" : "+heal", 100);
+        break;
+    case SPRIG_OF_WOLFSBANE:
+        wh_food_add(f, "+unwere", 100);
+        break;
+    case CARROT:
+        wh_food_add(f, "+unblind", 100);
+        break;
+    case EUCALYPTUS_LEAF:
+        if (!cursed)
+            wh_food_add(f, "+unsick", 100);
+        break;
+    default:
+        break;
+    }
+    if (Role_if(PM_MONK) && objects[obj->otyp].oc_material == FLESH
+        && obj->otyp != EGG)
+        wh_food_add(f, "monk", 100);
+
+ fed:
+    if (f->nut < 0)
+        return;
+    h = (long) u.uhunger + f->nut;
+    f->after = (h > 1000L) ? SATIATED : (h > 150L) ? NOT_HUNGRY
+                           : (h > 50L) ? HUNGRY : (h > 0L) ? WEAK : FAINTING;
+    /* lesshungry(): only a meal begun when satiated can choke */
+    if (u.uhs == SATIATED && h >= 2000L && !Breathless)
+        wh_food_add(f, "choke", 100);
+}
+
 /*eat.c*/

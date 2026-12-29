@@ -90,4 +90,21 @@ extern int FDECL(wh_presel_pay, (struct obj *));
 /* do_name.c: name the monster at the chosen square */
 extern void NDECL(do_mname);
 
+/* What eating something would do to the hero now (src/eat.c, protocol/food.md).
+   A key that starts with '+' is good news, the others are warnings. */
+#define WH_FOOD_MAX 16
+struct wh_food {
+    int mon;   /* the monster whose flesh it is, or NON_PM */
+    int nut;   /* nutrition left in it; -1 not known */
+    int time;  /* turns to eat it; -1 not known (a tin) */
+    int after; /* the hero's hunger state after it (u.uhs); -1 not known */
+    int rot;   /* chance in percent of a rotten bite */
+    int n;
+    const char *k[WH_FOOD_MAX];
+    int pct[WH_FOOD_MAX];
+    int ngain;
+    const char *gain[12]; /* intrinsics it can give that the hero lacks */
+};
+extern void FDECL(wh_food_facts, (struct obj *, struct wh_food *));
+
 #endif /* WHINTERACT_H */
