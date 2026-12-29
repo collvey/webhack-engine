@@ -609,7 +609,7 @@ boolean pets_only; /* true for ascension or final escape */
             } else if (mtmp->meating || mtmp->mtrapped) {
                 if (canseemon(mtmp))
                     pline(_("%s is still %s."), Monnam(mtmp),
-                          mtmp->meating ? _("eating") : _("trapped"));
+                          mtmp->meating ? NC_("still", "eating") : NC_("still", "trapped"));
                 stay_behind = TRUE;
             } else if (mon_has_amulet(mtmp)) {
                 if (canseemon(mtmp))
@@ -1004,7 +1004,7 @@ boolean was_dead;
     if (!mtmp->mtame) {
         if (!quietly && canspotmon(mtmp))
             pline(_("%s %s."), Monnam(mtmp),
-                  mtmp->mpeaceful ? _("is no longer tame") : _("has become feral"));
+                  mtmp->mpeaceful ? NC_("tame", "is no longer tame") : NC_("tame", "has become feral"));
         newsym(mtmp->mx, mtmp->my);
         /* a life-saved monster might be leashed;
            don't leave it that way if it's no longer tame */

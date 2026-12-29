@@ -290,7 +290,7 @@ found:
         && !(by_descr && label_known(new_obj->otyp, invent))
         /* and Luck might override after both checks have failed */
         && rnl(Role_if(PM_WIZARD) ? 5 : 15)) {
-        You(_("%s to write that."), by_descr ? _("fail") : _("don't know how"));
+        You(_("%s to write that."), by_descr ? NC_("write", "fail") : _("don't know how"));
         /* scrolls disappear, spellbooks don't */
         if (paper->oclass == SPBOOK_CLASS) {
             You(

@@ -744,7 +744,7 @@ int alter_type;
         if (learn_bknown)
             set_bknown(obj, 1);
         verbalize(_("You %s %s %s, you pay for %s!"),
-                  _(alteration_verbs[alter_type]), those, simpleonames(obj),
+                  NC_("alter", alteration_verbs[alter_type]), those, simpleonames(obj),
                   them);
         bill_dummy_object(obj);
         break;
@@ -753,7 +753,7 @@ int alter_type;
             obj->bknown = 1; /* ok to bypass set_bknown() here */
         if (costly_spot(u.ux, u.uy) && objroom == *u.ushops) {
             verbalize(_("You %s %s, you pay for %s!"),
-                      _(alteration_verbs[alter_type]), those, them);
+                      NC_("alter", alteration_verbs[alter_type]), those, them);
             bill_dummy_object(obj);
         } else {
             (void) stolen_value(obj, ox, oy, FALSE, FALSE);
@@ -2963,9 +2963,9 @@ struct obj *otmp2;
                            && (otmp2->ox != u.ux || otmp2->oy != u.uy));
 
             pline(_("The %s%s coalesce%s."),
-                  (onfloor && adj) ? _("adjacent ") : "",
+                  (onfloor && adj) ? NC_("coalesce", "adjacent ") : "",
                   makeplural(obj_typename(otmp->otyp)),
-                  inpack ? _(" inside your pack") : "");
+                  inpack ? NC_("coalesce", " inside your pack") : "");
         }
     } else {
         You_hear(_("a faint sloshing sound."));

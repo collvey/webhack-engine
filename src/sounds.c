@@ -162,11 +162,11 @@ dosounds()
                     break;
                 case 1:
                     pline_The(_("%s on the back of your %s %s up."), hair,
-                              body_part(NECK), vtense(hair, _("stand")));
+                              body_part(NECK), vtense(hair, NC_("hair", "stand")));
                     break;
                 case 2:
                     pline_The(_("%s on your %s %s to stand up."), hair,
-                              body_part(HEAD), vtense(hair, _("seem")));
+                              body_part(HEAD), vtense(hair, NC_("hair", "seem")));
                     break;
                 }
                 return;

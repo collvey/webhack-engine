@@ -400,7 +400,9 @@ invault()
         gsensed = !canspotmon(guard);
         if (!gsensed)
             pline(_("Suddenly one of the Vault's %s enters!"),
-                  makeplural(guard->data->mname));
+                  makeplural(nhi18n_monname(monsndx(guard->data))
+                             ? nhi18n_monname(monsndx(guard->data))
+                             : guard->data->mname));
         else
             pline(_("Someone else has entered the Vault."));
         newsym(guard->mx, guard->my);
@@ -486,7 +488,7 @@ invault()
         }
         if (Deaf)
             pline(_("%s doesn't %srecognize you."), noit_Monnam(guard),
-                    (Blind) ? "" : _("appear to "));
+                    (Blind) ? "" : NC_("guard", "appear to "));
         else
             verbalize(_("I don't know you."));
         umoney = money_cnt(invent);
@@ -501,7 +503,7 @@ invault()
                 if (Deaf) {
                     if (!Blind)
                         pline(_("%s glares at you%s."), noit_Monnam(guard),
-                              invent ? _("r stuff") : "");
+                              invent ? NC_("guard", "r stuff") : "");
                 } else {
                    verbalize(_("You have hidden gold."));
                 }
@@ -725,8 +727,8 @@ int goldx, goldy; /* <gold->ox, gold->oy> */
             Strcpy(monnambuf, "Someone");
         pline(_("%s%s picks up the gold%s."), _(monnambuf),
               (grd->mpeaceful && EGD(grd)->warncnt > 5)
-                 ? _(" calms down and") : "",
-              under_u ? _(" from beneath you") : "");
+                 ? NC_("guard", " calms down and") : "",
+              under_u ? NC_("guard", " from beneath you") : "");
     }
 
     /* if guard was moved to get the gold, move him back */
@@ -791,7 +793,7 @@ register struct monst *grd;
     if (egrd->witness) {
         if (!Deaf)
             verbalize(_("How dare you %s that gold, scoundrel!"),
-                      (egrd->witness & GD_EATGOLD) ? _("consume") : _("destroy"));
+                      (egrd->witness & GD_EATGOLD) ? NC_("guard", "consume") : NC_("guard", "destroy"));
         egrd->witness = 0;
         grd->mpeaceful = 0;
         return -1;
@@ -804,8 +806,8 @@ register struct monst *grd;
             if (egrd->warncnt == 3 && !Deaf)
                 verbalize(_("I repeat, %sfollow me!"),
                           u_carry_gold
-                              ? (!umoney ? _("drop that hidden money and ")
-                                         : _("drop that money and "))
+                              ? (!umoney ? NC_("guard", "drop that hidden money and ")
+                                         : NC_("guard", "drop that money and "))
                               : "");
             if (egrd->warncnt == 7) {
                 m = grd->mx;

@@ -1387,7 +1387,7 @@ int after; /* this is extra fast monster movement */
             const char *what = o ? distant_name(o, doname) : something;
 
             pline(_("%s %s reluctantly over %s."), noit_Monnam(mtmp),
-                  vtense((char *) 0, locomotion(mtmp->data, _("step"))), what);
+                  vtense((char *) 0, locomotion(mtmp->data, NC_("over", "step"))), what);
         }
         for (j = MTSZ - 1; j > 0; j--)
             mtmp->mtrack[j] = mtmp->mtrack[j - 1];

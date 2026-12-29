@@ -832,8 +832,8 @@ const char *goal;
         } else if (c == Cmd.spkeys[NHKF_GETPOS_AUTODESC]) {
             iflags.autodescribe = !iflags.autodescribe;
             pline(_("Automatic description %sis %s."),
-                  flags.verbose ? _("of features under cursor ") : "",
-                  iflags.autodescribe ? _("on") : _("off"));
+                  flags.verbose ? NC_("autodesc", "of features under cursor ") : "",
+                  iflags.autodescribe ? NC_("autodesc", "on") : NC_("autodesc", "off"));
             if (!iflags.autodescribe)
                 show_goal_msg = TRUE;
             msg_given = TRUE;
@@ -859,7 +859,7 @@ const char *goal;
         } else if (c == Cmd.spkeys[NHKF_GETPOS_MENU]) {
             iflags.getloc_usemenu = !iflags.getloc_usemenu;
             pline(_("%s a menu to show possible targets%s."),
-                  iflags.getloc_usemenu ? _("Using") : _("Not using"),
+                  iflags.getloc_usemenu ? NC_("gather", "Using") : NC_("gather", "Not using"),
                   iflags.getloc_usemenu
                       ? _(" for 'm|M', 'o|O', 'd|D', and 'x|X'") : "");
             msg_given = TRUE;
@@ -875,7 +875,7 @@ const char *goal;
         } else if (c == Cmd.spkeys[NHKF_GETPOS_MOVESKIP]) {
             iflags.getloc_moveskip = !iflags.getloc_moveskip;
             pline(_("%skipping over similar terrain when fastmoving the cursor."),
-                  iflags.getloc_moveskip ? "S" : _("Not s"));
+                  iflags.getloc_moveskip ? NC_("skip", "S") : NC_("skip", "Not s"));
         } else if ((cp = index(mMoOdDxX, c)) != 0) { /* 'm|M', 'o|O', &c */
             /* nearest or farthest monster or object or door or unexplored */
             int gtmp = (int) (cp - mMoOdDxX), /* 0..7 */
@@ -1575,7 +1575,7 @@ namefloorobj()
        been moved off the hero's '@' yet, but there's no way to adjust
        the help text once getpos() has started */
     Sprintf(buf, _("object on map (or '.' for one %s you)"),
-            (u.uundetected && hides_under(youmonst.data)) ? _("over") : _("under"));
+            (u.uundetected && hides_under(youmonst.data)) ? NC_("under", "over") : NC_("under", "under"));
     if (getpos(&cc, FALSE, buf) < 0 || cc.x <= 0)
         return;
     if (cc.x == u.ux && cc.y == u.uy) {
@@ -1589,7 +1589,7 @@ namefloorobj()
     if (!obj) {
         /* "under you" is safe here since there's no object to hide under */
         pline(_("There doesn't seem to be any object %s."),
-              (cc.x == u.ux && cc.y == u.uy) ? _("under you") : _("there"));
+              (cc.x == u.ux && cc.y == u.uy) ? NC_("there", "under you") : NC_("there", "there"));
         return;
     }
     /* note well: 'obj' might be an instance of STRANGE_OBJECT if target

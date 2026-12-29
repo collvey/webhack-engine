@@ -456,7 +456,7 @@ int roomno;
             }
         } else if (moves >= epri_p->enter_time) {
             Sprintf(buf, _("Pilgrim, you enter a %s place!"),
-                    !shrined ? _("desecrated") : _("sacred"));
+                    !shrined ? NC_("place", "desecrated") : NC_("place", "sacred"));
             msg1 = buf;
         }
         if (msg1 && can_speak && !Deaf) {
@@ -520,7 +520,7 @@ int roomno;
             int ngen = mvitals[PM_GHOST].born;
             if (canspotmon(mtmp))
                 pline(_("A%s ghost appears next to you%c"),
-                      ngen < 5 ? _("n enormous") : "",
+                      ngen < 5 ? NC_("ghost", "n enormous") : "",
                       ngen < 10 ? '!' : '.');
             else
                 You(_("sense a presence close by!"));
@@ -601,7 +601,7 @@ register struct monst *priest;
             if (pmoney > 0L) {
                 /* Note: two bits is actually 25 cents.  Hmm. */
                 pline(_("%s gives you %s for an ale."), Monnam(priest),
-                      (pmoney == 1L) ? _("one bit") : _("two bits"));
+                      (pmoney == 1L) ? NC_("ale", "one bit") : NC_("ale", "two bits"));
                 money2u(priest, pmoney > 1L ? 2 : 1);
             } else
                 pline(_("%s preaches the virtues of poverty."), Monnam(priest));

@@ -293,7 +293,7 @@ levitation_dialogue()
             boolean danger = (is_pool_or_lava(u.ux, u.uy)
                               && !Is_waterlevel(&u.uz));
 
-            pline(s, danger ? _("over") : _("in"),
+            pline(s, danger ? NC_("lev", "over") : NC_("lev", "in"),
                   danger ? surface(u.ux, u.uy) : _("air"));
         } else
             pline1(s);
@@ -536,7 +536,7 @@ nh_timeout()
             find_ac();
             if (!Blind)
                 Norep(_("The %s haze around you %s."), hcolor(NH_GOLDEN),
-                      u.uspellprot ? _("becomes less dense") : _("disappears"));
+                      u.uspellprot ? NC_("haze", "becomes less dense") : NC_("haze", "disappears"));
         }
     }
 
@@ -673,7 +673,9 @@ nh_timeout()
                     context.warntype.speciesidx = NON_PM;
                     if (context.warntype.species) {
                         You(_("are no longer warned about %s."),
-                            makeplural(context.warntype.species->mname));
+                            makeplural(nhi18n_monname(monsndx(context.warntype.species))
+                                       ? nhi18n_monname(monsndx(context.warntype.species))
+                                       : context.warntype.species->mname));
                         context.warntype.species = (struct permonst *) 0;
                     }
                 }
@@ -684,7 +686,7 @@ nh_timeout()
                         You_feel(_("hemmed in again."));
                     else
                         pline(_("You're back to your %s self again."),
-                              !Upolyd ? _("normal") : _("unusual"));
+                              !Upolyd ? NC_("self", "normal") : NC_("self", "unusual"));
                 }
                 break;
             case STRANGLED:
@@ -881,7 +883,7 @@ long timeout;
         if (cansee_hatchspot) {
             /* [bug?  m_monnam() yields accurate monster type
                regardless of hallucination] */
-            Sprintf(monnambuf, "%s%s", siblings ? _("some ") : "",
+            Sprintf(monnambuf, "%s%s", siblings ? NC_("hatch", "some ") : "",
                     siblings ? makeplural(m_monnam(mon)) : an(m_monnam(mon)));
             /* we don't learn the egg type here because learning
                an egg type requires either seeing the egg hatch
@@ -895,14 +897,14 @@ long timeout;
             knows_egg = TRUE; /* true even if you are blind */
             if (!cansee_hatchspot)
                 You_feel(_("%s %s from your pack!"), something,
-                         locomotion(mon->data, _("drop")));
+                         locomotion(mon->data, NC_("hatch", "drop")));
             else
                 You_see(_("%s %s out of your pack!"), monnambuf,
-                        locomotion(mon->data, _("drop")));
+                        locomotion(mon->data, NC_("hatch", "drop")));
             if (yours) {
                 pline(_("%s cries sound like \"%s%s\""),
-                      siblings ? _("Their") : _("Its"),
-                      flags.female ? _("mommy") : _("daddy"), egg->spe ? "." : "?");
+                      siblings ? NC_("hatch", "Their") : NC_("hatch", "Its"),
+                      flags.female ? _("mommy") : _("daddy"), egg->spe ? _(".") : NC_("hatch", "?"));
             } else if (mon->data->mlet == S_DRAGON && !Deaf) {
                 verbalize(_("Gleep!")); /* Mything eggs :-) */
             }
@@ -931,7 +933,7 @@ long timeout;
                     Strcpy(carriedby, _("thin air"));
                 }
                 You_see(_("%s %s out of %s!"), monnambuf,
-                        locomotion(mon->data, _("drop")), carriedby);
+                        locomotion(mon->data, NC_("hatch", "drop")), carriedby);
             }
             break;
 #if 0
@@ -1016,8 +1018,9 @@ slip_or_trip()
           anonymous "something" if there aren't any rocks.
         */
         what = (iflags.last_msg == PLNMSG_ONE_ITEM_HERE)
-                ? ((otmp->quan == 1L) ? "it"
-                      : Hallucination ? "they" : _("them"))
+                ? ((otmp->quan == 1L) ? _("it")
+                      : (Hallucination && nhi18n_uses_articles()) ? "they"
+                                                                  : _("them"))
                 : (otmp->dknown || !Blind)
                       ? doname(otmp)
                       : ((otmp2 = sobj_at(ROCK, u.ux, u.uy)) == 0
@@ -1044,7 +1047,7 @@ slip_or_trip()
                                                                 : ARTICLE_THE,
                                           (char *) 0, SUPPRESS_SADDLE, FALSE))
                        : _("You"),
-              rn2(2) ? _("slip") : _("slide"), (nhi18n_uses_plurals() ? (on_foot ? "" : "s") : ""));
+              rn2(2) ? NC_("ice", "slip") : NC_("ice", "slide"), (nhi18n_uses_plurals() ? (on_foot ? "" : "s") : ""));
     } else {
         if (on_foot) {
             switch (rn2(4)) {
@@ -1054,7 +1057,8 @@ slip_or_trip()
                 break;
             case 2:
                 You(_("slip %s."),
-                    Hallucination ? _("on a banana peel") : _("and nearly fall"));
+                    Hallucination ? NC_("slip", "on a banana peel")
+                                  : NC_("slip", "and nearly fall"));
                 break;
             case 3:
                 You(_("flounder."));
@@ -1294,8 +1298,8 @@ long timeout;
                     break;
                 case OBJ_FLOOR:
                     You_see(_("%scandle%s getting short."),
-                            menorah ? _("a candelabrum's ") : many ? _("some ")
-                                                                : "a ",
+                            menorah ? _("a candelabrum's ") : many ? NC_("candle", "some ")
+                                                                : NC_("candle", "a "),
                             (nhi18n_uses_plurals() ? (many ? "s" : "") : ""));
                     break;
                 }
@@ -1312,8 +1316,8 @@ long timeout;
                     break;
                 case OBJ_FLOOR:
                     You_see(_("%scandle%s flame%s flicker low!"),
-                            menorah ? _("a candelabrum's ") : many ? _("some ")
-                                                                : "a ",
+                            menorah ? _("a candelabrum's ") : many ? NC_("candle", "some ")
+                                                                : NC_("candle", "a "),
                             (nhi18n_uses_plurals() ? (many ? "s'" : "'s") : ""), (nhi18n_uses_plurals() ? (many ? "s" : "") : ""));
                     break;
                 }
@@ -1329,7 +1333,7 @@ long timeout;
                         /*FALLTHRU*/
                     case OBJ_MINVENT:
                         pline(_("%scandelabrum's flame%s."), whose,
-                              many ? _("s die") : _(" dies"));
+                              many ? NC_("candle", "s die") : NC_("candle", " dies"));
                         break;
                     case OBJ_FLOOR:
                         You_see(_("a candelabrum's flame%s die."),
@@ -1344,14 +1348,14 @@ long timeout;
                         /*FALLTHRU*/
                     case OBJ_MINVENT:
                         pline(_("%s %s consumed!"), Yname2(obj),
-                              many ? _("are") : _("is"));
+                              many ? NC_("candle", "are") : NC_("candle", "is"));
                         break;
                     case OBJ_FLOOR:
                         /*
                           You see some wax candles consumed!
                           You see a wax candle consumed!
                          */
-                        You_see(_("%s%s consumed!"), many ? _("some ") : "",
+                        You_see(_("%s%s consumed!"), many ? NC_("candle", "some ") : "",
                                 many ? xname(obj) : an(xname(obj)));
                         need_newsym = TRUE;
                         break;

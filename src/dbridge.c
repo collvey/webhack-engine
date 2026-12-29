@@ -384,7 +384,8 @@ const char *verb;
     Strcpy(wholebuf, is_u(etmp) ? _("You") : Monnam(etmp->emon));
     if (!verb || !*verb)
         return wholebuf;
-    Strcat(wholebuf, " ");
+    if (nhi18n_uses_articles())
+        Strcat(wholebuf, " ");
     if (is_u(etmp))
         Strcat(wholebuf, verb);
     else
@@ -444,7 +445,7 @@ int xkill_flags, how;
             if (!e_survives_at(etmp, etmp->ex, etmp->ey)) {
                 if (enexto(&xy, etmp->ex, etmp->ey, etmp->edata)) {
                     pline(_("A %s force teleports you away..."),
-                          Hallucination ? _("normal") : _("strange"));
+                          Hallucination ? NC_("force", "normal") : NC_("force", "strange"));
                     teleds(xy.x, xy.y, FALSE);
                 }
                 /* otherwise on top of the drawbridge is the
@@ -714,7 +715,7 @@ struct entity *etmp;
                     pline_The(_("drawbridge closes in..."));
             } else
                 pline(_("%s behind the drawbridge."),
-                      E_phrase(etmp, _("disappear")));
+                      E_phrase(etmp, NC_("bridge", "disappear")));
         }
         if (!e_survives_at(etmp, etmp->ex, etmp->ey)) {
             killer.format = KILLED_BY_AN;
@@ -731,7 +732,7 @@ struct entity *etmp;
         if (e_survives_at(etmp, etmp->ex, etmp->ey)) {
             if (e_inview && !is_flyer(etmp->edata)
                 && !is_floater(etmp->edata))
-                pline(_("%s from the bridge."), E_phrase(etmp, _("fall")));
+                pline(_("%s from the bridge."), E_phrase(etmp, NC_("bridge", "fall")));
             return;
         }
         debugpline1("%s cannot survive on the drawbridge square",
@@ -743,9 +744,9 @@ struct entity *etmp;
 
                 if (Hallucination)
                     pline(_("%s the %s and disappears."),
-                          E_phrase(etmp, _("drink")), lava ? _("lava") : _("moat"));
+                          E_phrase(etmp, NC_("bridge", "drink")), lava ? _("lava") : _("moat"));
                 else
-                    pline(_("%s into the %s."), E_phrase(etmp, _("fall")),
+                    pline(_("%s into the %s."), E_phrase(etmp, NC_("bridge", "fall")),
                           lava ? hliquid(_("lava")) : _("moat"));
             }
         killer.format = NO_KILLER_PREFIX;
@@ -783,8 +784,8 @@ int x, y;
         You_see(_("a drawbridge %s up!"),
                 (((u.ux == x || u.uy == y) && !Underwater)
                  || distu(x2, y2) < distu(x, y))
-                    ? _("coming")
-                    : _("going"));
+                    ? NC_("bridge", "coming")
+                    : NC_("bridge", "going"));
     else /* "5 gears turn" for castle drawbridge tune */
         You_hear(_("chains rattling and gears turning."));
     lev1->typ = DRAWBRIDGE_UP;
@@ -843,7 +844,7 @@ int x, y;
     get_wall_for_db(&x2, &y2);
     if (cansee(x, y) || cansee(x2, y2))
         You_see(_("a drawbridge %s down!"),
-                (distu(x2, y2) < distu(x, y)) ? _("going") : _("coming"));
+                (distu(x2, y2) < distu(x, y)) ? NC_("bridge", "going") : NC_("bridge", "coming"));
     else /* "5 gears turn" for castle drawbridge tune */
         You_hear(_("gears turning and chains rattling."));
     lev1->typ = DRAWBRIDGE_DOWN;
@@ -978,7 +979,7 @@ int x, y;
             if (e_inview) {
                 if (!is_u(etmp1) && Hallucination)
                     pline(_("%s into some heavy metal!"),
-                          E_phrase(etmp1, _("get")));
+                          E_phrase(etmp1, NC_("bridge", "get")));
                 else
                     pline(_("%s hit by a huge chunk of metal!"),
                           E_phrase(etmp1, nhi18n_uses_articles() ? _("are") : ""));

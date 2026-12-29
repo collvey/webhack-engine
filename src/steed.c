@@ -286,7 +286,7 @@ boolean force;      /* Quietly force this animal */
         struct trap *t = t_at(mtmp->mx, mtmp->my);
 
         You_cant(_("mount %s while %s's trapped in %s."), mon_nam(mtmp),
-                 mhe(mtmp), an(defsyms[trap_to_defsym(t->ttyp)].explanation));
+                 mhe(mtmp), an(_(defsyms[trap_to_defsym(t->ttyp)].explanation)));
         return (FALSE);
     }
 
@@ -317,7 +317,7 @@ boolean force;      /* Quietly force this animal */
     }
     if (!force && uarm && is_metallic(uarm) && greatest_erosion(uarm)) {
         Your(_("%s armor is too stiff to be able to mount %s."),
-             uarm->oeroded ? _("rusty") : _("corroded"), mon_nam(mtmp));
+             uarm->oeroded ? NC_("armor", "rusty") : NC_("armor", "corroded"), mon_nam(mtmp));
         return (FALSE);
     }
     if (!force
@@ -500,7 +500,7 @@ int reason; /* Player was thrown off etc. */
         verb = "are thrown";
         /*FALLTHRU*/
     case DISMOUNT_FELL:
-        You(_("%s off of %s!"), _(verb), mon_nam(mtmp));
+        You(_("%s off of %s!"), NC_("steed", verb), mon_nam(mtmp));
         if (!have_spot)
             have_spot = landing_spot(&cc, reason, 1);
         losehp(Maybe_Half_Phys(rn1(10, 10)), _("riding accident"), KILLED_BY_AN);
@@ -525,7 +525,7 @@ int reason; /* Player was thrown off etc. */
     default:
         if (otmp && otmp->cursed) {
             You(_("can't.  The saddle %s cursed."),
-                otmp->bknown ? _("is") : _("seems to be"));
+                otmp->bknown ? NC_("saddle", "is") : NC_("saddle", "seems to be"));
             otmp->bknown = 1; /* ok to skip set_bknown() here */
             return;
         }

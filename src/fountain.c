@@ -41,7 +41,7 @@ dowatersnakes()
             pline(_("An endless stream of %s pours forth!"),
                   Hallucination ? makeplural(rndmonnam(NULL)) : _("snakes"));
         else
-            You_hear(_("%s hissing!"), something);
+            You_hear(NC_("fountain", "%s hissing!"), something);
         while (num-- > 0)
             if ((mtmp = makemon(&mons[PM_WATER_MOCCASIN], u.ux, u.uy,
                                 NO_MM_FLAGS)) != 0
@@ -186,7 +186,7 @@ boolean isyou;
                     } else {
                         pline(_("%s earnestly %s %s %s!"),
                               Amonnam(mtmp),
-                              nolimbs(mtmp->data) ? _("shakes") : _("waves"),
+                              nolimbs(mtmp->data) ? NC_("yell", "shakes") : NC_("yell", "waves"),
                               mhis(mtmp),
                               nolimbs(mtmp->data)
                                       ? mbodypart(mtmp, HEAD)
@@ -622,7 +622,7 @@ drinksink()
         /*FALLTHRU*/
     default:
         You(_("take a sip of %s %s."),
-            rn2(3) ? (rn2(2) ? _("cold") : _("warm")) : _("hot"),
+            rn2(3) ? (rn2(2) ? NC_("sip", "cold") : NC_("sip", "warm")) : NC_("sip", "hot"),
             hliquid(_("water")));
     }
 }

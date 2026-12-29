@@ -1863,8 +1863,10 @@ struct monst *mtmp, *victim;
         if (mvitals[newtype].mvflags & G_GENOD) { /* allow G_EXTINCT */
             if (canspotmon(mtmp))
                 pline(_("As %s grows up into %s, %s %s!"), mon_nam(mtmp),
-                      an(ptr->mname), mhe(mtmp),
-                      nonliving(ptr) ? _("expires") : _("dies"));
+                      an(nhi18n_monname(newtype) ? nhi18n_monname(newtype)
+                                                : ptr->mname),
+                      mhe(mtmp),
+                      nonliving(ptr) ? NC_("grow", "expires") : NC_("grow", "dies"));
             set_mon_data(mtmp, ptr); /* keep mvitals[] accurate */
             mondied(mtmp);
             return (struct permonst *) 0;

@@ -135,7 +135,7 @@ function values(s, depth = 0) {
     const f = m[1], a = split(s.slice(m[0].length, -1), ','), one = (i) => values(a[i] ?? '', depth + 1);
     const verb = (x) => { const two = branches(x ?? ''); if (two) return uniq(two.flatMap(verb)); const w = /^_\s*\(([\s\S]*)\)$/.exec((x ?? '').trim()), l = literal(w ? w[1].trim() : x ?? ''); return l !== null ? [tr(l, 'verb')] : values(x ?? '', depth + 1); };
     if (f === '_') { const l = literal(a.join(',')); return l !== null ? [tr(l)] : one(0).map((x) => { const e = /^\[EN:([\s\S]*)\]$/.exec(x); return e ? tr(e[1]) : x; }); }
-    if (f === 'NC_') { const c = literal(a[0]), l = literal(a[1] ?? ''); if (l !== null) return [tr(l, c)]; const t = /^([A-Za-z_]\w*)\s*\[/.exec((a[1] ?? '').trim()); return (t && table(t[1], c)) || values(a[1] ?? '', depth + 1); }
+    if (f === 'NC_') { const c = literal(a[0]), l = literal(a[1] ?? ''); if (l !== null) return [tr(l, c)]; const t = /^([A-Za-z_]\w*)\s*\[/.exec((a[1] ?? '').trim()); return (t && table(t[1], c)) || values(a[1] ?? '', depth + 1).map((v) => (typeof v === 'string' && v.startsWith('[EN:') ? tr(v.slice(4, -1), c) : v)); }
     if (f === 'N_') return [tr(literal(a[0]) ?? a[0])];
     if (/^(Monnam|mon_nam|a_monnam|Amonnam|Adjmonnam|m_monnam|noit_mon_nam|noit_Monnam|mon_nam_too|l_monnam|some_mon_nam|Some_Monnam|x_monnam|pmname|mon_pmname|rndmonnam|bogusmon|k_monnam)$/i.test(f)) return [MON];
     if (/^(y_monnam|YMonnam)$/i.test(f)) return ['你的小狗'];
