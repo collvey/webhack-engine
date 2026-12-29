@@ -5271,7 +5271,7 @@ const char *msg;
     if (prefixhandling
         && (sym == Cmd.spkeys[NHKF_GETDIR_SELF]
             || (Cmd.num_pad && sym == Cmd.spkeys[NHKF_GETDIR_SELF2]))) {
-        Sprintf(buf, _("You can't %s%s yourself."), dothat, how);
+        Sprintf(buf, _("You can't %s%s yourself."), dothat, how); /* "at" */
     /* for movement prefix followed by up or down */
     } else if (prefixhandling && (sym == '<' || sym == '>')) {
         Sprintf(buf, _("You can't %s %s."), dothat,

@@ -785,11 +785,12 @@ char *supplemental_name;
                     char question[QBUFSZ];
 
                     Strcpy(question, _("More info about \""));
-                    /* +2 => length of "\"?" */
+                    /* the closing quote and the question mark */
                     copynchars(eos(question), entrytext,
                                (int) (sizeof question - 1
-                                      - (strlen(question) + 2)));
-                    Strcat(question, "\"?");
+                                      - (strlen(question)
+                                         + strlen(_("\"?")))));
+                    Strcat(question, _("\"?"));
                     if (yn(question) == 'y')
                         yes_to_moreinfo = TRUE;
                 }
@@ -1509,10 +1510,11 @@ boolean without_asking;
             Strcpy(fullname, name);
             if (!without_asking) {
                 Strcpy(question, _("More info about \""));
-                /* +2 => length of "\"?" */
+                /* the closing quote and the question mark */
                 copynchars(eos(question), entrytext,
-                    (int) (sizeof question - 1 - (strlen(question) + 2)));
-                Strcat(question, "\"?");
+                    (int) (sizeof question - 1
+                           - (strlen(question) + strlen(_("\"?")))));
+                Strcat(question, _("\"?"));
                 if (yn(question) == 'y')
                 yes_to_moreinfo = TRUE;
             }

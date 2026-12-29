@@ -67,7 +67,7 @@ jobs:
       # The zh-CN messages of fights, items and shops as whole sentences: no word
       # twice, no passive in a passive (scripts/i18n/read-sentences.mjs).
       - name: Chinese sentences
-        run: node scripts/i18n/read-sentences.mjs --check uhitm.c mhitu.c mhitm.c weapon.c dothrow.c mthrowu.c potion.c read.c zap.c apply.c eat.c do_wear.c wield.c pickup.c do.c invent.c shk.c trap.c pray.c lock.c dig.c spell.c music.c dokick.c hack.c steal.c engrave.c cmd.c end.c topten.c attrib.c polyself.c artifact.c muse.c mon.c monmove.c dungeon.c steed.c vault.c sounds.c dbridge.c minion.c worn.c dogmove.c wizard.c explode.c ball.c timeout.c priest.c fountain.c sit.c detect.c teleport.c mcastu.c write.c dog.c mkobj.c region.c were.c makemon.c
+        run: node scripts/i18n/read-sentences.mjs --check uhitm.c mhitu.c mhitm.c weapon.c dothrow.c mthrowu.c potion.c read.c zap.c apply.c eat.c do_wear.c wield.c pickup.c do.c invent.c shk.c trap.c pray.c lock.c dig.c spell.c music.c dokick.c hack.c steal.c engrave.c cmd.c end.c topten.c attrib.c polyself.c artifact.c muse.c mon.c monmove.c dungeon.c steed.c vault.c sounds.c dbridge.c minion.c worn.c dogmove.c wizard.c explode.c ball.c timeout.c priest.c fountain.c sit.c detect.c teleport.c mcastu.c write.c dog.c mkobj.c region.c were.c makemon.c files.c do_name.c objnam.c pager.c options.c restore.c botl.c mkmaze.c allmain.c worm.c version.c rumors.c shknam.c save.c quest.c role.c exper.c windows.c whtutorial.c pline.c o_init.c mplayer.c questpgr.c
 
       # The same C sources built as a native program and played through
       # stdin: the tutorial game (collvey/webhack-engine#45), start to exit.
