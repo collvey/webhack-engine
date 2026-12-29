@@ -688,7 +688,7 @@ boolean new_game; /* false => restoring an old game */
         const char *sep = nhi18n_uses_articles() ? " " : "";
 
         if (new_game || u.ualignbase[A_ORIGINAL] != u.ualignbase[A_CURRENT])
-            Sprintf(eos(buf), "%s%s", sep, _(align_str(u.ualignbase[A_ORIGINAL])));
+            Sprintf(eos(buf), "%s%s", sep, NC_("welcome", align_str(u.ualignbase[A_ORIGINAL])));
         if (!urole.name.f
             && (new_game
                     ? (urole.allow & ROLE_GENDMASK) == (ROLE_MALE | ROLE_FEMALE)
