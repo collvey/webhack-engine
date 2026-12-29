@@ -1,146 +1,146 @@
-  1      142     1673     3133  1282233
+  1      142     1673     3133  1282303
 nDirectory        0
 ndata     3133
-noracles   260707
-noptions   265722
-nporthelp   266622
-nquest.dat   280059
-nrumors   390840
-nengrave   438666
-nepitaph   440036
-nbogusmon   460872
-ntribute   465361
-nhelp   803663
-nhh   815401
-ncmdhelp   823925
-nkeyhelp   831053
-nhistory   834230
-nopthelp   849843
-nwizhelp   867700
-ndungeon   869245
-nlicense   871837
-nair.lev   876712
-nArc-fila.lev   881619
-nArc-filb.lev   883155
-nArc-goal.lev   884691
-nArc-loca.lev   889600
-nArc-strt.lev   894999
-nasmodeus.lev   899096
-nastral.lev   901464
-nbaalz.lev   909756
-nBar-fila.lev   912148
-nBar-filb.lev   913164
-nBar-goal.lev   914791
-nBar-loca.lev   919244
-nBar-strt.lev   924037
-nbigrm-1.lev   927924
-nbigrm-10.lev   932396
-nbigrm-2.lev   934672
-nbigrm-3.lev   938774
-nbigrm-4.lev   942396
-nbigrm-5.lev   946086
-nbigrm-6.lev   949764
-nbigrm-7.lev   951675
-nbigrm-8.lev   953768
-nbigrm-9.lev   955843
-ncastle.lev   957816
-nCav-fila.lev   968027
-nCav-filb.lev   969168
-nCav-goal.lev   970612
-nCav-loca.lev   973404
-nCav-strt.lev   977734
-nearth.lev   981262
-nfakewiz1.lev   986394
-nfakewiz2.lev   987554
-nfire.lev   988635
-nHea-fila.lev   994677
-nHea-filb.lev   996143
-nHea-goal.lev   997956
-nHea-loca.lev  1001403
-nHea-strt.lev  1004826
-njuiblex.lev  1008754
-nKni-fila.lev  1013483
-nKni-filb.lev  1014615
-nKni-goal.lev  1016010
-nKni-loca.lev  1020795
-nKni-strt.lev  1025143
-nknox.lev  1028314
-nmedusa-1.lev  1033194
-nmedusa-2.lev  1037855
-nmedusa-3.lev  1043159
-nmedusa-4.lev  1047270
-nminefill.lev  1052026
-nminend-1.lev  1053325
-nminend-2.lev  1058391
-nminend-3.lev  1063881
-nminetn-1.lev  1068175
-nminetn-2.lev  1073217
-nminetn-3.lev  1077459
-nminetn-4.lev  1081055
-nminetn-5.lev  1084259
-nminetn-6.lev  1089177
-nminetn-7.lev  1091984
-nMon-fila.lev  1096702
-nMon-filb.lev  1098419
-nMon-goal.lev  1100114
-nMon-loca.lev  1102573
-nMon-strt.lev  1106310
-noracle.lev  1109835
-norcus.lev  1112128
-nPri-fila.lev  1117407
-nPri-filb.lev  1118783
-nPri-goal.lev  1120377
-nPri-loca.lev  1123146
-nPri-strt.lev  1125373
-nRan-fila.lev  1128947
-nRan-filb.lev  1130088
-nRan-goal.lev  1131425
-nRan-loca.lev  1136159
-nRan-strt.lev  1139420
-nRog-fila.lev  1142906
-nRog-filb.lev  1144772
-nRog-goal.lev  1146638
-nRog-loca.lev  1151955
-nRog-strt.lev  1156653
-nSam-fila.lev  1161835
-nSam-filb.lev  1162948
-nSam-goal.lev  1165133
-nSam-loca.lev  1169064
-nSam-strt.lev  1174765
-nsanctum.lev  1178196
-nsoko1-1.lev  1183143
-nsoko1-2.lev  1186101
-nsoko2-1.lev  1189175
-nsoko2-2.lev  1190890
-nsoko3-1.lev  1192794
-nsoko3-2.lev  1195070
-nsoko4-1.lev  1197100
-nsoko4-2.lev  1198759
-nTou-fila.lev  1200521
-nTou-filb.lev  1201662
-nTou-goal.lev  1202981
-nTou-loca.lev  1209218
-nTou-strt.lev  1215144
-ntower1.lev  1219839
-ntower2.lev  1221455
-ntower3.lev  1222715
-nVal-fila.lev  1224229
-nVal-filb.lev  1225426
-nVal-goal.lev  1226757
-nVal-loca.lev  1229872
-nVal-strt.lev  1232862
-nvalley.lev  1236433
-nwater.lev  1242873
-nWiz-fila.lev  1247645
-nWiz-filb.lev  1249293
-nWiz-goal.lev  1250919
-nWiz-loca.lev  1256840
-nWiz-strt.lev  1262116
-nwizard1.lev  1266041
-nwizard2.lev  1268735
-nwizard3.lev  1270451
-ntut-1.lev  1272851
-ntut-2.lev  1281657
+noracles   260777
+noptions   265792
+nporthelp   266692
+nquest.dat   280129
+nrumors   390910
+nengrave   438736
+nepitaph   440106
+nbogusmon   460942
+ntribute   465431
+nhelp   803733
+nhh   815471
+ncmdhelp   823995
+nkeyhelp   831123
+nhistory   834300
+nopthelp   849913
+nwizhelp   867770
+ndungeon   869315
+nlicense   871907
+nair.lev   876782
+nArc-fila.lev   881689
+nArc-filb.lev   883225
+nArc-goal.lev   884761
+nArc-loca.lev   889670
+nArc-strt.lev   895069
+nasmodeus.lev   899166
+nastral.lev   901534
+nbaalz.lev   909826
+nBar-fila.lev   912218
+nBar-filb.lev   913234
+nBar-goal.lev   914861
+nBar-loca.lev   919314
+nBar-strt.lev   924107
+nbigrm-1.lev   927994
+nbigrm-10.lev   932466
+nbigrm-2.lev   934742
+nbigrm-3.lev   938844
+nbigrm-4.lev   942466
+nbigrm-5.lev   946156
+nbigrm-6.lev   949834
+nbigrm-7.lev   951745
+nbigrm-8.lev   953838
+nbigrm-9.lev   955913
+ncastle.lev   957886
+nCav-fila.lev   968097
+nCav-filb.lev   969238
+nCav-goal.lev   970682
+nCav-loca.lev   973474
+nCav-strt.lev   977804
+nearth.lev   981332
+nfakewiz1.lev   986464
+nfakewiz2.lev   987624
+nfire.lev   988705
+nHea-fila.lev   994747
+nHea-filb.lev   996213
+nHea-goal.lev   998026
+nHea-loca.lev  1001473
+nHea-strt.lev  1004896
+njuiblex.lev  1008824
+nKni-fila.lev  1013553
+nKni-filb.lev  1014685
+nKni-goal.lev  1016080
+nKni-loca.lev  1020865
+nKni-strt.lev  1025213
+nknox.lev  1028384
+nmedusa-1.lev  1033264
+nmedusa-2.lev  1037925
+nmedusa-3.lev  1043229
+nmedusa-4.lev  1047340
+nminefill.lev  1052096
+nminend-1.lev  1053395
+nminend-2.lev  1058461
+nminend-3.lev  1063951
+nminetn-1.lev  1068245
+nminetn-2.lev  1073287
+nminetn-3.lev  1077529
+nminetn-4.lev  1081125
+nminetn-5.lev  1084329
+nminetn-6.lev  1089247
+nminetn-7.lev  1092054
+nMon-fila.lev  1096772
+nMon-filb.lev  1098489
+nMon-goal.lev  1100184
+nMon-loca.lev  1102643
+nMon-strt.lev  1106380
+noracle.lev  1109905
+norcus.lev  1112198
+nPri-fila.lev  1117477
+nPri-filb.lev  1118853
+nPri-goal.lev  1120447
+nPri-loca.lev  1123216
+nPri-strt.lev  1125443
+nRan-fila.lev  1129017
+nRan-filb.lev  1130158
+nRan-goal.lev  1131495
+nRan-loca.lev  1136229
+nRan-strt.lev  1139490
+nRog-fila.lev  1142976
+nRog-filb.lev  1144842
+nRog-goal.lev  1146708
+nRog-loca.lev  1152025
+nRog-strt.lev  1156723
+nSam-fila.lev  1161905
+nSam-filb.lev  1163018
+nSam-goal.lev  1165203
+nSam-loca.lev  1169134
+nSam-strt.lev  1174835
+nsanctum.lev  1178266
+nsoko1-1.lev  1183213
+nsoko1-2.lev  1186171
+nsoko2-1.lev  1189245
+nsoko2-2.lev  1190960
+nsoko3-1.lev  1192864
+nsoko3-2.lev  1195140
+nsoko4-1.lev  1197170
+nsoko4-2.lev  1198829
+nTou-fila.lev  1200591
+nTou-filb.lev  1201732
+nTou-goal.lev  1203051
+nTou-loca.lev  1209288
+nTou-strt.lev  1215214
+ntower1.lev  1219909
+ntower2.lev  1221525
+ntower3.lev  1222785
+nVal-fila.lev  1224299
+nVal-filb.lev  1225496
+nVal-goal.lev  1226827
+nVal-loca.lev  1229942
+nVal-strt.lev  1232932
+nvalley.lev  1236503
+nwater.lev  1242943
+nWiz-fila.lev  1247715
+nWiz-filb.lev  1249363
+nWiz-goal.lev  1250989
+nWiz-loca.lev  1256910
+nWiz-strt.lev  1262186
+nwizard1.lev  1266111
+nwizard2.lev  1268805
+nwizard3.lev  1270521
+ntut-1.lev  1272921
+ntut-2.lev  1281727
 #	This data file is generated by 'makedefs'.  Do not edit. 
 00002ad5
 abbot
@@ -179,182 +179,182 @@ amulet versus *
 amulet of yendor
 4633,6
 angel*
-4912,12
+4915,12
 angry god*
-5406,6
+5409,6
 anhur
-5578,7
+5581,7
 ankh-morpork
-6006,9
+6009,9
 anshar
-6423,5
+6426,5
 ant
 * ant
-6740,4
+6743,4
 anu
-6931,5
+6934,5
 ape
 apelike creature
 * ape
-7175,14
+7178,14
 apple
-7841,6
+7844,6
 archeolog*
 * archeologist
-8107,18
+8110,18
 archon
-9084,4
+9087,4
 arioch
-9233,5
+9236,5
 *arrow
-9491,15
+9494,15
 ashikaga takauji
-10007,9
+10010,9
 asmodeus
-10428,16
+10431,16
 athame
-11223,5
+11226,5
 athen*
-11452,4
+11455,4
 axe
-11693,15
+11696,15
 axolotl
-12212,1
+12215,1
 bag
 bag of *
 sack
-12247,16
+12250,16
 b*lzebub
-13220,7
+13223,7
 balrog
-13573,9
+13576,9
 baluchitherium
 titanothere
-14087,9
+14090,9
 banana
-14578,18
+14581,18
 banshee
-15486,6
+15489,6
 barbarian
 * barbarian
-15807,12
+15810,12
 ~*combat
 ~*wombat
 *bat
 bat or bird
-16427,9
+16430,9
 bear*trap
-16895,15
+16898,15
 *bee
-17761,6
+17764,6
 *beetle
-18028,9
+18031,9
 bell of opening
-18351,14
+18354,14
 blindfold
-18921,11
+18924,11
 blind io
-19470,9
+19473,9
 * blob
 ooze
 * ooze
 *pudding
 * slime
-19913,17
+19916,17
 blue jelly
 spotted jelly
-20860,7
+20863,7
 bone devil
-21317,2
+21320,2
 book of the dead
 candelabrum*
 *candle
-21417,9
+21426,9
 boomerang
-21875,10
+21884,10
 ~*jack*boot*
 *boot*
-22479,10
+22488,10
 *booze
 potion of sleeping
-23002,13
+23011,13
 boulder
-23779,16
+23788,16
 ~*longbow of diana
 bow
 * bow
-24671,14
+24680,14
 brigit
-25473,11
+25482,11
 ~stormbringer
 *broadsword
-26049,5
+26058,5
 bugbear
-26208,4
+26217,4
 bugle
-26381,9
+26396,9
 bullwhip
-26767,4
+26782,4
 *camaxtli
-26978,7
+26993,7
 camelot*
-27365,11
+27380,11
 candy bar
-27970,18
+27985,18
 carrot
-28886,13
+28901,13
 s*d*g*r* cat
-29517,15
+29532,15
 *cat
 *feline
 kitten
-30365,11
+30380,11
 cave*man
 human cave*man
-30952,13
+30967,13
 dwar* cave*man
 gnom* cave*man
-31608,15
+31623,15
 *centaur
-32294,17
+32309,17
 centipede
-33207,11
+33222,11
 cerberus
 kerberos
-33785,7
+33800,7
 chameleon
-34171,12
+34186,12
 charo*n
-34857,7
+34872,7
 chest
 large box
-35192,19
+35207,19
 chih*sung*tzu
-36165,8
+36180,8
 chromatic dragon
 tiamat
-36514,2
+36529,2
 citrine*
-36578,1
+36593,1
 clay golem
-36628,13
+36643,13
 cleaver
-37286,5
+37301,5
 ~elven cloak
 ~oilskin cloak
 *cloak*
-37568,12
+37583,12
 cloud*
-38220,7
+38235,7
 cobra
-38482,15
+38497,15
 c*ckatrice
-39402,23
+39417,23
 *coin
 ~creeping coins
 *coins
 zorkmid*
-40521,5
+40536,5
 combat
 fight
 fracas
@@ -362,257 +362,257 @@ melee
 spat
 squabble
 tiff
-40810,8
+40825,8
 cope
 * cope
-41271,5
+41286,5
 cornuthaum
-41499,19
+41514,19
 couatl
-42426,1
+42441,1
 coyote
-42482,2
+42497,2
 cram*
-42582,6
+42597,6
 cream pie
-42916,7
+42931,7
 *crocodile
-43308,17
+43323,17
 croesus
 kroisos
 creosote
-43879,8
+43894,8
 crom
-44349,10
+44364,10
 crossbow*
-44832,5
+44847,5
 crystal ball
-45060,5
+45075,5
 curse*
-45335,12
+45350,12
 cwn*n
-45916,8
+45931,8
 cyclops
-46309,31
+46324,31
 ~sting
 *dagger
-47588,10
+47603,10
 dark one
-48033,8
+48048,8
 dart*
-48440,13
+48455,13
 demogorgon
-49018,11
+49033,11
 demon
 major demon
-49536,9
+49551,9
 diamond
-50033,20
+50048,20
 dilithium*
-51034,21
+51049,21
 dingo
-52173,5
+52188,5
 disenchanter
-52363,2
+52378,2
 dispater
-52445,8
+52460,8
 djinn*
-52850,8
+52860,8
 ~hachi
 ~slasher
 ~sirius
 *dog
 pup*
 *canine
-53295,6
+53305,6
 ~trap*door
 ~*spellbook*
 *door
 doorway
-53572,11
+53582,11
 doppelganger
-54025,27
+54035,27
 *dragon
 *xoth
-55363,18
+55373,18
 *dragon*scale*
-56261,9
+56271,9
 *drum*
-56685,7
+56695,7
 dunce*
-57025,8
+57035,8
 dungeon*
-57393,17
+57403,17
 ~dwarf ??m*
 dwarf*
-58167,21
+58177,21
 earendil
 elwing
-59381,14
+59391,14
 eel
 giant eel
-60223,9
+60233,9
 egg
-60672,7
+60682,7
 elbereth
-61073,20
+61083,20
 electric eel
-61849,5
+61859,5
 *elemental
-62092,5
+62102,5
 ~human or elf*
 ~elf ??m*
 *elf*
 elvenking
-62342,19
+62352,19
 elven cloak
-63432,10
+63442,10
 emerald
-63933,18
+63943,18
 engrav*
 A.S*
-64518,21
+64528,21
 *epidaurus
-65437,9
+65447,9
 erinys
 erinyes
-65892,2
+65902,2
 ettin
-66022,2
+66032,2
 excalibur
-66146,14
+66156,14
 expensive camera
-66866,11
+66876,11
 eye of the aethiopica
-67486,8
+67496,8
 eyes of the overworld
-67877,6
+67887,6
 fedora
-68198,5
+68208,5
 figurine*
-68459,11
+68469,11
 fire trap
-69068,12
+69078,12
 f* brand
-69710,10
+69720,10
 flesh golem
-70035,21
+70045,21
 flint*
-71118,10
+71128,10
 floating eye
-71432,7
+71442,7
 *flute
-71803,5
+71807,5
 fog* cloud
-72024,8
+72028,8
 *food*
-72207,9
+72211,9
 fountain
-72716,15
+72720,15
 fox
-73266,11
+73270,11
 *fung*
-73800,22
+73804,22
 *gargoyle
-74863,14
+74867,14
 *garlic
-75554,19
+75558,19
 gehenn*
 *h?nnom
 hell
-76631,9
+76635,9
 gelatinous cube
-77131,10
+77135,10
 *gem
 gem or rock
-77627,4
+77631,4
 geryon
-77780,24
+77784,24
 *ghost
 valley of *dea*
-78865,10
+78869,10
 ghoul
-79387,16
+79391,16
 *giant
 giant humanoid
-80201,6
+80205,6
 ~gnome ??m*
 gnome*
 gnomish wizard
-80549,28
+80553,28
 goblin
-82053,10
+82057,10
 god
 goddess
-82606,13
+82613,13
 gold
 gold piece
-83384,9
+83391,9
 gold golem
-83775,10
+83782,10
 ~flesh golem
 ~gold golem
 ~straw golem
 ~wood golem
 ~clay golem
 *golem
-84287,18
+84294,18
 grave
-85243,5
+85274,5
 grayswandir
-85516,6
+85547,6
 *grease
-85878,3
+85909,3
 gremlin
-86036,14
+86067,14
 grid bug
-86692,14
+86723,14
 gunyoki
-87397,2
+87428,2
 hachi
-87488,8
+87519,8
 *harp
-87912,22
+87943,22
 hawaiian*shirt
-89072,9
+89103,9
 healer
 * healer
 attendant
 doctor
 physician
-89605,20
+89636,20
 heart of ahriman
-90580,19
+90611,19
 hell hound*
-91745,14
+91776,14
 hermes
-92575,15
+92606,15
 hezrou
-93367,2
+93398,2
 hippocrates
-93470,11
+93501,11
 hobbit
-93986,10
+94017,10
 hobgoblin
-94577,23
+94608,23
 holy water
-95798,22
+95829,22
 hom*nculus
-96965,13
+96996,13
 *hook
-97649,9
+97680,9
 ~unicorn horn
 *horn
-98122,9
+98153,9
 horn of plenty
 cornucopia
-98556,11
+98587,11
 horned devil
 barbed devil
-99062,2
+99093,2
 ~horsem*
 *horse
-99147,8
+99178,8
 *horsem*
 rider*
 death
@@ -620,14 +620,14 @@ famine
 pestilence
 war
 hunger
-99648,26
+99679,26
 huan*ti
-100778,5
+100809,5
 hu*h*eto*l
 minion of huhetotl
-101046,6
+101077,6
 humanoid
-101373,5
+101404,5
 human
 chieftain
 guard
@@ -638,285 +638,285 @@ student
 warrior
 *watch*
 human or elf*
-101620,7
+101651,7
 hunter
-101943,9
+101974,9
 ice devil
-102323,4
+102354,4
 idefix
-102523,8
+102557,8
 imp
 imp or minor demon
-102977,13
+103011,13
 incubus
 succubus
-103633,4
+103670,4
 *insect
 *insects
-103818,21
+103855,21
 *iron ball
 *iron chain
-104666,11
+104703,11
 iron bars
-105350,9
+105387,9
 ishtar
-105663,7
+105700,7
 issek
-105980,13
+106017,13
 izchak
-106716,19
+106753,19
 jabberwock
 vorpal*
-107866,20
+107903,20
 jacinth*
-108514,9
+108551,9
 jackal
-108806,13
+108843,13
 *jack*boot*
-109485,7
+109522,7
 jade*
-109831,10
+109868,10
 jaguar
-110377,4
+110414,4
 jellyfish
-110556,5
+110593,5
 juiblex
 jubilex
-110728,6
+110765,6
 k?ration
-111052,9
+111089,9
 kabuto
-111461,19
+111498,19
 katana
-112490,3
+112527,3
 kelp*
 *frond
-112637,13
+112674,13
 ki-rin
-113325,4
+113362,4
 king arthur
 *arthur
-113534,23
+113571,23
 knife
 stiletto
-114745,15
+114782,15
 knight
 * knight
-115392,9
+115429,9
 ~kobold ??m*
 *kobold*
-115759,5
+115796,5
 *kop*
-116001,28
+116038,28
 kos
-117549,6
+117586,6
 koto
-117874,1
+117911,1
 kraken
-117906,8
+117943,8
 *lady
 offler
-118351,30
+118388,30
 *lamp
-119678,15
+119715,15
 lance
-120359,13
+120396,13
 land mine
-121109,5
+121146,5
 *lantern
-121370,5
+121407,5
 lava
 * lava
-121573,23
+121610,23
 leash
-122821,9
+122858,9
 lembas*
-123372,18
+123409,18
 lemure
 larvae
-124339,10
+124376,10
 leocrotta
 leu*otta
-124860,7
+124906,7
 leprechaun
-125212,18
+125258,18
 *lich
-126165,18
+126211,18
 lichen
-127402,7
+127448,7
 ~* of light
 * light
 light
-127762,3
+127808,3
 gecko
 iguana
 lizard
-127870,9
+127916,9
 loki
-128396,14
+128442,14
 *longbow of diana
-129177,2
+129223,2
 looking glass
 mirror
-129313,13
+129359,13
 lord carnarvon
-129744,8
+129790,8
 lord sato
-130169,3
+130215,3
 lord surt*
-130310,9
+130356,9
 luck
 bad luck
-130784,13
+130830,13
 lug*
-131468,8
+131514,8
 lurker*
-131912,3
+131958,3
 lycanthrope
 were*
 human were*
 *were
-132041,17
+132087,17
 lynx
-132955,6
+133001,6
 ~*sceptre of might
 mace
 sceptre
-133262,7
+133308,7
 magic marker
-133590,2
+133636,2
 magic mirror of merlin
-133672,15
+133718,15
 magicbane
-134346,2
+134392,2
 mail d*emon
-134437,2
+134483,2
 ma*annan*
-134510,7
+134556,7
 manes
-134836,11
+134882,11
 marduk
-135337,10
+135377,10
 marilith
-135878,5
+135918,5
 mars
-136110,7
+136150,7
 martial arts
 unarmed combat
 bare*handed combat
-136501,6
+136541,6
 master assassin
-136857,19
+136897,19
 master key of thievery
-137868,5
+137908,5
 master of thieves
-138112,11
+138152,11
 mastodon
-138722,5
+138762,5
 *mattock
-138928,7
+138968,7
 meat*
 huge chunk of meat
-139262,5
+139302,5
 medusa
 perseus
-139430,22
+139470,22
 melon
-140516,10
+140556,10
 mercury
-141108,3
+141148,3
 *mimic
-141273,6
+141313,6
 *mind flayer
-141543,6
+141583,6
 mine*
 gnomish mines
-141846,12
+141886,12
 minotaur
-142540,9
+142580,9
 mit*ra*
-143022,14
+143062,14
 *mithril*
-143783,6
+143823,6
 *mitre of holiness
-144090,4
+144130,4
 mjollnir
-144302,14
+144342,14
 mog
-145064,2
+145104,2
 ~slime mold
 *mold
-145179,6
+145219,6
 mol?ch
-145484,16
+145524,16
 monk
 * monk
 grand master
 master kaen
-146065,38
+146105,38
 monkey
-147630,15
+147670,15
 morning star
-148529,14
+148569,14
 mumak*
-149212,8
+149252,8
 *mummy
-149700,14
+149740,14
 mummy wrapping
-150350,15
+150390,15
 *naga*
 *naja*
-151138,4
+151178,4
 naginata
-151350,19
+151390,19
 nalfeshnee
-152133,2
+152173,2
 nalzok
-152218,7
+152258,7
 neanderthal*
-152607,3
+152647,3
 neferet
 neferet the green
-152781,7
+152821,7
 newt
-153161,13
+153201,13
 ninja-to
-153553,1
+153593,1
 *norn
-153591,13
+153631,13
 nunchaku
-154334,13
+154374,13
 *nymph
 naiad
-154966,24
+155006,24
 obsidian*
-156260,10
+156300,10
 odin
-156798,22
+156838,22
 ogre*
-157991,16
+158028,16
 oilskin cloak
-158901,9
+158941,9
 oilskin sack
-159451,9
+159491,9
 olog-hai
-159927,13
+159967,13
 oracle
 delphi
 p*thia
-160716,9
+160756,9
 orange
 pear
-161243,11
+161283,11
 *orb of detection
-161825,4
+161865,4
 *orb of fate
-162034,7
+162074,7
 goblin king
 orcrist
-162414,9
+162454,9
 orcus
-162956,3
+163011,3
 ~orc ??m*
 ~orcish barbarian
 ~orcish ranger
@@ -925,42 +925,42 @@ orcus
 orc*
 * orc
 uruk*hai
-163136,15
+163191,15
 orion
 sirius
-163906,19
+163964,19
 osaku
-164890,1
+164948,1
 owlbear
-164931,6
+164989,6
 page
-165204,5
+165262,5
 *pall
-165420,6
+165478,6
 panther
-165710,9
+165768,9
 *paper
-166033,13
+166091,13
 pelias
-166759,19
+166817,19
 pick*ax*
 broad pick
-167889,5
+167947,5
 *piercer
-168077,8
+168135,8
 piranha
-168422,8
+168480,8
 pit
 spiked pit
-168807,10
+168865,10
 pit fiend
-169416,4
+169474,4
 platinum yendorian express card
-169580,7
+169638,7
 player
 play* style
 user
-169930,12
+169988,12
 polearm
 * polearm
 partisan
@@ -979,359 +979,359 @@ guisarme
 bill-guisarme
 lucern hammer
 bec de corbin
-170314,6
+170372,6
 polymorph trap
-170649,10
+170707,10
 pony
-171167,14
+171225,14
 *portal
-171872,6
+171930,6
 trident
 poseido*n
-172213,17
+172271,17
 ~*sleeping
 ~*booze
 *potion*
-173115,25
+173173,25
 pray*
-174395,4
+174453,4
 priest*
 * priest*
 acolyte
-174606,16
+174664,16
 paddle cactus
-175540,6
+175598,6
 prisoner
-175851,15
+175909,15
 ptah
-176244,9
+176302,9
 *purple worm
-176734,6
+176792,6
 pyrolisk
-177040,13
+177098,13
 python
-177720,12
+177778,12
 quadruped
-178264,5
+178322,5
 quantum mechanic
-178487,17
+178545,17
 quasit
-179244,2
+179302,2
 *quest
-179368,13
+179432,13
 quetzalcoatl
-180089,13
+180153,13
 quit*
-180890,8
+180954,8
 raijin
 raiden
-181310,8
+181374,8
 ranger
 * ranger
-181733,14
+181797,14
 rat
 * rat
-182602,14
+182666,14
 raven
-183240,7
+183304,7
 ~*invisibility
 ring
 * ring
 ring of *
-183689,9
+183753,9
 ring of invisibility
-184098,17
+184162,17
 robe
-185020,11
+185084,11
 rock
-185584,21
+185648,21
 rock mole
-186671,6
+186735,6
 rodent*
-186944,5
+187008,5
 rogue
 * rogue
-187163,11
+187227,11
 root
 dwarven root
-187753,21
+187817,21
 roshi
-188901,7
+188965,7
 rothe
-189248,3
+189312,3
 *royal jelly
-189376,14
+189443,14
 ruby
 sapphire
-189935,7
+190002,7
 rust monster
-190286,3
+190353,3
 rust monster or disenchanter
-190409,2
+190476,2
 *saber
 *sabre
-190488,14
+190555,14
 saddle
-190965,9
+191032,9
 sake
-191221,1
+191288,1
 salamander
-191250,7
+191317,7
 samurai
 * samurai
-191576,11
+191643,11
 sandestin
-192144,31
+192211,31
 sasquatch
-193523,18
+193590,18
 scalpel
-194681,5
+194748,5
 *sceptre of might
-194954,6
+195021,6
 scimitar
-195221,5
+195288,5
 scorpio*
-195475,5
+195542,5
 scorpius
-195702,6
+195769,6
 *scroll
 scroll *
-196047,18
+196114,18
 set
 seth
-196922,13
+196989,13
 shad*
-197595,4
+197662,4
 shaman karnov
-197774,3
+197841,3
 shan*lai*ching
-197915,5
+197982,5
 shark
-198131,15
+198198,15
 shito
-198876,1
+198943,1
 shopkeeper
-198926,24
+198993,24
 shrieker
-200283,7
+200350,7
 throwing star
 shuriken
-200689,7
+200756,7
 skeleton
-201131,4
+201198,4
 slasher
-201334,17
+201401,17
 *sleep
-202327,5
+202394,5
 slime mold
-202549,8
+202616,8
 sling
-202968,11
+203035,11
 *snake
 serpent
 water moccasin
 pit viper
-203405,24
+203472,24
 snickersnee
-204521,6
+204588,6
 sokoban
-204758,12
+204825,12
 *soldier
 sergeant
 lieutenant
 captain
-205344,8
+205411,8
 *spear
 javelin
-205756,18
+205823,18
 *spellbook*
-206810,16
+206877,16
 *spider
-207660,11
+207727,11
 *spore
 *sphere
-208091,4
+208158,4
 squeaky board
-208266,8
+208333,8
 ~*aesculapius
 *staff
-208715,18
+208782,18
 *staff of aesculapius
-209710,5
+209777,5
 stair*
-209939,20
+210006,20
 ~statue trap
 statue*
-210989,16
+211056,16
 sting
-211950,11
+212017,11
 stormbringer
-212531,16
+212598,16
 *strange object
-213447,6
+213514,6
 straw golem
-213725,11
+213792,11
 sunsword
-214331,4
+214398,4
 susano*o
-214500,6
+214567,6
 tanko
-214757,1
+214824,1
 tengu
-214825,7
+214892,7
 thoth
-215141,19
+215208,19
 thoth*amon
-216051,5
+216118,5
 *throne
-216334,16
+216401,16
 thug
-217043,9
+217110,9
 tiger
-217482,12
+217549,12
 tin
 tin of *
 tinning kit
-217982,8
+218049,8
 tin opener
-218375,20
+218442,20
 titan
-219294,11
+219361,11
 topaz
-219906,10
+219973,10
 touch*stone
-220380,2
+220447,2
 tourist
 * tourist
-220472,18
+220539,18
 towel
 wet towel
 moist towel
-221481,18
+221548,18
 *tower
 *tower of darkness
-222521,7
+222588,7
 trap*door
-222903,8
+222970,8
 trapper
 trapper or lurker above
-223374,5
+223441,5
 tree
-223615,13
+223682,13
 tripe
 tripe ration
-224102,10
+224169,10
 ~water troll
 *troll
-224660,15
+224727,15
 *tsurugi of muramasa
-225483,5
+225550,5
 ~*muramasa
 tsurugi
-225733,6
+225800,6
 ~*spellbook
 turquoise*
-225974,10
+226041,10
 twoflower
 guide
-226539,23
+226606,23
 tyr
-227574,14
+227641,14
 *hulk
-228382,5
+228449,5
 *unicorn
 unicorn horn
-228596,26
+228663,26
 unreconnoitered
-229884,2
+229951,2
 valkyrie
 * valkyrie
-229963,12
+230030,12
 vampire
 ~vampire bat
 vampire lord
-230546,20
+230610,20
 venus
-231644,11
+231708,11
 vlad*
-232193,9
+232257,9
 *vortex
 vortices
-232730,5
+232794,5
 vrock
-233004,4
+233068,4
 wakizashi
-233159,10
+233223,10
 ~*sleep
 wand *
 *wand
-233604,10
+233668,10
 warg
-234195,17
+234259,17
 ~mjollnir
 war*hammer
-235088,13
+235152,13
 water
-235791,10
+235855,10
 water demon
-236127,22
+236191,22
 water troll
-237209,13
+237273,13
 weapon
-237983,2
+238047,2
 web
-238108,3
+238172,3
 whistle
-238236,15
+238300,15
 *wight
-238841,9
+238905,9
 ~gnomish wizard
 wizard
 * wizard
 apprentice
-239340,8
+239404,8
 wizard of yendor
-239822,10
+239886,10
 wolf
 *wolf
 *wolf cub
-240397,5
+240461,5
 *wolfsbane
-240617,9
+240681,9
 wood golem
-240989,19
+241053,19
 woodchuck
-241538,13
+241602,13
 *worm
 long worm tail
 worm tooth
 crysknife
-242195,6
+242259,6
 wraith
 nazgul
-242497,17
+242561,17
 *wumpus
-243399,11
+243463,11
 xan
-243959,12
+244023,12
 xorn
-244569,5
+244633,5
 ya
-244780,2
+244850,2
 yeenoghu
-244876,5
+244946,5
 yeti
-245144,15
+245214,15
 *yugake
-245915,3
+245985,3
 yumi
-246053,4
+246123,4
 *zombi*
-246266,5
+246336,5
 zruty
-246524,2
+246594,2
 .
-246609,0
+246679,0
 	因为对兰道夫伯爵而言，早就明摆着：拿他的第七个儿子
 	托马斯没有别的办法，只能把他培养成一位
 	修道院院长或诸如此类的人物。他生于 1226 年，从
@@ -1438,7 +1438,7 @@ zruty
 	这枚神秘的护符是你此行追寻的目标。据说
 	它拥有凡人几乎无法理解、
 	更遑论运用的力量。谁能将它从
-	摩洛神殿的深处取出，并在星界位面
+	摩洛克神殿的深处取出，并在星界位面
 	恰当的高等祭坛上献祭，众神便会赐予那位冒险者
 	永生的恩典。
 	他回答说：那撒好种的
@@ -1775,7 +1775,7 @@ zruty
 	却显得说不出的可怜与凄楚——会顶住外门，
 	不让它合拢，直到我回来与它重新合而为一。
 		[ 《旁观者之眼》，朱莉·E·车尔尼达 著 ]
-	骨魔用武器以及一条巨大的钩状尾巴攻击，
+	白骨恶魔用武器以及一条巨大的钩状尾巴攻击，
 	被其尾刺蜇中者会丧失力气。
 	浮士德：来吧，梅菲斯特。我们该做什么？
 	梅菲斯特：不，我不知道。我们将被钟、
@@ -1865,7 +1865,7 @@ zruty
 	为我取来我的黄金十字，
 	作为护身符。
 		[ 《阔剑》（副歌），伊恩·安德森 作 ]
-	熊怪是地精的亲族，不过它们往往
+	熊头怪是哥布林的亲族，不过它们往往
 	更大、更多毛。它们是好斗的食肉动物，
 	有时仅仅为了受害者可能携带的财宝
 	就痛下杀手。
@@ -2394,7 +2394,7 @@ zruty
 	你的魔法做什么。
 	罗马的冥界与财富之主，与希腊的
 	哈迪斯相仿。每隔一百年，人们便举办
-	塔伦提尼竞技会以示尊崇。高卢人视狄斯·帕特尔为
+	塔伦提尼竞技会以示尊崇。高卢人视狄斯帕特为
 	自己的祖先。这名字是拉丁语 Dives 的缩合，
 	意为“富有者”，Dives Pater 即“富有之父”，或“财富
 	之父”。它指的是地下
@@ -2781,11 +2781,11 @@ zruty
 	蛋白石蕴着一点火样的星芒；
 	可燧石里藏着火。
 		[ 《宝石》，克里斯蒂娜·乔金娜·罗塞蒂 著 ]
-	不出所料，漂浮眼球就是些漂浮着的大眼珠，
+	不出所料，浮空眼就是些漂浮着的大眼珠，
 	在地牢里四处飘荡。它们本身虽不危险，
 	但它们在战斗中令直视其大眼者陷入麻痹的能力，
 	却令人闻之色变。有许多这样的
-	故事：有人击打漂浮眼球，被它神秘的力量
+	故事：有人击打浮空眼，被它神秘的力量
 	麻痹，随后被潜伏在附近的某个
 	别的生物一点点啃咬致死。
 	凭此物你可成就伟业，
@@ -2998,7 +2998,7 @@ zruty
 	用长着硬茧的小脚乱踢；他抓住它的脚踝，
 	把它倒了个个儿。
 	  [ 《哈利·波特与密室》，J.K. 罗琳 著 ]
-	且说地精残忍、邪恶、心肠歹毒。它们造不出
+	且说哥布林残忍、邪恶、心肠歹毒。它们造不出
 	任何美丽的东西，却能造出许多精巧的玩意。它们
 	一旦肯下功夫，挖隧道、采矿的本事不输给
 	除最娴熟者之外的任何矮人，尽管它们通常
@@ -3042,7 +3042,7 @@ zruty
 		[ 《伊利亚特》，荷马 著 ]
 	“据说，这故事的原型可追溯到十六
 	世纪。传说一位拉比用早已失传的卡巴拉
-	秘方，造出了一个人造人——即所谓的傀儡——来
+	秘方，造出了一个人造人——即所谓的血肉魔像——来
 	帮着敲响犹太会堂的钟，并做各种其他
 	粗活。
 	“可他并没造出一个完整的人，它是靠某种
@@ -3051,13 +3051,13 @@ zruty
 	魔法符咒，那符咒把所谓的‘宇宙自由星力’
 	引到自己身上。
 	“一天傍晚，晚祷之前，那拉比忘了把
-	符咒从傀儡口中取出，它便陷入了狂乱。
+	符咒从血肉魔像口中取出，它便陷入了狂乱。
 	它在昏暗的街道上暴走，把途中的一切都
 	砸个粉碎，直到那拉比追上它、取出符咒，
-	将它摧毁。随后傀儡瘫倒，没了生气。它所
+	将它摧毁。随后血肉魔像瘫倒，没了生气。它所
 	剩下的，只是一尊小小的黏土像，你至今仍能在
 	那座老会堂里见到它。”……
-	    [ 《傀儡》，古斯塔夫·迈林克 著 ]
+	    [ 《血肉魔像》，古斯塔夫·迈林克 著 ]
 	“谁愿意去挖它们呢，”那位很老很老的老人说，
 	“那用粉笔画出的六英尺深坑？
 	我话说得多，路走得更多；
@@ -3387,7 +3387,7 @@ zruty
 	你匆匆而过的那股急切又在哪里？
 	兄弟，我这是要回巢去赴死。
 		[ 《丛林之书》，鲁德亚德·吉卜林 著 ]
-	冰恶魔是形似昆虫的巨大生物，无论身处
+	寒冰恶魔是形似昆虫的巨大生物，无论身处
 	地狱之火还是灵薄狱之寒，都同样自在，
 	只需以其尾巴轻轻一触，便能让旅人
 	感受到后者那彻骨的严寒。
@@ -3406,7 +3406,7 @@ zruty
 	“imp”原指枝条或插条。因此“ymp tree”指的是
 	一棵嫁接的树，或由插条而非种子长成的树。
 	“imp”本义是小恶魔，即撒旦的旁支后裔，
-	但地精、精怪与来自地狱的小鬼之间的区别
+	但哥布林、精怪与来自地狱的小鬼之间的区别
 	很难界定，凯尔特诸国以及英格兰的
 	清教徒中，许多人都把一切精灵视为魔鬼。
 	传说中的精灵常常不安地徘徊于
@@ -3831,17 +3831,17 @@ zruty
 	行路面包，它比人类做的任何食物都更能
 	补力，而且据大家说，也比压缩干粮更可口。’
 		[ 《魔戒同盟》，J.R.R. 托尔金 著 ]
-	幽厉（Lemures）是罗马人对已故家族
+	游魂鬼（Lemures）是罗马人对已故家族
 	成员亡魂的称呼。这些恶意的亡魂徘徊于整座宅邸，
 	惊吓居住其中的人。人们试图以奇异的仪式
-	安抚或驱避幽厉，仪式在
-	5 月 9 日、11 日和 13 日举行；这被称作“幽厉节”。
+	安抚或驱避游魂鬼，仪式在
+	5 月 9 日、11 日和 13 日举行；这被称作“游魂鬼节”。
 	通常由一家之主来主持这些仪式，
 	或向亡魂献上黑豆，或以大声喧闹
 	将它们赶走。与它们相对的，是
 	拉瑞斯——友善而有益的家宅之灵。
 		[ 《神话百科》，M.F. 林德曼斯 编 ]
-	……狮头马，一种迅捷异常的野兽，
+	……狮鬣怪，一种迅捷异常的野兽，
 	体型如野驴，长着雄鹿的腿，狮子的脖颈、
 	尾巴与胸膛，獾的头，分趾的
 	蹄，嘴一直裂到耳根，牙齿是一整块
@@ -3932,7 +3932,7 @@ zruty
 		“王后啊，此处数你最美，
 		可白雪公主却比你美上千倍。”
 		[ 《白雪公主》，雅各布与威廉·格林 著 ]
-	卡那封勋爵是一位只可能诞生于英格兰的人物，
+	卡纳冯勋爵是一位只可能诞生于英格兰的人物，
 	集运动家与收藏家、绅士与环球旅行者于一身，
 	行动上的现实主义者，情感上的
 	浪漫主义者。……1903 年，他为寻觅温和的气候
@@ -4034,9 +4034,9 @@ zruty
 	马，还有一副任何刀剑都刺不穿的
 	魔甲。他后来成为海神，居于海下的
 	青春之国，即冥界。
-	Manes（玛尼斯）或 Di Manes（“善灵”），是对亡者
+	Manes（冥鬼）或 Di Manes（“善灵”），是对亡者
 	灵魂的委婉称呼，被当作神灵来崇拜。
-	碑文常见的缩写 D.M.（即 Dis Manibus；“献给玛尼斯诸神”）
+	碑文常见的缩写 D.M.（即 Dis Manibus；“献给冥鬼诸神”）
 	常见于墓碑之上。Manes 亦
 	隐喻“冥界”或“死亡之国”。纪念亡者的
 	节日有帕伦塔利亚节与费拉利亚节，
@@ -4415,7 +4415,7 @@ zruty
 	如同地狱汤沸腾冒泡。”
 		[ 《麦克白》，威廉·莎士比亚 著 ]
 	一种日本阔刀（忍者刀）。
-	诺伦是北欧的三位命运女神，即司掌命运的女神。
+	诺恩是北欧的三位命运女神，即司掌命运的女神。
 	她们是女巨人，终结了那段美好的黄金时代。
 	每当有孩子降生，她们便在其摇篮上抽签占卜，
 	并把礼物放进摇篮。她们的名字是乌尔德、
@@ -4481,7 +4481,7 @@ zruty
 	他是北欧人的主神：掌管战争与
 	胜利、智慧与预言、诗歌、亡者、空气与风、
 	待客之道，以及魔法之神。
-	作为战争与胜利之神，奥丁是瓦尔基里的统领——那些
+	作为战争与胜利之神，奥丁是女武神的统领——那些
 	住在阿斯加德瓦尔哈拉殿堂里的战士少女，那正是
 	他设庭理事、亡故英雄所居的殿堂。
 	这些被拣选之人，将在最终清算之日——诸神黄昏——
@@ -4510,7 +4510,7 @@ zruty
 	一只带着两三只幼崽的雌性。它们是类人生物中
 	唯一真正的食肉者，而它最爱的食物——
 	毫不意外——就是人肉。它们有时会与
-	兽人或地精结盟，但仅当它们预期能饱餐一顿
+	兽人或哥布林结盟，但仅当它们预期能饱餐一顿
 	好肉的时候。
 		[ 《规则之书》；《大师之眼》 ]
 	在甲板下值班的间隙，我们把衣物翻检了一遍，
@@ -4575,19 +4575,19 @@ zruty
 	警觉之力，而无论法术还是物理伤害，都会被宝球
 	本身部分吸收。发动时，它有能力
 	将发动者在层与层之间传送。
-	大地精王看到那把剑时，发出一声真正可怖的
+	大哥布林王看到那把剑时，发出一声真正可怖的
 	愤怒嚎叫，他所有的士兵都咬牙切齿、
 	撞击盾牌、跺着脚。他们一眼就认出了这把剑。
-	当年，刚多林的美丽精灵在山间猎杀地精、
+	当年，刚多林的美丽精灵在山间猎杀哥布林、
 	或在城墙前与之交战时，
-	它曾斩杀过数以百计的地精。精灵们唤它为“兽人克星”（Orcrist），
-	即“劈地精者”，但地精们只管叫它“啮咬者”。
+	它曾斩杀过数以百计的哥布林。精灵们唤它为“兽人克星”（Orcrist），
+	即“劈哥布林者”，但哥布林们只管叫它“啮咬者”。
 	他们憎恨这把剑，更憎恨任何持有它的人。
 		[ 《霍比特人》，J.R.R. 托尔金 著 ]
 	奥克斯，亡灵之君，长着一颗公羊头和一根毒
 	尾刺。不过，他最令人畏惧的还是他强大的
 	魔法能力。他的魔杖能令他所选之人毙命。
-	兽人是外形似人的两足生物，与地精
+	兽人是外形似人的两足生物，与哥布林
 	有亲缘关系，但体型更大、更危险。普通兽人
 	智力平平，长着宽阔而多肌肉的肩膀、
 	短脖子、倾斜的额头和一身浓密的黑色毛发。
@@ -4711,7 +4711,7 @@ zruty
 	战栗的理智。哦！但求有个声音开口！——哦，恐怖！——
 	哦！什么恐怖都行，唯独别是这个！
 		[ 《陷坑与钟摆》，埃德加·爱伦·坡 著 ]
-	深渊魔王属于较为强大的恶魔之列，既能以武器
+	地狱火魔属于较为强大的恶魔之列，既能以武器
 	连续攻击两次，也能抓住并挤压
 	那些不慎闯入其领地者，
 	榨干其性命。
@@ -4915,7 +4915,7 @@ zruty
 	对粒子位置的影响较小，但会
 	因波长较长而精度更低。
 		[ 《简明物理学词典》 ]
-	小恶魔是与小鬼有亲缘关系的、矮小而邪恶的生物。它们的
+	夸西特恶魔是与小鬼有亲缘关系的、矮小而邪恶的生物。它们的
 	利爪在攻击时会释放一种剧毒。
 	许多、可能是大多数的旅程，都被组织成一场追寻。这
 	就像一场大规模的寻宝，线索散落在
@@ -5102,7 +5102,7 @@ zruty
 	已将学识传授、从而“孕育”出一位新
 	老师的师父。
 		[ 维基百科，自由的百科全书 ]
-	罗瑟（读作 roth-AY）是一种形似麝牛的生物，
+	洛泽兽（读作 roth-AY）是一种形似麝牛的生物，
 	厌恶光亮。它偏爱居于地下、
 	地衣与苔藓附近。
 	“‘蜂王浆，’”他朗声念道，“‘必定是一种
@@ -5782,7 +5782,7 @@ zruty
 	重复。凭着他那些活板门，这怪物制造了
 	无穷无尽、形形色色的惨剧。
 		[ 《歌剧魅影》，加斯东·勒鲁 著 ]
-	诱捕者是一种进化出变色龙般能力、
+	陷阱怪是一种进化出变色龙般能力、
 	能融入地牢环境的生物。它靠一动不动地
 	隐匿、融入周围的地牢地形来捕食，
 	直到毫无戒心的生物
@@ -5916,7 +5916,7 @@ zruty
 	  [ 《独角兽变奏》，罗杰·泽拉兹尼 著 ]
 	在水下或被怪物吞没时，超出有限感知范围的
 	地图区域。
-	瓦尔基里是十三位遴选阵亡者的女神，
+	女武神是十三位遴选阵亡者的女神，
 	是奥丁麾下美丽的战士少女，她们驰骋于天空
 	与大海之上。她们注视着战事的进展，
 	遴选出注定要战死沙场的英雄。待他们
@@ -6188,14 +6188,14 @@ zruty
 	都泛着苍白的光。他猛地向前一扑，压向
 	佛罗多。
 		[ 《魔戒同盟》，J.R.R. 托尔金 著 ]
-	顺带一提，那洞穴怪并不受这些危险的困扰，因为
+	顺带一提，那狮头象并不受这些危险的困扰，因为
 	它长着吸盘般的脚，个头又太大，蝙蝠拎不动。如果你
 	试图射它却没射中，它也有可能会
 	起身挪进另一个洞穴，尽管本性上
-	洞穴怪是种懒于走动的生物。
-		[ wump (6) —— 《猎杀洞穴怪》 ]
+	狮头象是种懒于走动的生物。
+		[ wump (6) —— 《猎杀狮头象》 ]
 
-	洞穴怪（Wumpus yobgregorii），活生生地……
+	狮头象（Wumpus yobgregorii），活生生地……
 	事后，你能记住的只有它的眼睛。它们
 	是浓郁的泥棕色，毫不费力便攫住了你的目光。
 		[ 《猎手，于黑暗中》，安德鲁·普洛特金 著 ]
@@ -6211,7 +6211,7 @@ zruty
 	它沿着那一排飞过去，叮遍所有就座的人，直到它
 	得知了全部十二个人的名字。
 			[ 《波波尔·乌》，拉尔夫·纳尔逊 译 ]
-	作为土元素的远亲，索恩拥有
+	作为土元素的远亲，索尔石怪拥有
 	一种能力，可将自身躯体的细胞挪移排布，使
 	自己对惰性物质变得可穿透。这赋予它
 	穿过它与下一餐之间任何障碍的

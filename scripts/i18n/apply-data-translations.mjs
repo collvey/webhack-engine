@@ -15,7 +15,7 @@ import { readDlb, writeDlb } from './dlb.mjs';
 import { parseData, encodeData } from './dlb-data.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const NHDAT = path.join(repoRoot, 'sys', 'wasm', 'nhdat');
+const NHDAT = path.join(repoRoot, 'sys', 'wasm', 'nhdat.zh-CN'); // the English archive keeps the English entries
 const trans = JSON.parse(fs.readFileSync(path.join(repoRoot, 'locales', 'zh-CN', 'dat', 'data.json'), 'utf8'));
 
 const arc = readDlb(NHDAT);
@@ -50,5 +50,5 @@ if (process.argv.includes('--write')) {
   const members = arc.entries.filter((e) => e.fname !== 'Directory')
     .map((e) => ({ fname: e.fname, data: e.fname === 'data' ? newData : e.data }));
   fs.writeFileSync(NHDAT, writeDlb(members));
-  console.log('wrote sys/wasm/nhdat');
+  console.log('wrote sys/wasm/nhdat.zh-CN');
 }

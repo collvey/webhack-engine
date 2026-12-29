@@ -296,8 +296,11 @@ emit_event(const char *kind, const char *json_data)
 /* msgid: the English original of a pline() message (WebHack-Steam#77), or
    NULL. The client binds its effects to it, whatever the UI language. */
 static void
-emit_message_id(const char *text, const char *style, const char *msgid)
+emit_message_page(const char *text, const char *style, const char *msgid,
+                  int page, int gap)
 {
+    char mark[48];
+
     char escaped[8192];
     json_escape(text, escaped, sizeof(escaped));
     
@@ -308,9 +311,20 @@ emit_message_id(const char *text, const char *style, const char *msgid)
         snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\",\"msgid\":\"%s\"}",
                  escaped, style, escaped_id);
     } else {
-        snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\"}", escaped, style);
+        mark[0] = '\0';
+        if (page)
+            snprintf(mark, sizeof mark, ",\"page\":%d%s", page,
+                     gap ? ",\"gap\":true" : "");
+        snprintf(buf, sizeof(buf), "{\"text\":\"%s\",\"style\":\"%s\"%s}",
+                 escaped, style, mark);
     }
     emit_event("MESSAGE", buf);
+}
+
+static void
+emit_message_id(const char *text, const char *style, const char *msgid)
+{
+    emit_message_page(text, style, msgid, 0, 0);
 }
 
 static void
@@ -1640,6 +1654,16 @@ headless_curs(winid window, int x, int y)
     g_cursor_y = y;
 }
 
+/* Text windows (protocol/text-pages.md) */
+static winid g_brief_win = -1; /* its lines are ordinary messages */
+static winid g_gap_win = -1;   /* its last line was an empty one */
+
+void
+wh_brief_window(winid window)
+{
+    g_brief_win = window;
+}
+
 static void
 headless_putstr(winid window, int attr, const char *text)
 {
@@ -1656,7 +1680,15 @@ headless_putstr(winid window, int attr, const char *text)
             strncpy(g_last_message, text, sizeof g_last_message - 1);
             g_last_message[sizeof g_last_message - 1] = '\0';
         }
-        emit_message_id(text, style, window == WIN_MESSAGE ? pline_msgid : (const char *) 0);
+        if (window == WIN_MESSAGE || window == g_brief_win
+            || program_state.gameover)
+            emit_message_id(text, style, window == WIN_MESSAGE ? pline_msgid : (const char *) 0);
+        else
+            emit_message_page(text, style, (const char *) 0, (int) window,
+                              window == g_gap_win);
+        g_gap_win = -1;
+    } else if (window != WIN_MESSAGE) {
+        g_gap_win = window;
     }
 }
 
