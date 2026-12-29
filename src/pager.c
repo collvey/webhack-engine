@@ -1455,7 +1455,7 @@ boolean do_mons; /* True => monsters, False => objects */
     else
         pline(_("No %s are currently shown %s."),
               do_mons ? _("monsters") : _("objects"),
-              nearby ? _("nearby") : _("on the map"));
+              nearby ? NC_("shown", "nearby") : NC_("shown", "on the map"));
     destroy_nhwindow(win);
 }
 

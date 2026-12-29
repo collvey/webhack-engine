@@ -786,7 +786,7 @@ boolean allow_drag;
 
     if (near_capacity() > SLT_ENCUMBER && dist2(x, y, u.ux, u.uy) <= 2) {
         You(_("cannot %sdrag the heavy iron ball."),
-            invent ? _("carry all that and also ") : "");
+            invent ? NC_("drag", "carry all that and also ") : "");
         nomul(0);
         return FALSE;
     }

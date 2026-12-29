@@ -516,7 +516,7 @@ register struct obj *sobj;
         return !stale;
     } else if (!ct) {
         known = TRUE;
-        You(_("%s %s nearby."), sobj ? _("smell") : _("sense"), what);
+        You(_("%s %s nearby."), sobj ? NC_("nearby", "smell") : NC_("nearby", "sense"), what);
         if (sobj && sobj->blessed) {
             if (!u.uedibility)
                 pline(_("Your %s starts to tingle."), body_part(NOSE));
@@ -1114,7 +1114,7 @@ struct obj **optr;
             pline(_("%s too much to comprehend!"), Tobjnam(obj, _("are")));
             break;
         case 2:
-            pline(_("%s you!"), Tobjnam(obj, _("confuse")));
+            pline(NC_("orb", "%s you!"), Tobjnam(obj, _("confuse")));
             make_confused((HConfusion & TIMEOUT) + (long) rnd(100), FALSE);
             break;
         case 3:
@@ -1129,7 +1129,7 @@ struct obj **optr;
             }
             break;
         case 4:
-            pline(_("%s your mind!"), Tobjnam(obj, _("zap")));
+            pline(_("%s your mind!"), Tobjnam(obj, NC_("orb", "zap")));
             (void) make_hallucinated(
                 (HHallucination & TIMEOUT) + (long) rnd(100), FALSE, 0L);
             break;
@@ -1539,8 +1539,8 @@ genericptr_t num;
                 b_trapped(_("door"), 0);
             else
                 Norep(_("You %s an explosion!"),
-                      cansee(zx, zy) ? _("see") : (!Deaf ? _("hear")
-                                                      : _("feel the shock of")));
+                      cansee(zx, zy) ? NC_("boom", "see") : (!Deaf ? NC_("boom", "hear")
+                                                      : NC_("boom", "feel the shock of")));
             wake_nearto(zx, zy, 11 * 11);
             levl[zx][zy].doormask = D_NODOOR;
         } else
@@ -1671,7 +1671,7 @@ boolean via_warning;
                                   || mtmp->data->mlet == S_EEL)) {
             if (via_warning) {
                 Your(_("warning senses cause you to take a second %s."),
-                     Blind ? _("to check nearby") : _("look close by"));
+                     Blind ? NC_("second look", "to check nearby") : NC_("second look", "look close by"));
                 display_nhwindow(WIN_MESSAGE, FALSE); /* flush messages */
             }
             mtmp->mundetected = 0;

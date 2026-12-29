@@ -307,9 +307,11 @@ struct obj *obj; /* item to make known if effect can be seen */
             if (flags.verbose)
                 pline(_("%s is slowing down."), Monnam(mon));
         } else if (adjust > 0 || mon->mspeed == MFAST)
-            pline(_("%s is suddenly moving %sfaster."), Monnam(mon), _(howmuch));
+            pline(_("%s is suddenly moving %sfaster."), Monnam(mon),
+                  *howmuch ? NC_("mspeed", howmuch) : "");
         else
-            pline(_("%s seems to be moving %sslower."), Monnam(mon), _(howmuch));
+            pline(_("%s seems to be moving %sslower."), Monnam(mon),
+                  *howmuch ? NC_("mspeed", howmuch) : "");
 
         /* might discover an object if we see the speed change happen */
         if (obj != 0)
@@ -953,7 +955,7 @@ boolean polyspot;
                     pline(_("%s boots fall away!"), s_suffix(Monnam(mon)));
                 else
                     pline(_("%s boots %s off %s feet!"), s_suffix(Monnam(mon)),
-                          verysmall(mdat) ? _("slide") : _("are pushed"), ppronoun);
+                          verysmall(mdat) ? NC_("boots", "slide") : NC_("boots", "are pushed"), ppronoun);
             }
             if (polyspot)
                 bypass_obj(otmp);

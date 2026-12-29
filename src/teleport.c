@@ -743,8 +743,8 @@ boolean break_the_rules; /* True: wizard mode ^T */
             cantdoit = "lack the energy";
         }
         if (cantdoit) {
-            You(_("%s %s."), _(cantdoit),
-                castit ? _("for a teleport spell") : _("to teleport"));
+            You(_("%s %s."), NC_("teleport", cantdoit),
+                castit ? NC_("teleport", "for a teleport spell") : NC_("teleport", "to teleport"));
             return 0;
         } else if (check_capacity(
                        "Your concentration falters from carrying so much.")) {
@@ -870,7 +870,7 @@ level_tele()
             if (ynq(_("Go to Nowhere.  Are you sure?")) != 'y')
                 return;
             You(_("%s in agony as your body begins to warp..."),
-                is_silent(youmonst.data) ? _("writhe") : _("scream"));
+                is_silent(youmonst.data) ? NC_("agony", "writhe") : NC_("agony", "scream"));
             display_nhwindow(WIN_MESSAGE, FALSE);
             You(_("cease to exist."));
             if (invent)
@@ -1110,7 +1110,7 @@ unsigned trflags;
         else
             Sprintf(verbbuf, "%s onto",
                     Levitation ? (const char *) "float"
-                               : locomotion(youmonst.data, _("step")));
+                               : locomotion(youmonst.data, NC_("onto", "step")));
         You(_("%s a level teleport trap!"), verbbuf);
     } else { /* zh: single formats keep correct word order (verb + preposition) */
         if ((trflags & VIASITTING) != 0)
@@ -1119,7 +1119,7 @@ unsigned trflags;
             You(_("float onto a level teleport trap!"));
         else
             You(_("%s onto a level teleport trap!"),
-                locomotion(youmonst.data, _("step")));
+                locomotion(youmonst.data, NC_("onto", "step")));
     }
 
     if (Antimagic) {

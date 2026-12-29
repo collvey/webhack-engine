@@ -377,7 +377,7 @@ int expltype;
                             adj = "fried";
                             break;
                         }
-                        pline(_("%s gets %s!"), Monnam(u.ustuck), _(adj));
+                        pline(_("%s gets %s!"), Monnam(u.ustuck), NC_("burp", adj));
                     } else {
                         switch (adtyp) {
                         case AD_FIRE:
@@ -405,7 +405,7 @@ int expltype;
                             adj = "fried";
                             break;
                         }
-                        pline(_("%s gets slightly %s!"), Monnam(u.ustuck), _(adj));
+                        pline(_("%s gets slightly %s!"), Monnam(u.ustuck), NC_("burp", adj));
                     }
                 } else if (cansee(i + x - 1, j + y - 1)) {
                     if (mtmp->m_ap_type)
@@ -660,7 +660,7 @@ struct obj *obj; /* only scatter this obj        */
             && rn2(10)) {
             if (otmp->otyp == BOULDER) {
                 if (cansee(sx, sy))
-                    pline(_("%s apart."), Tobjnam(otmp, _("break")));
+                    pline(_("%s apart."), Tobjnam(otmp, NC_("crack", "break")));
                 else
                     You_hear(_("stone breaking."));
                 fracture_rock(otmp);

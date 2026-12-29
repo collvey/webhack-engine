@@ -1271,12 +1271,12 @@ unsigned doname_flags;
         }
         if (obj->otyp == CANDELABRUM_OF_INVOCATION) {
             if (!obj->spe)
-                Strcpy(tmpbuf, _("no"));
+                Strcpy(tmpbuf, NC_("candle", "no"));
             else
                 Sprintf(tmpbuf, "%d", obj->spe);
             Sprintf(eos(bp), _(" (%s candle%s%s)"), tmpbuf,
                     nhi18n_uses_plurals() ? plur(obj->spe) : "",
-                    !obj->lamplit ? _(" attached") : _(", lit"));
+                    !obj->lamplit ? NC_("candle", " attached") : _(", lit"));
             break;
         } else if (obj->otyp == OIL_LAMP || obj->otyp == MAGIC_LAMP
                    || obj->otyp == BRASS_LANTERN || Is_candle(obj)) {

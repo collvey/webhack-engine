@@ -58,16 +58,16 @@ boolean undirected;
         const char *point_msg; /* spellcasting monsters are impolite */
 
         if (undirected)
-            point_msg = _("all around, then curses");
+            point_msg = NC_("curse", "all around, then curses");
         else if ((Invis && !perceives(mtmp->data)
                   && (mtmp->mux != u.ux || mtmp->muy != u.uy))
                  || is_obj_mappear(&youmonst, STRANGE_OBJECT)
                  || u.uundetected)
-            point_msg = _("and curses in your general direction");
+            point_msg = NC_("curse", "and curses in your general direction");
         else if (Displaced && (mtmp->mux != u.ux || mtmp->muy != u.uy))
-            point_msg = _("and curses at your displaced image");
+            point_msg = NC_("curse", "and curses at your displaced image");
         else
-            point_msg = _("at you, then curses");
+            point_msg = NC_("curse", "at you, then curses");
 
         pline(_("%s points %s."), Monnam(mtmp), point_msg);
     } else if ((!(moves % 4) || !rn2(4))) {
@@ -248,8 +248,8 @@ boolean foundyou;
         && !is_undirected_spell(mattk->adtyp, spellnum)) {
         pline(_("%s casts a spell at %s!"),
               canseemon(mtmp) ? Monnam(mtmp) : _("Something"),
-              levl[mtmp->mux][mtmp->muy].typ == WATER ? _("empty water")
-                                                      : _("thin air"));
+              levl[mtmp->mux][mtmp->muy].typ == WATER ? NC_("where", "empty water")
+                                                      : NC_("where", "thin air"));
         return (0);
     }
 
@@ -266,11 +266,11 @@ boolean foundyou;
                   ? ""
                   : (Invis && !perceives(mtmp->data)
                      && (mtmp->mux != u.ux || mtmp->muy != u.uy))
-                        ? _(" at a spot near you")
+                        ? NC_("cast", " at a spot near you")
                         : (Displaced
                            && (mtmp->mux != u.ux || mtmp->muy != u.uy))
-                              ? _(" at your displaced image")
-                              : _(" at you"));
+                              ? NC_("cast", " at your displaced image")
+                              : NC_("cast", " at you"));
     }
 
     /*
@@ -416,11 +416,11 @@ int spellnum;
                only a single monster is seen */
             if (Invis && !perceives(mtmp->data)
                 && (mtmp->mux != u.ux || mtmp->muy != u.uy))
-                pline(_("%s around a spot near you!"), _(mappear));
+                pline(_("%s around a spot near you!"), NC_("nasty", mappear));
             else if (Displaced && (mtmp->mux != u.ux || mtmp->muy != u.uy))
-                pline(_("%s around your displaced image!"), _(mappear));
+                pline(_("%s around your displaced image!"), NC_("nasty", mappear));
             else
-                pline(_("%s from nowhere!"), _(mappear));
+                pline(_("%s from nowhere!"), NC_("nasty", mappear));
         }
         dmg = 0;
         break;
@@ -626,9 +626,9 @@ int spellnum;
                 arg = (newseen == oldseen + 1) ? an(what) : makeplural(what);
                 if (!Deaf)
                     You_hear(_("someone summoning something, and %s %s."), arg,
-                             vtense(arg, _("appear")));
+                             vtense(arg, NC_("nasty", "appear")));
                 else
-                    pline(_("%s %s."), upstart(arg), vtense(arg, _("appear")));
+                    pline(_("%s %s."), upstart(arg), vtense(arg, NC_("nasty", "appear")));
             }
 
         /* seen caster, possibly producing unseen--or just one--critters;

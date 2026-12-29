@@ -73,7 +73,7 @@ dosit()
         obj = level.objects[u.ux][u.uy];
         if (youmonst.data->mlet == S_DRAGON && obj->oclass == COIN_CLASS) {
             You(_("coil up around your %shoard."),
-                (obj->quan + money_cnt(invent) < u.ulevel * 1000) ? _("meager ")
+                (obj->quan + money_cnt(invent) < u.ulevel * 1000) ? NC_("hoard", "meager ")
                                                                   : "");
         } else {
             You(_("sit on %s."), the(xname(obj)));
@@ -171,7 +171,7 @@ dosit()
                 break;
             case 3:
                 pline(_("A%s electric shock shoots through your body!"),
-                      (Shock_resistance) ? "n" : _(" massive"));
+                      (Shock_resistance) ? NC_("shock", "n") : NC_("shock", " massive"));
                 losehp(Shock_resistance ? rnd(6) : rnd(30), _("electric chair"),
                        KILLED_BY_AN);
                 exercise(A_CON, FALSE);
@@ -317,7 +317,7 @@ dosit()
         /* this sets hatch timers if appropriate */
         set_corpsenm(uegg, egg_type_from_parent(u.umonnum, FALSE));
         uegg->known = uegg->dknown = 1;
-        You(_("%s an egg."), eggs_in_water(youmonst.data) ? _("spawn") : _("lay"));
+        You(_("%s an egg."), eggs_in_water(youmonst.data) ? NC_("egg", "spawn") : NC_("egg", "lay"));
         dropy(uegg);
         stackobj(uegg);
         morehungry((int) objects[EGG].oc_nutrition);
@@ -390,7 +390,7 @@ rndcurse()
         else
             curse(otmp);
         if (!Blind) {
-            pline(_("%s %s."), Yobjnam2(otmp, _("glow")),
+            pline(NC_("glow", "%s %s."), Yobjnam2(otmp, _("glow")),
                   hcolor(otmp->cursed ? NH_BLACK : (const char *) _("brown")));
             otmp->bknown = 1; /* ok to bypass set_bknown() here */
         }
