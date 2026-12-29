@@ -448,7 +448,8 @@ register struct obj *obj;
     case RIN_GAIN_CONSTITUTION:
         pline_The(_("%s flow seems %ser now."),
                   hliquid(_("water")),
-                  (obj->spe < 0) ? _("less") : _("great"));
+                  (obj->spe < 0) ? NC_("sink", "less")
+                                 : NC_("sink", "great"));
         break;
     case RIN_INCREASE_ACCURACY: /* KMH */
         pline_The(_("%s flow %s the drain."),
@@ -457,7 +458,8 @@ register struct obj *obj;
         break;
     case RIN_INCREASE_DAMAGE:
         pline_The(_("water's force seems %ser now."),
-                  (obj->spe < 0) ? _("small") : _("great"));
+                  (obj->spe < 0) ? NC_("sink", "small")
+                                 : NC_("sink", "great"));
         break;
     case RIN_HUNGER:
         ideed = FALSE;
@@ -1512,8 +1514,10 @@ boolean at_stairs, falling, portal;
             if (flags.verbose || great_effort)
                 pline(_("%s %s up%s the %s."),
                       great_effort ? _("With great effort, you") : _("You"),
-                      Levitation ? _("float") : Flying ? _("fly") : _("climb"),
-                      (Flying && at_ladder) ? _(" along") : "",
+                      Levitation ? NC_("stairs", "float")
+                                 : Flying ? NC_("stairs", "fly")
+                                          : NC_("stairs", "climb"),
+                      (Flying && at_ladder) ? NC_("stairs", " along") : "",
                       at_ladder ? _("ladder") : _("stairs"));
         } else { /* down */
             if (at_ladder)

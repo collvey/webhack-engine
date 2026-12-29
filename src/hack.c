@@ -303,8 +303,9 @@ moverock()
                 if (!u.usteed) {
                     if (moves > lastmovetime + 2 || moves < lastmovetime)
                         pline(_("With %s effort you move %s."),
-                              throws_rocks(youmonst.data) ? _("little")
-                                                          : _("great"),
+                              throws_rocks(youmonst.data)
+                                  ? NC_("effort", "little")
+                                  : NC_("effort", "great"),
                               the(xname(otmp)));
                     exercise(A_STR, TRUE);
                 } else
