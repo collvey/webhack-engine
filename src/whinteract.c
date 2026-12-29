@@ -602,6 +602,49 @@ struct engr *e;
     jb_put(b, "}");
 }
 
+/* what eating it would do, as the members of a JSON object (protocol/food.md) */
+static void
+json_food(b, o)
+struct jb *b;
+struct obj *o;
+{
+    struct wh_food f;
+    int i;
+
+    wh_food_facts(o, &f);
+    jb_printf(b, "\"mon\":%d,\"nut\":%d,\"time\":%d,\"after\":%d,\"rot\":%d,"
+                 "\"fx\":[",
+              f.mon, f.nut, f.time, f.after, f.rot);
+    for (i = 0; i < f.n; i++)
+        jb_printf(b, "%s[\"%s\",%d]", i ? "," : "", f.k[i], f.pct[i]);
+    jb_put(b, "],\"gain\":[");
+    for (i = 0; i < f.ngain; i++)
+        jb_printf(b, "%s\"%s\"", i ? "," : "", f.gain[i]);
+    jb_put(b, "]");
+}
+
+/* everything carried that the hero, in this form, can eat */
+static void
+json_foods(b)
+struct jb *b;
+{
+    struct obj *o;
+    int first = 1;
+
+    jb_put(b, "\"foods\":[");
+    for (o = invent; o; o = o->nobj) {
+        if (!is_edible(o)
+            || (o->owornmask & (W_ARMOR | W_TOOL | W_AMUL | W_SADDLE)) != 0)
+            continue;
+        jb_printf(b, "%s{\"l\":\"%c\",", first ? "" : ",",
+                  (o->invlet == '"' || o->invlet == '\\') ? ' ' : o->invlet);
+        json_food(b, o);
+        jb_put(b, "}");
+        first = 0;
+    }
+    jb_put(b, "]");
+}
+
 static void
 json_obj(b, o)
 struct jb *b;
@@ -645,6 +688,11 @@ struct obj *o;
               Is_box(o) ? "true" : "false", corpse ? "true" : "false",
               (o->oclass == FOOD_CLASS) ? "true" : "false",
               (o == uchain) ? "true" : "false");
+    if (o->oclass != COIN_CLASS && is_edible(o)) {
+        jb_put(b, "\"eat\":{");
+        json_food(b, o);
+        jb_put(b, "},");
+    }
     jb_acts(b, &a);
     jb_put(b, "}");
 }
@@ -939,6 +987,8 @@ wh_interact_json()
     }
     jb_printf(&b, ",\"prayed\":%ld", wh_prayed_ago());
     jb_printf(&b, ",\"odds\":%d", odds);
+    /* how hungry: SATIATED 0, NOT_HUNGRY 1, HUNGRY 2, WEAK 3, FAINTING 4 ... */
+    jb_printf(&b, ",\"hunger\":%d", (int) u.uhs);
     jb_put(&b, "},");
 
     /* underfoot */
@@ -972,6 +1022,8 @@ wh_interact_json()
     json_stairs(&b, u.uz.dnum);
     jb_put(&b, ",");
     json_pets(&b);
+    jb_put(&b, ",");
+    json_foods(&b);
     jb_put(&b, "}");
     return b.p;
 }
