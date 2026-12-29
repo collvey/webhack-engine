@@ -929,6 +929,20 @@ int mode;
  * inaccessible locations as valid intermediate path points.
  * Returns TRUE if a path was found.
  */
+static boolean wh_clear_way = FALSE; /* see wh_travel_dir() */
+
+/* a closed door or a boulder that stops somebody who travels */
+boolean
+wh_shut(x, y)
+int x, y;
+{
+    if (closed_door(x, y))
+        return (boolean) !(Passes_walls || can_ooze(&youmonst)
+                           || (tunnels(youmonst.data)
+                               && !needspick(youmonst.data)));
+    return (boolean) (sobj_at(BOULDER, x, y) && (Sokoban || !Passes_walls));
+}
+
 STATIC_OVL boolean
 findtravelpath(mode)
 int mode;
@@ -1036,6 +1050,9 @@ int mode;
                      */
                     if (!isok(nx, ny)
                         || ((mode == TRAVP_GUESS) && !couldsee(nx, ny)))
+                        continue;
+                    if (wh_clear_way && (nx != ux || ny != uy)
+                        && wh_shut(nx, ny))
                         continue;
                     if ((!Passes_walls && !can_ooze(&youmonst)
                          && closed_door(x, y)) || sobj_at(BOULDER, x, y)
@@ -1167,6 +1184,47 @@ int mode;
     u.dy = 0;
     nomul(0);
     return FALSE;
+}
+
+/* WebHack: the first step of the travel command's way from the hero to (x,y),
+   in u.dx and u.dy; nothing moves. 0: no step; 1: on a way that gets there;
+   2: toward the nearest place in sight (travel's guess). A way without closed
+   doors and boulders is taken before one with, however long it is: travel
+   stops in front of those. */
+int
+wh_travel_dir(x, y)
+int x, y;
+{
+    int tx = u.tx, ty = u.ty, res = 0;
+    unsigned run = context.run;
+    coord cc;
+
+    cc = iflags.travelcc;
+    u.tx = x, u.ty = y;
+    u.dx = u.dy = 0;
+    context.travel1 = 0; /* no adjacent-square shortcut */
+    context.run = 8;     /* test_move(): around traps, water and lava */
+    wh_clear_way = TRUE;
+    if (findtravelpath(TRAVP_TRAVEL))
+        res = 1;
+    wh_clear_way = FALSE;
+    if (!res) {
+        context.run = 8;
+        if (findtravelpath(TRAVP_TRAVEL))
+            res = 1;
+    }
+    if (!res) {
+        context.run = 8;
+        u.dx = u.dy = 0;
+        if (findtravelpath(TRAVP_GUESS))
+            res = 2;
+    }
+    if (!u.dx && !u.dy)
+        res = 0;
+    context.run = run;
+    iflags.travelcc = cc;
+    u.tx = tx, u.ty = ty;
+    return res;
 }
 
 boolean

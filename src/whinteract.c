@@ -1472,6 +1472,160 @@ int dx, dy, dz;
     return (d < 0) ? '\0' : Cmd.dirchars[d];
 }
 
+/* ------------------------------------------------------------------------
+ * "travel": one step of the way to a square clicked (protocol/travel.md)
+ *
+ * The travel command's own search and rules, a step per action so that every
+ * step is drawn. A square next to the hero is the direction key, whatever is
+ * on it: what comes of it is the game's to say.
+ * ------------------------------------------------------------------------ */
+
+#define TV_NONE 0 /* no step */
+#define TV_KEY 1  /* the direction key */
+#define TV_STEP 2 /* a travelling step */
+
+static struct {
+    boolean active, guess;
+    int gx, gy, fx, fy;
+    d_level lev;
+    uchar been[COLNO][ROWNO];
+} tv;
+
+/* the next step from where the hero is, in u.dx and u.dy */
+static int
+travel_next(fresh)
+boolean fresh;
+{
+    int dx = tv.gx - u.ux, dy = tv.gy - u.uy, r;
+    boolean key = FALSE;
+
+    tv.guess = FALSE;
+    if ((!dx && !dy) || !isok(tv.gx, tv.gy))
+        return TV_NONE;
+    if (abs(dx) <= 1 && abs(dy) <= 1) {
+        struct rm *lev = &levl[tv.gx][tv.gy];
+        struct monst *m = m_at(tv.gx, tv.gy);
+        unsigned run = context.run;
+        boolean may;
+
+        context.run = 0;
+        may = test_move(u.ux, u.uy, dx, dy, TEST_MOVE);
+        context.run = run;
+        /* asked for from afar: the walk ends at the edge of water and lava
+           and in front of a wall, as travel does */
+        if (fresh)
+            key = TRUE;
+        else if (IS_ROCK(lev->typ) || lev->typ == IRONBARS)
+            key = may;
+        else
+            key = Levitation || Flying || is_clinger(youmonst.data)
+                  || !is_pool_or_lava(tv.gx, tv.gy) || !lev->seenv;
+        /* a slant the game refuses at a door (or to a grid bug): around the
+           corner. Not to somebody who stands there: that is an attack */
+        if (!(dx && dy
+              && (NODIAG(u.umonnum)
+                  || (!may && (IS_DOOR(lev->typ)
+                               || IS_DOOR(levl[u.ux][u.uy].typ))))
+              && !(m && canspotmon(m))
+              && !glyph_is_invisible(lev->glyph))) {
+            u.dx = dx, u.dy = dy;
+            return key ? TV_KEY : TV_NONE;
+        }
+    } else if (fresh) {
+        int g = glyph_at(tv.gx, tv.gy);
+
+        /* is_valid_travelpt(): nothing is known to be there */
+        if (glyph_is_cmap(g) && glyph_to_cmap(g) == S_stone
+            && !levl[tv.gx][tv.gy].seenv)
+            return TV_NONE;
+    }
+    r = wh_travel_dir(tv.gx, tv.gy);
+    tv.guess = (r == 2);
+    /* a guess has no memory, and could go to and fro */
+    if (r && !(tv.guess && tv.been[u.ux + u.dx][u.uy + u.dy])
+        && !wh_shut(u.ux + u.dx, u.uy + u.dy))
+        return TV_STEP;
+    u.dx = dx, u.dy = dy;
+    return key ? TV_KEY : TV_NONE;
+}
+
+static int
+travel_begin(dx, dy, fresh)
+int dx, dy;
+boolean fresh;
+{
+    if (fresh)
+        (void) memset((genericptr_t) tv.been, 0, sizeof tv.been);
+    tv.active = TRUE;
+    tv.gx = u.ux + dx, tv.gy = u.uy + dy;
+    tv.fx = u.ux, tv.fy = u.uy;
+    tv.been[u.ux][u.uy] = 1;
+    assign_level(&tv.lev, &u.uz);
+    if (u.uswallow && (dx || dy)) {
+        u.dx = sgn(dx), u.dy = sgn(dy);
+        return TV_KEY;
+    }
+    return travel_next(fresh);
+}
+
+static int
+travel_step()
+{
+    boolean oldpick = context.nopick;
+
+    u.dz = 0;
+    u.tx = tv.gx, u.ty = tv.gy; /* pickup(): passing over things is silent */
+    context.run = 8;
+    /* domove() with nopick does not change places with a pet */
+    context.nopick = !flags.pickup && !m_at(u.ux + u.dx, u.uy + u.dy);
+    context.mv = FALSE;
+    context.move = 1;
+    u.umoved = FALSE;
+    domove();
+    context.nopick = oldpick;
+    context.run = 0;
+    context.mv = context.travel = context.travel1 = FALSE;
+    return context.move ? 1 : 0;
+}
+
+/* TRAVEL, the answer to the last step (caller frees), or NULL */
+char *
+wh_travel_json()
+{
+    char *buf;
+    int ux = u.ux, uy = u.uy, n = 0, k;
+    schar dx = u.dx, dy = u.dy;
+    size_t len;
+
+    if (!tv.active)
+        return (char *) 0;
+    tv.active = FALSE;
+    buf = (char *) alloc(32 + 12 * (COLNO + ROWNO) * 2);
+    Strcpy(buf, "{\"on\":");
+    if (!on_level(&tv.lev, &u.uz) || u.uswallow
+        || (ux == tv.fx && uy == tv.fy) || (ux == tv.gx && uy == tv.gy)
+        || (k = travel_next(FALSE)) == TV_NONE) {
+        Strcat(buf, "false}");
+    } else {
+        /* the rest of the way, for the map: the search again from each square */
+        Strcat(buf, "true,\"path\":[");
+        len = strlen(buf);
+        for (;;) {
+            u.ux += u.dx, u.uy += u.dy;
+            Sprintf(buf + len, "%s[%d,%d]", n ? "," : "", u.ux, u.uy);
+            len += strlen(buf + len);
+            if (k == TV_KEY || ++n >= (COLNO + ROWNO) * 2 - 1 || tv.guess)
+                break;
+            if ((k = travel_next(FALSE)) == TV_NONE)
+                break;
+        }
+        Strcpy(buf + len, "]}");
+        u.ux = ux, u.uy = uy;
+    }
+    u.dx = dx, u.dy = dy;
+    return buf;
+}
+
 /* click_to_cmd(): attack and plain moves go through the normal movement
    code; everything else runs the hidden #whaction command */
 const char *
@@ -1539,6 +1693,16 @@ wh_action_cmd()
         cmd[1] = dirkey(dx, dy, 0);
         pending.valid = FALSE;
         return cmd;
+    }
+    if (!strcmp(pending.a, "travel")) {
+        int k = travel_begin(dx, dy, pending.fresh);
+
+        if (k == TV_KEY) {
+            cmd[0] = dirkey(u.dx, u.dy, 0);
+            pending.valid = FALSE;
+            return cmd;
+        }
+        pending.cnt = k;
     }
     cmd[0] = (char) WH_ACTION_KEY;
     return cmd;
@@ -1975,6 +2139,13 @@ dowhaction(VOID_ARGS)
     if (is(a, "explore")) {
         presel_clear();
         return wh_explore_step(pending.xmode, pending.fresh, pending.items);
+    }
+    /* one step of the way to a square clicked */
+    if (is(a, "travel")) {
+        int k = (int) pending.cnt;
+
+        presel_clear();
+        return k == TV_STEP ? travel_step() : 0;
     }
     /* things done to the square underfoot or to oneself */
     if (is(a, "search"))
