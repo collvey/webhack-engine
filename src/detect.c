@@ -760,7 +760,8 @@ int class;            /* an object class, 0 for all */
         ter_typ |= TER_MON;
     }
     wh_reveal_end();
-    You(_("detect the %s of %s."), ct ? _("presence") : _("absence"), stuff);
+    You(_("detect the %s of %s."), ct ? NC_("detect", "presence") : NC_("detect", "absence"),
+        stuff);
 
     if (!ct)
         display_nhwindow(WIN_MAP, TRUE);

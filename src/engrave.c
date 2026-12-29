@@ -342,7 +342,9 @@ int x, y;
             if (!Blind || can_reach_floor(TRUE)) {
                 sensed = 1;
                 pline(_("Some text has been %s into the %s here."),
-                      is_ice(x, y) ? _("melted") : _("burned"), surface(x, y));
+                      is_ice(x, y) ? NC_("engraving", "melted")
+                                   : NC_("engraving", "burned"),
+                      surface(x, y));
             }
             break;
         case MARK:
@@ -384,7 +386,8 @@ int x, y;
                Elsewhere an engraving is shown as it was written. */
             if (wh_tutorial)
                 et = (char *) _(et);
-            You(_("%s: \"%s\"."), (Blind) ? _("feel the words") : _("read"), et);
+            You(NC_("engraving", "%s: \"%s\"."),
+                (Blind) ? _("feel the words") : NC_("engraving", "read"), et);
             if (context.run > 0)
                 nomul(0);
         }
