@@ -11,5 +11,8 @@ any message, with two more fields:
 
 A client that knows nothing of them shows the lines as messages.
 
-Not marked, because nobody asked to read them: what lies on the hero's square,
-the story told as a game starts, and everything after the hero's death.
+Not marked, because nobody asked to read them: what lies on the hero's square
+and the story told as a game starts.
+
+After the hero's death the engine does not wait at a window: the question that
+follows ("Do you want to see your conduct?") comes right behind the text.
