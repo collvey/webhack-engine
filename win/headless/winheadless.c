@@ -1764,6 +1764,11 @@ emit_interact_if_command(void)
             emit_event("EXPLORE", o);
             free(o);
         }
+        o = wh_travel_json(); /* protocol/travel.md */
+        if (o) {
+            emit_event("TRAVEL", o);
+            free(o);
+        }
         o = wh_demo_json(); /* protocol/demo.md */
         if (o) {
             emit_event("DEMO", o);

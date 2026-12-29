@@ -26,6 +26,8 @@ extern char *NDECL(wh_interact_json);
 extern void FDECL(wh_action_set_json, (const char *));
 /* click_to_cmd() hook: command string for the pending action. */
 extern const char *NDECL(wh_action_cmd);
+/* the TRAVEL event that answers a step of "travel" (caller frees), or NULL */
+extern char *NDECL(wh_travel_json);
 /* The hidden command that executes the pending action. */
 extern int NDECL(dowhaction);
 /* LOOKAT: the far-look text of a map square, as JSON (caller frees). */
