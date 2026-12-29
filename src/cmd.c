@@ -1630,7 +1630,9 @@ static const char have_been[] = "have been ", have_never[] = "have never ",
 #define you_are(attr, ps) enl_msg(You_, are, were, attr, ps)
 #define you_have(attr, ps) enl_msg(You_, have, had, attr, ps)
 #define you_can(attr, ps) enl_msg(You_, can, could, attr, ps)
-#define you_have_been(goodthing) enl_msg(You_, have_been, were, goodthing, "")
+#define you_have_been(goodthing) \
+    enl_msg(You_, have_been, nhi18n_uses_articles() ? were : have_been, \
+            goodthing, "")
 #define you_have_never(badthing) \
     enl_msg(You_, have_never, never, badthing, "")
 #define you_have_X(something) \
@@ -1649,6 +1651,17 @@ const char *buf;
         putstr(en_win, 0, buf);
 }
 
+/* a word or phrase of an enlightenment line, worded for that line: "had " in
+   "You had teleport control" is not the "had " of another sentence */
+static const char *
+enl_word(word)
+const char *word;
+{
+    const char *res = *word ? NC_("enl", word) : word;
+
+    return (res != word) ? res : _(word);
+}
+
 static void
 enlght_line(start, middle, end, ps)
 const char *start, *middle, *end, *ps;
@@ -1657,7 +1670,13 @@ const char *start, *middle, *end, *ps;
 
     /* zh: localize the frame words (You_/are/were/have/&c) and the ending
        period; the composed attr (end) is translated at its build site */
-    Sprintf(buf, _(" %s%s%s%s."), _(start), _(middle), _(end), ps);
+    const char *mid = enl_word(middle), *what = enl_word(end);
+
+    /* zh: a space between a word and a number that follows it */
+    Sprintf(buf, _(" %s%s%s%s."), enl_word(start), mid, what, ps);
+    if (!nhi18n_uses_articles() && (digit(*what) || *what == '-') && *mid
+        && *(eos((char *) mid) - 1) != ' ')
+        Sprintf(buf, _(" %s%s %s%s."), enl_word(start), mid, what, ps);
     enlght_out(buf);
 }
 
@@ -1680,21 +1699,23 @@ char *outbuf;
         absamt = (absamt * 2) / 3;
 
     if (absamt <= 3)
-        modif = _("small");
+        modif = NC_("combatinc", "small");
     else if (absamt <= 6)
-        modif = _("moderate");
+        modif = NC_("combatinc", "moderate");
     else if (absamt <= 12)
-        modif = _("large");
+        modif = NC_("combatinc", "large");
     else
-        modif = _("huge");
+        modif = NC_("combatinc", "huge");
 
-    modif = !incamt ? _("no") : an(modif); /* ("no" case shouldn't happen) */
+    modif = !incamt ? NC_("combatinc", "no") : an(modif); /* ("no" case shouldn't happen) */
     bonus = (incamt >= 0) ? _("bonus") : _("penalty");
     /* "bonus <foo>" (to hit) vs "<bar> bonus" (damage, defense) */
-    invrt = strcmp(inctyp, "to hit") ? TRUE : FALSE;
+    invrt = (strcmp(inctyp, "to hit") != 0);
+    if (!nhi18n_uses_articles()) /* zh: "a small to-hit bonus" as well */
+        invrt = TRUE;
 
-    Sprintf(outbuf, _("%s %s %s"), modif, invrt ? _(inctyp) : bonus,
-            invrt ? bonus : _(inctyp));
+    Sprintf(outbuf, _("%s %s %s"), modif, invrt ? NC_("combatinc", inctyp) : bonus,
+            invrt ? bonus : NC_("combatinc", inctyp));
     if (final || wizard)
         Sprintf(eos(outbuf), " (%s%d)", (incamt > 0) ? "+" : "", incamt);
 
@@ -1715,13 +1736,14 @@ int final;
         category_name = _("physical");
         break;
     case HALF_SPDAM:
-        category_name = _("spell");
+        category_name = NC_("halfdmg", "spell");
         break;
     default:
         category_name = _("unknown");
         break;
     }
-    Sprintf(buf, _(" %s %s damage"), (final || wizard) ? _("half") : _("reduced"),
+    Sprintf(buf, _(" %s %s damage"), (final || wizard) ? NC_("halfdmg", "half")
+                                 : NC_("halfdmg", "reduced"),
             category_name);
     enl_msg(You_, "take", "took", buf, from_what(category));
 }
@@ -1894,7 +1916,7 @@ int final;
        adverb is used to distinguish between temporary change (helm of opp.
        alignment), permanent change (one-time conversion), and original */
     Sprintf(buf, _(" %s%s%s, %son a mission for %s"),
-            _(You_), _(!final ? are : were),
+            _(You_), enl_word(!final ? are : were),
             align_str(u.ualign.type),
             /* helm of opposite alignment (might hide conversion) */
             (u.ualign.type != u.ualignbase[A_CURRENT])
@@ -1917,14 +1939,14 @@ int final;
     /* show the rest of this game's pantheon (finishes previous sentence)
        [appending "also Moloch" at the end would allow for straightforward
        trailing "and" on all three aligned entries but looks too verbose] */
-    Sprintf(buf, _(" who %s opposed by"), !final ? _("is") : _("was"));
+    Sprintf(buf, _(" who %s opposed by"), enl_word(!final ? "is" : "was"));
     if (u.ualign.type != A_LAWFUL)
         Sprintf(eos(buf), _(" %s (%s) and"), align_gname(A_LAWFUL),
                 align_str(A_LAWFUL));
     if (u.ualign.type != A_NEUTRAL)
         Sprintf(eos(buf), _(" %s (%s)%s"), align_gname(A_NEUTRAL),
                 align_str(A_NEUTRAL),
-                (u.ualign.type != A_CHAOTIC) ? _(" and") : "");
+                (u.ualign.type != A_CHAOTIC) ? NC_("gods", " and") : "");
     if (u.ualign.type != A_CHAOTIC)
         Sprintf(eos(buf), _(" %s (%s)"), align_gname(A_CHAOTIC),
                 align_str(A_CHAOTIC));
@@ -1989,7 +2011,7 @@ int final;
 
     /* this is shown even if the 'time' option is off */
     if (moves == 1L) {
-        you_have(_("just started your adventure"), "");
+        you_have("just started your adventure", "");
     } else {
         /* 'turns' grates on the nerves in this context... */
         Sprintf(buf, _("the dungeon %ld turn%s ago"), moves, nhi18n_uses_plurals() ? plur(moves) : "");
@@ -2014,16 +2036,16 @@ int final;
            report the values that currently affect play--or affected
            play when game ended--rather than actual outside situation.] */
         Sprintf(buf, _("a %s moon in effect%s"),
-                (flags.moonphase == FULL_MOON) ? _("full")
-                : (flags.moonphase == NEW_MOON) ? _("new")
+                (flags.moonphase == FULL_MOON) ? NC_("moon", "full")
+                : (flags.moonphase == NEW_MOON) ? NC_("moon", "new")
                   /* showing these would probably just lead to confusion
                      since they have no effect on game play... */
                   : (flags.moonphase < FULL_MOON) ? _("first quarter")
                     : _("last quarter"),
                 /* we don't have access to 'how' here--aside from survived
                    vs died--so settle for general platitude */
-                final ? _(" when your adventure ended") : "");
-        enl_msg(_("There "), _("is "), _("was "), buf, "");
+                final ? NC_("moon", " when your adventure ended") : "");
+        enl_msg("There ", "is ", "was ", buf, "");
     }
     if (flags.friday13) {
         /* let player know that friday13 penalty is/was in effect;
@@ -2074,7 +2096,7 @@ int final;
            only show it here if player has the 'showscore' option enabled */
         Sprintf(buf, "%ld%s", botl_score(),
                 !final ? "" : _(" before end-of-game adjustments"));
-        enl_msg(_("Your score "), _("is "), _("was "), buf, "");
+        enl_msg("Your score ", "is ", "was ", buf, "");
     }
 #endif
 }
@@ -2108,7 +2130,8 @@ int final;
     /* zh has no "both" form; it uses the "all N" sentence for N == 2 too */
     if (pwmax == 0
         || (pw == pwmax && pwmax == 2 && nhi18n_uses_articles()))
-        Sprintf(buf, "%s%s", !pwmax ? _("no") : _("both"), _(Power));
+        Sprintf(buf, nhi18n_uses_articles() ? "%s %s" : "%s%s",
+                !pwmax ? _("no") : _("both"), _(Power));
     else if (pw == pwmax && pwmax >= 2)
         Sprintf(buf, _("all %d %s"), pwmax, _(Power));
     else
@@ -2132,7 +2155,7 @@ int final;
     }
 
     Sprintf(buf, "%d", u.uac);
-    enl_msg(_("Your armor class "), _("is "), _("was "), buf, "");
+    enl_msg("Your armor class ", "is ", "was ", buf, "");
 
     /* gold; similar to doprgold(#seegold) but without shop billing info;
        same amount as shown on status line which ignores container contents */
@@ -2141,17 +2164,17 @@ int final;
         long umoney = money_cnt(invent);
 
         if (!umoney) {
-            enl_msg(_(Your_wallet), _("is "), _("was "), _("empty"), "");
+            enl_msg(Your_wallet, "is ", "was ", "empty", "");
         } else {
             Sprintf(buf, "%ld %s", umoney, currency(umoney));
-            enl_msg(_(Your_wallet), _("contains "), _("contained "), buf, "");
+            enl_msg(Your_wallet, "contains ", "contained ", buf, "");
         }
     }
 
     if (flags.pickup) {
         char ocl[MAXOCLASSES + 1];
 
-        Strcpy(buf, _("on"));
+        Strcpy(buf, NC_("autopickup", "on"));
         oc_to_str(flags.pickup_types, ocl);
         Sprintf(eos(buf), _(" for %s%s%s"),
                 *ocl ? "'" : "", *ocl ? ocl : _("all types"), *ocl ? "'" : "");
@@ -2160,8 +2183,8 @@ int final;
         if (apelist)
             Strcat(buf, _(", with exceptions"));
     } else
-        Strcpy(buf, _("off"));
-    enl_msg(_("Autopickup "), _("is "), _("was "), buf, "");
+        Strcpy(buf, NC_("autopickup", "off"));
+    enl_msg("Autopickup ", "is ", "was ", buf, "");
 }
 
 /* characteristics: expanded version of bottom line strength, dexterity, &c */
@@ -2279,7 +2302,7 @@ int mode, final, attrindx;
         if (acurrent != abase || abase != apeak || interesting_alimit)
             Strcat(valubuf, nhi18n_uses_articles() ? ")" : "\357\274\211");
     }
-    enl_msg(subjbuf, _("is "), _("was "), valubuf, "");
+    enl_msg(subjbuf, "is ", "was ", valubuf, "");
 }
 
 /* status: selected obvious capabilities, assorted troubles */
@@ -2317,7 +2340,7 @@ int final;
         Strcpy(buf, _("transformed"));
         if (ugenocided())
             Sprintf(eos(buf), _(" and %s %s inside"),
-                    final ? _("felt") : _("feel"), udeadinside());
+                    final ? _("felt") : NC_("enl", "feel"), udeadinside());
         you_are(buf, "");
     }
     /* not a trouble, but we want to display riding status before maybe
@@ -2330,16 +2353,16 @@ int final;
     /* other movement situations that hero should always know */
     if (Levitation) {
         if (Lev_at_will && magic)
-            you_are(_("levitating, at will"), "");
+            you_are("levitating, at will", "");
         else
-            enl_msg(youtoo, are, were, _("levitating"), from_what(LEVITATION));
+            enl_msg(youtoo, are, were, "levitating", from_what(LEVITATION));
     } else if (Flying) { /* can only fly when not levitating */
-        enl_msg(youtoo, are, were, _("flying"), from_what(FLYING));
+        enl_msg(youtoo, are, were, "flying", from_what(FLYING));
     }
     if (Underwater) {
-        you_are(_("underwater"), "");
+        you_are("underwater", "");
     } else if (u.uinwater) {
-        you_are(Swimming ? _("swimming") : _("in water"), from_what(SWIMMING));
+        you_are(Swimming ? "swimming" : "in water", from_what(SWIMMING));
     } else if (walking_on_water()) {
         /* show active Wwalking here, potential Wwalking elsewhere */
         Sprintf(buf, _("walking on %s"),
@@ -2356,17 +2379,17 @@ int final;
         if (final && (Stoned & I_SPECIAL))
             enlght_out(_(" You turned into stone."));
         else
-            you_are(_("turning to stone"), "");
+            you_are("turning to stone", "");
     }
     if (Slimed) {
         if (final && (Slimed & I_SPECIAL))
             enlght_out(_(" You turned into slime."));
         else
-            you_are(_("turning into slime"), "");
+            you_are("turning into slime", "");
     }
     if (Strangled) {
         if (u.uburied) {
-            you_are(_("buried"), "");
+            you_are("buried", "");
         } else {
             if (final && (Strangled & I_SPECIAL)) {
                 enlght_out(_(" You died from strangulation."));
@@ -2392,19 +2415,19 @@ int final;
             /* unlike death due to sickness, report the two cases separately
                because it is possible to cure one without curing the other */
             if (u.usick_type & SICK_NONVOMITABLE)
-                you_are(_("terminally sick from illness"), "");
+                you_are("terminally sick from illness", "");
             if (u.usick_type & SICK_VOMITABLE)
-                you_are(_("terminally sick from food poisoning"), "");
+                you_are("terminally sick from food poisoning", "");
         }
     }
     if (Vomiting)
-        you_are(_("nauseated"), "");
+        you_are("nauseated", "");
     if (Stunned)
-        you_are(_("stunned"), "");
+        you_are("stunned", "");
     if (Confusion)
-        you_are(_("confused"), "");
+        you_are("confused", "");
     if (Hallucination)
-        you_are(_("hallucinating"), "");
+        you_are("hallucinating", "");
     if (Blind) {
         /* from_what() (currently wizard-mode only) checks !haseyes()
            before u.uroleplay.blind, so we should too */
@@ -2421,7 +2444,7 @@ int final;
         you_are(buf, !haseyes(youmonst.data) ? "" : from_what(BLINDED));
     }
     if (Deaf)
-        you_are(_("deaf"), from_what(DEAF));
+        you_are("deaf", from_what(DEAF));
 
     /* external troubles, more or less */
     if (Punished) {
@@ -2443,16 +2466,19 @@ int final;
         } else if (u.utraptype == TT_INFLOOR || u.utraptype == TT_LAVA) {
             Sprintf(predicament, _("stuck in %s"), the(surface(u.ux, u.uy)));
         } else {
-            Strcpy(predicament, _("trapped"));
+            Strcpy(predicament, NC_("enl", "trapped"));
             if ((t = t_at(u.ux, u.uy)) != 0)
-                Sprintf(eos(predicament), _(" in %s"),
+                Sprintf(eos(predicament), NC_("enl", " in %s"),
                         an(_(defsyms[trap_to_defsym(t->ttyp)].explanation)));
         }
         if (u.usteed) { /* not `Riding' here */
             Sprintf(buf, "%s%s ", anchored ? _("you and ") : "", steedname);
             *buf = highc(*buf);
-            enl_msg(buf, (anchored ? "are " : "is "),
-                    (anchored ? "were " : "was "), predicament, "");
+            /* zh: "are " is silent there, "is " is not */
+            enl_msg(buf,
+                    (anchored || !nhi18n_uses_articles()) ? "are " : "is ",
+                    (anchored || !nhi18n_uses_articles()) ? "were " : "was ",
+                    predicament, "");
         } else
             you_are(predicament, "");
     } /* (u.utrap) */
@@ -2462,8 +2488,8 @@ int final;
             Sprintf(eos(buf), " (%u)", u.uswldtim);
         you_are(buf, "");
     } else if (u.ustuck) {
-        Sprintf(buf, "%s %s",
-                (Upolyd && sticks(youmonst.data)) ? _("holding") : _("held by"),
+        Sprintf(buf, (Upolyd && sticks(youmonst.data)) ? _("holding %s")
+                                                       : _("held by %s"),
                 a_monnam(u.ustuck));
         you_are(buf, "");
     }
@@ -2483,7 +2509,7 @@ int final;
             if (wizard && steedname) {
                 Strcpy(buf, steedname);
                 *buf = highc(*buf);
-                enl_msg(buf, " has", " had", _(" wounded legs"), "");
+                enl_msg(buf, " has", " had", " wounded legs", "");
             }
         } else {
             Sprintf(buf, _("wounded %s"), makeplural(body_part(LEG)));
@@ -2498,20 +2524,20 @@ int final;
     }
     if (Fumbling) {
         if (magic || cause_known(FUMBLING))
-            enl_msg(You_, _("fumble"), _("fumbled"), "", from_what(FUMBLING));
+            enl_msg(You_, "fumble", "fumbled", "", from_what(FUMBLING));
     }
     if (Sleepy) {
         if (magic || cause_known(SLEEPY)) {
             Strcpy(buf, from_what(SLEEPY));
             if (wizard)
                 Sprintf(eos(buf), " (%ld)", (HSleepy & TIMEOUT));
-            enl_msg("You ", "fall", "fell", _(" asleep uncontrollably"), buf);
+            enl_msg("You ", "fall", "fell", " asleep uncontrollably", buf);
         }
     }
     /* hunger/nutrition */
     if (Hunger) {
         if (magic || cause_known(HUNGER))
-            enl_msg(You_, _("hunger"), _("hungered"), _(" rapidly"),
+            enl_msg(You_, "hunger", "hungered", " rapidly",
                     from_what(HUNGER));
     }
     Strcpy(buf, hu_stat[u.uhs]); /* hunger status; omitted if "normal" */
@@ -2538,44 +2564,44 @@ int final;
             Strcpy(buf, _(buf));
         switch (cap) {
         case SLT_ENCUMBER:
-            adj = _("slightly");
+            adj = NC_("enc", "slightly");
             break; /* burdened */
         case MOD_ENCUMBER:
-            adj = _("moderately");
+            adj = NC_("enc", "moderately");
             break; /* stressed */
         case HVY_ENCUMBER:
-            adj = _("very");
+            adj = NC_("enc", "very");
             break; /* strained */
         case EXT_ENCUMBER:
-            adj = _("extremely");
+            adj = NC_("enc", "extremely");
             break; /* overtaxed */
         case OVERLOADED:
-            adj = _("not possible");
+            adj = NC_("enc", "not possible");
             break;
         }
         Sprintf(eos(buf), _("; movement %s %s%s"), !final ? _("is") : _("was"), adj,
-                (cap < OVERLOADED) ? _(" slowed") : "");
+                (cap < OVERLOADED) ? NC_("enc", " slowed") : "");
         you_are(buf, "");
     } else {
         /* last resort entry, guarantees Status section is non-empty
            (no longer needed for that purpose since weapon status added;
            still useful though) */
-        you_are(_("unencumbered"), "");
+        you_are("unencumbered", "");
     }
 
     /* report being weaponless; distinguish whether gloves are worn */
     if (!uwep) {
-        you_are(uarmg ? _("empty handed") /* gloves imply hands */
+        you_are(uarmg ? "empty handed" /* gloves imply hands */
                       : humanoid(youmonst.data)
                          /* hands but no weapon and no gloves */
-                         ? _("bare handed")
+                         ? "bare handed"
                          /* alternate phrasing for paws or lack of hands */
                          : "not wielding anything",
                 "");
     /* two-weaponing implies hands (can't be polymorphed) and
        a weapon or wep-tool (not other odd stuff) in each hand */
     } else if (u.twoweap) {
-        you_are(_("wielding two weapons at once"), "");
+        you_are("wielding two weapons at once", "");
     /* report most weapons by their skill class (so a katana will be
        described as a long sword, for instance; mattock and hook are
        exceptions), or wielded non-weapon item by its object class */
@@ -2586,7 +2612,7 @@ int final;
             || !strcmpi(what, "venom"))
             Sprintf(buf, _("wielding some %s"), _(what));
         else
-            Sprintf(buf, _("wielding %s"),
+            Sprintf(buf, NC_("enl", "wielding %s"),
                     (uwep->quan == 1L || !nhi18n_uses_plurals()) ? an(_(what))
                                                                  : makeplural(what));
         you_are(buf, "");
@@ -2625,9 +2651,9 @@ int final;
     /* report 'nudity' */
     if (!uarm && !uarmu && !uarmc && !uarms && !uarmg && !uarmf && !uarmh) {
         if (u.uroleplay.nudist)
-            enl_msg(You_, _("do"), _("did"), _(" not wear any armor"), "");
+            enl_msg(You_, "do", "did", " not wear any armor", "");
         else
-            you_are(_("not wearing any armor"), "");
+            you_are("not wearing any armor", "");
     }
 }
 
@@ -2655,7 +2681,7 @@ int final;
         you_are(_(hofe_titles[u.uevent.uhand_of_elbereth - 1]), "");
     }
 
-    Sprintf(buf, "%s", piousness(TRUE, _("aligned")));
+    Sprintf(buf, "%s", piousness(TRUE, NC_("enl", "aligned")));
     if (u.ualign.record >= 0)
         you_are(buf, "");
     else
@@ -2663,54 +2689,54 @@ int final;
 
     if (wizard) {
         Sprintf(buf, " %d", u.ualign.record);
-        enl_msg(_("Your alignment "), _("is"), _("was"), buf, "");
+        enl_msg("Your alignment ", "is", "was", buf, "");
     }
 
     /*** Resistances to troubles ***/
     if (Invulnerable)
-        you_are(_("invulnerable"), from_what(INVULNERABLE));
+        you_are("invulnerable", from_what(INVULNERABLE));
     if (Antimagic)
-        you_are(_("magic-protected"), from_what(ANTIMAGIC));
+        you_are("magic-protected", from_what(ANTIMAGIC));
     if (Fire_resistance)
-        you_are(_("fire resistant"), from_what(FIRE_RES));
+        you_are("fire resistant", from_what(FIRE_RES));
     if (Cold_resistance)
-        you_are(_("cold resistant"), from_what(COLD_RES));
+        you_are("cold resistant", from_what(COLD_RES));
     if (Sleep_resistance)
-        you_are(_("sleep resistant"), from_what(SLEEP_RES));
+        you_are("sleep resistant", from_what(SLEEP_RES));
     if (Disint_resistance)
-        you_are(_("disintegration-resistant"), from_what(DISINT_RES));
+        you_are("disintegration-resistant", from_what(DISINT_RES));
     if (Shock_resistance)
-        you_are(_("shock resistant"), from_what(SHOCK_RES));
+        you_are("shock resistant", from_what(SHOCK_RES));
     if (Poison_resistance)
-        you_are(_("poison resistant"), from_what(POISON_RES));
+        you_are("poison resistant", from_what(POISON_RES));
     if (Acid_resistance)
-        you_are(_("acid resistant"), from_what(ACID_RES));
+        you_are("acid resistant", from_what(ACID_RES));
     if (Drain_resistance)
-        you_are(_("level-drain resistant"), from_what(DRAIN_RES));
+        you_are("level-drain resistant", from_what(DRAIN_RES));
     if (Sick_resistance)
-        you_are(_("immune to sickness"), from_what(SICK_RES));
+        you_are("immune to sickness", from_what(SICK_RES));
     if (Stone_resistance)
-        you_are(_("petrification resistant"), from_what(STONE_RES));
+        you_are("petrification resistant", from_what(STONE_RES));
     if (Halluc_resistance)
-        enl_msg(You_, _("resist"), _("resisted"), _(" hallucinations"),
+        enl_msg(You_, "resist", "resisted", " hallucinations",
                 from_what(HALLUC_RES));
     if (u.uedibility)
-        you_can(_("recognize detrimental food"), "");
+        you_can("recognize detrimental food", "");
 
     /*** Vision and senses ***/
     if (!Blind && (Blinded || !haseyes(youmonst.data)))
-        you_can(_("see"), from_what(-BLINDED)); /* Eyes of the Overworld */
+        you_can(NC_("enl can", "see"), from_what(-BLINDED)); /* Eyes of the Overworld */
     if (See_invisible) {
         if (!Blind)
-            enl_msg(You_, _("see"), _("saw"), _(" invisible"), from_what(SEE_INVIS));
+            enl_msg(You_, "see", "saw", " invisible", from_what(SEE_INVIS));
         else
-            enl_msg(You_, _("will see"), _("would have seen"),
-                    _(" invisible when not blind"), from_what(SEE_INVIS));
+            enl_msg(You_, "will see", "would have seen",
+                    " invisible when not blind", from_what(SEE_INVIS));
     }
     if (Blind_telepat)
-        you_are(_("telepathic"), from_what(TELEPAT));
+        you_are("telepathic", from_what(TELEPAT));
     if (Warning)
-        you_are(_("warned"), from_what(WARNING));
+        you_are("warned", from_what(WARNING));
     if (Warn_of_mon && context.warntype.obj) {
         Sprintf(buf, _("aware of the presence of %s"),
                 (context.warntype.obj & M2_ORC) ? _("orcs")
@@ -2740,24 +2766,24 @@ int final;
         you_are(buf, from_what(WARN_OF_MON));
     }
     if (Undead_warning)
-        you_are(_("warned of undead"), from_what(WARN_UNDEAD));
+        you_are("warned of undead", from_what(WARN_UNDEAD));
     if (Searching)
-        you_have(_("automatic searching"), from_what(SEARCHING));
+        you_have("automatic searching", from_what(SEARCHING));
     if (Clairvoyant)
-        you_are(_("clairvoyant"), from_what(CLAIRVOYANT));
+        you_are("clairvoyant", from_what(CLAIRVOYANT));
     else if ((HClairvoyant || EClairvoyant) && BClairvoyant) {
         Strcpy(buf, from_what(-CLAIRVOYANT));
         if (!strncmp(buf, " because of ", 12))
             /* overwrite substring; strncpy doesn't add terminator */
             (void) strncpy(buf, " if not for ", 12);
-        enl_msg(You_, _("could be"), _("could have been"), _(" clairvoyant"), buf);
+        enl_msg(You_, "could be", "could have been", " clairvoyant", buf);
     }
     if (Infravision)
-        you_have(_("infravision"), from_what(INFRAVISION));
+        you_have("infravision", from_what(INFRAVISION));
     if (Detect_monsters)
-        you_are(_("sensing the presence of monsters"), "");
+        you_are("sensing the presence of monsters", "");
     if (u.umconf)
-        you_are(_("going to confuse monsters"), "");
+        you_are("going to confuse monsters", "");
 
     /*** Appearance and behavior ***/
     if (Adornment) {
@@ -2771,34 +2797,35 @@ int final;
            that yields "you are charismatic" (which isn't pointless
            because it potentially impacts seduction attacks) */
         Sprintf(buf, _("%scharismatic"),
-                (adorn > 0) ? _("more ") : (adorn < 0) ? _("less ") : "");
+                (adorn > 0) ? NC_("adorn", "more ")
+                             : (adorn < 0) ? NC_("adorn", "less ") : "");
         you_are(buf, from_what(ADORNED));
     }
     if (Invisible)
-        you_are(_("invisible"), from_what(INVIS));
+        you_are("invisible", from_what(INVIS));
     else if (Invis)
-        you_are(_("invisible to others"), from_what(INVIS));
+        you_are("invisible to others", from_what(INVIS));
     /* ordinarily _("visible") is redundant; this is a special case for
        the situation when invisibility would be an expected attribute */
     else if ((HInvis || EInvis) && BInvis)
-        you_are(_("visible"), from_what(-INVIS));
+        you_are("visible", from_what(-INVIS));
     if (Displaced)
-        you_are(_("displaced"), from_what(DISPLACED));
+        you_are("displaced", from_what(DISPLACED));
     if (Stealth)
-        you_are(_("stealthy"), from_what(STEALTH));
+        you_are("stealthy", from_what(STEALTH));
     if (Aggravate_monster)
-        enl_msg(_("You aggravate"), "", "d", _(" monsters"),
+        enl_msg("You aggravate", "", "d", " monsters",
                 from_what(AGGRAVATE_MONSTER));
     if (Conflict)
-        enl_msg(_("You cause"), "", "d", _(" conflict"), from_what(CONFLICT));
+        enl_msg("You cause", "", "d", " conflict", from_what(CONFLICT));
 
     /*** Transportation ***/
     if (Jumping)
-        you_can(_("jump"), from_what(JUMPING));
+        you_can("jump", from_what(JUMPING));
     if (Teleportation)
-        you_can(_("teleport"), from_what(TELEPORT));
+        you_can("teleport", from_what(TELEPORT));
     if (Teleport_control)
-        you_have(_("teleport control"), from_what(TELEPORT_CONTROL));
+        you_have("teleport control", from_what(TELEPORT_CONTROL));
     /* actively levitating handled earlier as a status condition */
     if (BLevitation) { /* levitation is blocked */
         long save_BLev = BLevitation;
@@ -2815,7 +2842,7 @@ int final;
                     trapped ? _(" if not trapped") : "",
                     (trapped && terrain) ? _(" and") : "",
                     terrain ? _(if_surroundings_permitted) : "");
-            enl_msg(You_, _("would levitate"), _("would have levitated"), buf, "");
+            enl_msg(You_, "would levitate", "would have levitated", buf, "");
         }
         BLevitation = save_BLev;
     }
@@ -2825,46 +2852,46 @@ int final;
 
         BFlying = 0L;
         if (Flying) {
-            enl_msg(You_, _("would fly"), _("would have flown"),
+            enl_msg(You_, "would fly", "would have flown",
                     /* wording quibble: for past tense, "hadn't been"
                        would sound better than "weren't" (and
                        "had permitted" better than "permitted"), but
                        "weren't" and "permitted" are adequate so the
                        extra complexity to handle that isn't worth it */
                     Levitation
-                       ? _(" if you weren't levitating")
+                       ? " if you weren't levitating"
                        : (save_BFly == I_SPECIAL)
                           /* this is an oversimpliction; being trapped
                              might also be blocking levitation so flight
                              would still be blocked after escaping trap */
-                          ? _(" if you weren't trapped")
+                          ? " if you weren't trapped"
                           : (save_BFly == FROMOUTSIDE)
                              ? _(if_surroundings_permitted)
                              /* two or more of levitation, surroundings,
                                 and being trapped in the floor */
-                             : _(" if circumstances permitted"),
+                             : " if circumstances permitted",
                     "");
         }
         BFlying = save_BFly;
     }
     /* actively walking on water handled earlier as a status condition */
     if (Wwalking && !walking_on_water())
-        you_can(_("walk on water"), from_what(WWALKING));
+        you_can("walk on water", from_what(WWALKING));
     /* actively swimming (in water but not under it) handled earlier */
     if (Swimming && (Underwater || !u.uinwater))
-        you_can(_("swim"), from_what(SWIMMING));
+        you_can("swim", from_what(SWIMMING));
     if (Breathless)
-        you_can(_("survive without air"), from_what(MAGICAL_BREATHING));
+        you_can("survive without air", from_what(MAGICAL_BREATHING));
     else if (Amphibious)
-        you_can(_("breathe water"), from_what(MAGICAL_BREATHING));
+        you_can("breathe water", from_what(MAGICAL_BREATHING));
     if (Passes_walls)
-        you_can(_("walk through walls"), from_what(PASSES_WALLS));
+        you_can("walk through walls", from_what(PASSES_WALLS));
 
     /*** Physical attributes ***/
     if (Regeneration)
-        enl_msg(_("You regenerate"), "", "d", "", from_what(REGENERATION));
+        enl_msg("You regenerate", "", "d", "", from_what(REGENERATION));
     if (Slow_digestion)
-        you_have(_("slower digestion"), from_what(SLOW_DIGESTION));
+        you_have("slower digestion", from_what(SLOW_DIGESTION));
     if (u.uhitinc)
         you_have(enlght_combatinc("to hit", u.uhitinc, final, buf), "");
     if (u.udaminc)
@@ -2890,7 +2917,7 @@ int final;
         /* sanity check */
         if (armpro >= SIZE(mc_types))
             armpro = SIZE(mc_types) - 1;
-        you_are(_(mc_types[armpro]), "");
+        you_are(mc_types[armpro], "");
     }
     if (Half_physical_damage)
         enlght_halfdmg(HALF_PHDAM, final);
@@ -2898,30 +2925,32 @@ int final;
         enlght_halfdmg(HALF_SPDAM, final);
     /* polymorph and other shape change */
     if (Protection_from_shape_changers)
-        you_are(_("protected from shape changers"),
+        you_are("protected from shape changers",
                 from_what(PROT_FROM_SHAPE_CHANGERS));
     if (Unchanging) {
         const char *what = 0;
 
         if (!Upolyd) /* Upolyd handled below after current form */
-            you_can(_("not change from your current form"),
+            you_can("not change from your current form",
                     from_what(UNCHANGING));
         /* blocked shape changes */
         if (Polymorph)
-            what = !final ? _("polymorph") : _("have polymorphed");
+            what = !final ? NC_("enl", "polymorph")
+                          : NC_("enl", "have polymorphed");
         else if (u.ulycn >= LOW_PM)
-            what = !final ? _("change shape") : _("have changed shape");
+            what = !final ? NC_("enl", "change shape")
+                          : NC_("enl", "have changed shape");
         if (what) {
             Sprintf(buf, _("would %s periodically"), what);
             /* omit from_what(UNCHANGING); too verbose */
-            enl_msg(You_, buf, buf, _(" if not locked into your current form"),
+            enl_msg(You_, buf, buf, " if not locked into your current form",
                     "");
         }
     } else if (Polymorph) {
-        you_are(_("polymorphing periodically"), from_what(POLYMORPH));
+        you_are("polymorphing periodically", from_what(POLYMORPH));
     }
     if (Polymorph_control)
-        you_have(_("polymorph control"), from_what(POLYMORPH_CONTROL));
+        you_have("polymorph control", from_what(POLYMORPH_CONTROL));
     if (Upolyd && u.umonnum != u.ulycn
         /* if we've died from turning into slime, we're polymorphed
            right now but don't want to list it as a temporary attribute
@@ -2938,8 +2967,9 @@ int final;
         you_can("lay eggs", "");
     if (u.ulycn >= LOW_PM) {
         /* "you are a werecreature [in beast form]" */
-        Strcpy(buf, an(nhi18n_monname(u.ulycn) ? nhi18n_monname(u.ulycn)
-                                               : mons[u.ulycn].mname));
+        Sprintf(buf, NC_("lycan", "%s"),
+                an(nhi18n_monname(u.ulycn) ? nhi18n_monname(u.ulycn)
+                                           : mons[u.ulycn].mname));
         if (u.umonnum == u.ulycn) {
             Strcat(buf, _(" in beast form"));
             if (wizard)
@@ -2948,7 +2978,7 @@ int final;
         you_are(buf, "");
     }
     if (Unchanging && Upolyd) /* !Upolyd handled above */
-        you_can(_("not change from your current form"), from_what(UNCHANGING));
+        you_can("not change from your current form", from_what(UNCHANGING));
     if (Hate_silver)
         you_are("harmed by silver", "");
     /* movement and non-armor-based protection */
@@ -2969,8 +2999,9 @@ int final;
         /* whole-word "lucky"/"unlucky" (not "un"+"lucky") so zh gets 幸运/不走运
            without the context-dependent "un" morphology; English is unchanged */
         Sprintf(buf, "%s%s",
-                ltmp >= 10 ? _("extremely ") : ltmp >= 5 ? _("very ") : "",
-                Luck < 0 ? _("unlucky") : _("lucky"));
+                ltmp >= 10 ? NC_("enl", "extremely ")
+                           : ltmp >= 5 ? NC_("enl", "very ") : "",
+                Luck < 0 ? NC_("enl", "unlucky") : NC_("enl", "lucky"));
         if (wizard)
             Sprintf(eos(buf), " (%d)", Luck);
         you_are(buf, "");
@@ -2983,9 +3014,9 @@ int final;
     if (carrying(LUCKSTONE) || stone_luck(TRUE)) {
         ltmp = stone_luck(FALSE);
         if (ltmp <= 0)
-            enl_msg(_("Bad luck "), _("does"), _("did"), _(" not time out for you"), "");
+            enl_msg("Bad luck ", "does", "did", " not time out for you", "");
         if (ltmp >= 0)
-            enl_msg(_("Good luck "), _("does"), _("did"), _(" not time out for you"), "");
+            enl_msg("Good luck ", "does", "did", " not time out for you", "");
     }
 
     if (u.ugangr) {
@@ -3008,9 +3039,15 @@ int final;
 #else
             Sprintf(buf, _("%ssafely pray"), can_pray(FALSE) ? "" : _("not "));
 #endif
+            if (!nhi18n_uses_articles()) /* zh: "can" and "cannot" differ */
+                Strcpy(buf, can_pray(FALSE) ? NC_("enl", "can safely pray")
+                                            : NC_("enl", "cannot safely pray"));
             if (wizard)
                 Sprintf(eos(buf), " (%d)", u.ublesscnt);
-            you_can(buf, "");
+            if (nhi18n_uses_articles())
+                you_can(buf, "");
+            else
+                you_are(buf, "");
         }
     }
 
@@ -3283,33 +3320,33 @@ int final;
     putstr(en_win, 0, _("Voluntary challenges:"));
 
     if (u.uroleplay.blind)
-        you_have_been(_("blind from birth"));
+        you_have_been("blind from birth");
     if (u.uroleplay.nudist)
-        you_have_been(_("faithfully nudist"));
+        you_have_been("faithfully nudist");
 
     if (!u.uconduct.food)
-        enl_msg(You_, _("have gone"), _("went"), _(" without food"), "");
+        enl_msg(You_, "have gone", "went", " without food", "");
         /* but beverages are okay */
     else if (!u.uconduct.unvegan)
-        you_have_X(_("followed a strict vegan diet"));
+        you_have_X("followed a strict vegan diet");
     else if (!u.uconduct.unvegetarian)
-        you_have_been(_("vegetarian"));
+        you_have_been("vegetarian");
 
     if (!u.uconduct.gnostic)
-        you_have_been(_("an atheist"));
+        you_have_been("an atheist");
 
     if (!u.uconduct.weaphit) {
-        you_have_never(_("hit with a wielded weapon"));
+        you_have_never("hit with a wielded weapon");
     } else if (wizard) {
         Sprintf(buf, _("used a wielded weapon %ld time%s"), u.uconduct.weaphit,
                 plur(u.uconduct.weaphit));
         you_have_X(buf);
     }
     if (!u.uconduct.killer)
-        you_have_been(_("a pacifist"));
+        you_have_been("a pacifist");
 
     if (!u.uconduct.literate) {
-        you_have_been(_("illiterate"));
+        you_have_been("illiterate");
     } else if (wizard) {
         Sprintf(buf, _("read items or engraved %ld time%s"), u.uconduct.literate,
                 plur(u.uconduct.literate));
@@ -3318,7 +3355,7 @@ int final;
 
     ngenocided = num_genocides();
     if (ngenocided == 0) {
-        you_have_never(_("genocided any monsters"));
+        you_have_never("genocided any monsters");
     } else {
         Sprintf(buf, _("genocided %d type%s of monster%s"), ngenocided,
                 plur(ngenocided), plur(ngenocided));
@@ -3326,7 +3363,7 @@ int final;
     }
 
     if (!u.uconduct.polypiles) {
-        you_have_never(_("polymorphed an object"));
+        you_have_never("polymorphed an object");
     } else if (wizard) {
         Sprintf(buf, _("polymorphed %ld item%s"), u.uconduct.polypiles,
                 plur(u.uconduct.polypiles));
@@ -3334,7 +3371,7 @@ int final;
     }
 
     if (!u.uconduct.polyselfs) {
-        you_have_never(_("changed form"));
+        you_have_never("changed form");
     } else if (wizard) {
         Sprintf(buf, _("changed form %ld time%s"), u.uconduct.polyselfs,
                 plur(u.uconduct.polyselfs));
@@ -3342,7 +3379,7 @@ int final;
     }
 
     if (!u.uconduct.wishes) {
-        you_have_X(_("used no wishes"));
+        you_have_X("used no wishes");
     } else {
         Sprintf(buf, _("used %ld wish%s"), u.uconduct.wishes,
                 (u.uconduct.wishes > 1L && nhi18n_uses_plurals()) ? "es" : "");
@@ -3378,8 +3415,8 @@ int final;
         you_have_X(buf);
 
         if (!u.uconduct.wisharti)
-            enl_msg(You_, _("have not wished"), _("did not wish"),
-                    _(" for any artifacts"), "");
+            enl_msg(You_, "have not wished", "did not wish",
+                    " for any artifacts", "");
     }
 
     /* Pop up the window and wait for a key */

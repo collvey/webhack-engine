@@ -2013,7 +2013,7 @@ struct obj *otmp;
                     && !Blind) {
                     newsym(u.ux, u.uy);
                     Your(_("body takes on a %s transparency..."),
-                         Hallucination ? _("normal") : _("strange"));
+                         Hallucination ? NC_("clear", "normal") : NC_("clear", "strange"));
                     makeknown(typ);
                 }
                 break;

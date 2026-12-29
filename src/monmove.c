@@ -66,7 +66,7 @@ const char *shout;
              */
             pline(_("%s angrily %s %s %s!"),
                 Amonnam(mon),
-                nolimbs(mon->data) ? _("shakes") : _("waves"),
+                nolimbs(mon->data) ? NC_("yell", "shakes") : NC_("yell", "waves"),
                 mhis(mon),
                 nolimbs(mon->data) ? mbodypart(mon, HEAD)
                                    : makeplural(mbodypart(mon, ARM)));
@@ -1328,7 +1328,7 @@ register int after;
                     if (flags.verbose && canseemon(mtmp))
                         pline(_("%s %s under the door."), Monnam(mtmp),
                               (ptr == &mons[PM_FOG_CLOUD]
-                               || ptr->mlet == S_LIGHT) ? _("flows") : _("oozes"));
+                               || ptr->mlet == S_LIGHT) ? NC_("door", "flows") : NC_("door", "oozes"));
                 } else if (here->doormask & D_LOCKED && can_unlock) {
                     if (btrapped) {
                         here->doormask = D_NODOOR;
@@ -1728,7 +1728,7 @@ boolean domsg;
 
     if (reslt && domsg) {
         pline(_("You %s %s where %s was."),
-              !canseemon(mon) ? _("now detect") : _("observe"),
+              !canseemon(mon) ? NC_("was", "now detect") : NC_("was", "observe"),
               noname_monnam(mon, ARTICLE_A), oldmtype);
         /* this message is given when it turns into a fog cloud
            in order to move under a closed door */

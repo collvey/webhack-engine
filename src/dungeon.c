@@ -2939,7 +2939,7 @@ boolean printdun;
         if (dungeons[dnum].dunlev_ureached == dungeons[dnum].entry_lev
             /* suppress the negative numbers in the endgame */
             || In_endgame(&mptr->lev))
-            Sprintf(buf, "%s:", _(dungeons[dnum].dname));
+            Sprintf(buf, _("%s:"), _(dungeons[dnum].dname));
         else if (builds_up(&mptr->lev))
             Sprintf(buf, _("%s: levels %d up to %d"),
                     _(dungeons[dnum].dname),
@@ -3018,7 +3018,7 @@ boolean printdun;
         i = strlen(PREFIX);
         buf[i] = highc(buf[i]);
         /* capitalizing it makes it a sentence; terminate with '.' */
-        Strcat(buf, ".");
+        Strcat(buf, _("."));
         putstr(win, 0, buf);
     }
 
@@ -3095,14 +3095,16 @@ boolean printdun;
                 (void) strsubst(tmpbuf, " herself", " yourself");
                 (void) strsubst(tmpbuf, " his ", " your ");
                 (void) strsubst(tmpbuf, " her ", " your ");
-                Sprintf(buf, _("%s%syou, %s%c"), PREFIX, TAB, tmpbuf,
-                        --kncnt ? ',' : '.');
+                Sprintf(buf, _("%s%syou, %s%s"), PREFIX, TAB, tmpbuf,
+                        --kncnt ? NC_("tomb", ",") : _("."));
                 putstr(win, 0, buf);
             }
             for (bp = mptr->final_resting_place; bp; bp = bp->next) {
                 if (bp->bonesknown || wizard || final) {
-                    Sprintf(buf, "%s%s%s, %s%c", PREFIX, TAB, bp->who,
-                            bp->how, --kncnt ? ',' : '.');
+                    Sprintf(buf, "%s%s%s%s%s%s%s", PREFIX, TAB, bp->who,
+                            NC_("tomb", ","),
+                            nhi18n_uses_articles() ? " " : "", bp->how,
+                            --kncnt ? NC_("tomb", ",") : _("."));
                     putstr(win, 0, buf);
                 }
             }
