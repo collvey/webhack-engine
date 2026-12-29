@@ -235,9 +235,10 @@ int shotlimit;
        attempted to specify a count */
     if (multishot > 1 || shotlimit > 0) {
         /* "You shoot N arrows." or "You throw N daggers." */
-        You(_("%s %d %s."), m_shot.s ? _("shoot") : _("throw"),
+        You(_("%s %d %s."), m_shot.s ? NC_("volley", "shoot") : NC_("volley", "throw"),
             multishot, /* (might be 1 if player gave shotlimit) */
-            (multishot == 1) ? singular(obj, xname) : xname(obj));
+            nhi18n_counted(obj, (multishot == 1) ? (char *) singular(obj, xname)
+                                                 : xname(obj)));
     }
 
     wep_mask = obj->owornmask;

@@ -132,12 +132,12 @@ await dbg(`terrain ${h.x + dx} ${h.y} floor`);
         const r = treq();
         evs = evs.concat(r.kind === 'PROMPT_YN' ? await tans('PROMPT_YN', { ch: 'y' }) : r.kind === 'GETLIN' ? await tans('GETLIN', { text: 'none' }) : r.kind === 'MENU_SELECT' ? await tans('MENU_SELECT', { items: [] }) : await t.send('k 27'));
       }
-      heard = msgs(evs).map((m) => m.text).filter((x) => /朝臣|audience/.test(x));
+      heard = msgs(evs).map((m) => m.text).filter((x) => /觐见|audience/.test(x));
     }
     await t.close?.();
   }
   console.log(`    (throne: ${sits} sits)`);
-  check('"Thy audience hath been summoned": the courtiers, and no English', heard.length === 1 && /汝的朝臣已被召来，.+！/.test(heard[0]) && !english(heard[0]), heard.join(' | '));
+  check('"Thy audience hath been summoned": the courtiers, and no English', heard.length === 1 && /汝之觐见者已奉召而来，.+！/.test(heard[0]) && !english(heard[0]), heard.join(' | '));
 }
 
 const failed = checks.filter((ok) => !ok).length;

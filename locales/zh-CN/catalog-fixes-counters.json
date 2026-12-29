@@ -1,0 +1,19 @@
+{
+  "%s %d %s.": "%s了 %d %s。",
+  "volley\u0004shoot": "射出",
+  "volley\u0004throw": "投出",
+  "%8ld %s (worth %ld %s),": "%8ld %s（价值 %ld %s），",
+  "You are wielding %ld %s.  Ready %ld of them?": "你正拿着 %ld %s。要把其中 %ld 件放进箭袋吗？",
+  "%s %ld %s.  Ready %ld of them?": "%s %ld %s。要把其中 %ld 件放进箭袋吗？",
+  "There are %ld gold pieces here; eat them?": "这里有 %ld 枚金币，要吃掉吗？",
+  "bought %s for %ld gold piece%s.%s": "买下了%s，花费 %ld 枚金币%s。%s",
+  "paid for %s at a cost of %ld gold piece%s.%s": "为%s支付了 %ld 枚金币%s。%s",
+  "relinquish %s and receive %ld gold piece%s in compensation.%s": "交出%s，得到 %ld 枚金币%s作为补偿。%s",
+  "sold %s for %ld gold piece%s.%s": "卖掉了%s，得到 %ld 枚金币%s。%s",
+  "sold some items inside %s for %ld gold piece%s.%s": "卖掉了%s内的一些物品，得到 %ld 枚金币%s。%s",
+  "Spellcasting": "接下来学习施放法术",
+  "Wield the sling": "先用 'w' 拿起投石索",
+  "That ammunition is already readied!": "这些弹药已经在箭袋里了！",
+  "Welcome %sto experience level %d.": "欢迎%s来到经验等级 %d。",
+  "level\u0004back ": "重新"
+}

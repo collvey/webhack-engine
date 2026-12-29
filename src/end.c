@@ -1597,7 +1597,7 @@ int how;
                         free_oname(otmp);
                     otmp->quan = count;
                     Sprintf(pbuf, _("%8ld %s (worth %ld %s),"), count,
-                            xname(otmp), count * (long) objects[typ].oc_cost,
+                            nhi18n_counted(otmp, xname(otmp)), count * (long) objects[typ].oc_cost,
                             currency(2L));
                     obfree(otmp, (struct obj *) 0);
                 } else {

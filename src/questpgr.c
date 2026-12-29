@@ -556,6 +556,8 @@ int how;
     for (size = 0; size < qt_msg->size; size += (long) strlen(in_line)) {
         (void) dlb_fgets(in_line, sizeof in_line, msg_file);
         convert_line(in_line, out_line);
+        if (strlen(out_line) < sizeof out_line - 8)
+            nhi18n_tidy(out_line); /* zh: spaces around the names put in */
         putstr(datawin, 0, out_line);
     }
     display_nhwindow(datawin, TRUE);
@@ -567,6 +569,8 @@ int how;
     if (qt_msg->summary_size) {
         (void) dlb_fgets(in_line, sizeof in_line, msg_file);
         convert_line(in_line, out_line);
+        if (strlen(out_line) < sizeof out_line - 8)
+            nhi18n_tidy(out_line);
 #if (NH_DEVEL_STATUS != NH_STATUS_RELEASED)
     } else if (qt_msg->delivery == 'c') { /* skip for 'qtdump' of 'p' */
         /* delivery 'c' and !summary_size, summary expected but not present;

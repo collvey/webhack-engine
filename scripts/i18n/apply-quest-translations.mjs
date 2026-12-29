@@ -1,4 +1,4 @@
-// Apply zh-CN quest-dialogue translations into sys/wasm/nhdat's quest.dat member.
+// Apply zh-CN quest-dialogue translations into sys/wasm/nhdat.zh-CN's quest.dat member.
 //
 // Translations live in locales/zh-CN/dat/quest.json, keyed by "<classid>:<msgnum>"
 // -> { full: "<zh text>", summary?: "<zh text>" }.  Only translated messages need
@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import { readDlb, writeDlb } from './dlb.mjs';
 import { parseQuest, encodeQuest } from './dlb-quest.mjs';
 
-const NHDAT = 'sys/wasm/nhdat';
+const NHDAT = 'sys/wasm/nhdat.zh-CN'; // the English archive keeps the English dialogue
 const STORE = 'locales/zh-CN/dat/quest.json';
 const write = process.argv.includes('--write');
 

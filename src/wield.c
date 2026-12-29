@@ -415,7 +415,8 @@ dowieldquiver()
         /* offer to split stack if wielding more than 1 */
         if (uwep->quan > 1L && inv_cnt(FALSE) < 52 && splittable(uwep)) {
             Sprintf(qbuf, _("You are wielding %ld %s.  Ready %ld of them?"),
-                    uwep->quan, simpleonames(uwep), uwep->quan - 1L);
+                    uwep->quan, nhi18n_counted(uwep, simpleonames(uwep)),
+                    uwep->quan - 1L);
             switch (ynq(qbuf)) {
             case 'q':
                 return 0;
@@ -452,7 +453,8 @@ dowieldquiver()
             Sprintf(qbuf, _("%s %ld %s.  Ready %ld of them?"),
                     u.twoweap ? _("You are dual wielding")
                               : _("Your alternate weapon is"),
-                    uswapwep->quan, simpleonames(uswapwep),
+                    uswapwep->quan,
+                    nhi18n_counted(uswapwep, simpleonames(uswapwep)),
                     uswapwep->quan - 1L);
             switch (ynq(qbuf)) {
             case 'q':

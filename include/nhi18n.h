@@ -58,6 +58,11 @@ extern const char *nhi18n_pgettext(const char *, const char *);
 extern const char *nhi18n_verb(const char *);
 extern void nhi18n_tidy(char *);
 
+/* objnam.c: the counter word for this object ("" in English), and one of its
+   names with that word in front, for a call site that writes the number. */
+extern const char *nhi18n_counter(struct obj *);
+extern char *nhi18n_counted(struct obj *, char *);
+
 /* WebHack-Steam#77: the English original of a line (see nhi18n.c), and the
    English original of the message pline() is printing right now (NULL
    outside pline() or when unknown); the headless port sends it as MESSAGE

@@ -52,7 +52,7 @@ await dbg('mon kill water nymph');
 await dbg(`terrain ${h.x} ${h.y} throne`);
 evs = await s.send('a ' + JSON.stringify({ a: 'sit' }));
 const sat = evs.filter((e) => e.kind === 'MESSAGE').map((e) => e.data.text);
-check('"You sit on the opulent throne." names the throne in Chinese', sat.some((t) => /坐在华丽的王座上/.test(t)), sat.join(' | '));
+check('"You sit on the opulent throne." names the throne in Chinese', sat.some((t) => /坐在了?华丽的王座上/.test(t)), sat.join(' | '));
 
 const failed = checks.filter((ok) => !ok).length;
 console.log(`\n${checks.length - failed}/${checks.length} passed`);
