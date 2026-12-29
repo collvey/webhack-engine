@@ -1085,6 +1085,181 @@ struct obj *obj;
     return FALSE;
 }
 
+/* The counter word between a number and the name of this object: Chinese
+   counts "20 <piece of> stone". "" in a language that has none. The client
+   takes these words off again where it shows the number by itself
+   (webhack-client src/services/counters.ts): a new one goes there too. */
+const char *
+nhi18n_counter(obj)
+struct obj *obj;
+{
+    int typ = obj->otyp;
+
+    if (nhi18n_uses_articles())
+        return "";
+    switch (typ) {
+    case SPEAR:
+    case ELVEN_SPEAR:
+    case ORCISH_SPEAR:
+    case DWARVISH_SPEAR:
+    case SILVER_SPEAR:
+    case JAVELIN:
+    case TRIDENT:
+    case MAGIC_MARKER:
+    case WOODEN_FLUTE:
+    case MAGIC_FLUTE:
+    case TOOLED_HORN:
+    case FROST_HORN:
+    case FIRE_HORN:
+    case BUGLE:
+        return "\346\224\257"; /* 支 */
+    case DART:
+    case SHURIKEN:
+    case BOOMERANG:
+    case EGG:
+    case LAND_MINE:
+        return "\346\236\232"; /* 枚 */
+    case SPRIG_OF_WOLFSBANE:
+    case CLUB:
+    case QUARTERSTAFF:
+    case AKLYS:
+    case RUBBER_HOSE:
+    case TALLOW_CANDLE:
+    case WAX_CANDLE:
+    case BANANA:
+    case CARROT:
+    case CANDY_BAR:
+    case MEAT_STICK:
+    case UNICORN_HORN:
+        return "\346\240\271"; /* 根 */
+    case BULLWHIP:
+    case SLING:
+    case LEASH:
+    case TOWEL:
+    case IRON_CHAIN:
+        return "\346\235\241"; /* 条 */
+    case BOW:
+    case ELVEN_BOW:
+    case ORCISH_BOW:
+    case YUMI:
+    case CREDIT_CARD:
+    case PANCAKE:
+        return "\345\274\240"; /* 张 */
+    case CROSSBOW:
+    case SKELETON_KEY:
+    case LOCK_PICK:
+    case TIN_OPENER:
+    case PICK_AXE:
+    case DWARVISH_MATTOCK:
+        return "\346\212\212"; /* 把 */
+    case WOODEN_HARP:
+    case MAGIC_HARP:
+    case EXPENSIVE_CAMERA:
+        return "\346\236\266"; /* 架 */
+    case LANCE:
+        return "\346\235\206"; /* 杆 */
+    case DENTED_POT:
+        return "\344\270\252"; /* 个 */
+    case WORM_TOOTH:
+        return "\351\242\227"; /* 颗 */
+    case BRASS_LANTERN:
+    case OIL_LAMP:
+    case MAGIC_LAMP:
+        return "\347\233\217"; /* 盏 */
+    case MIRROR:
+    case LEATHER_DRUM:
+    case DRUM_OF_EARTHQUAKE:
+        return "\351\235\242"; /* 面 */
+    case LENSES:
+    case BLINDFOLD:
+    case SADDLE:
+    case STETHOSCOPE:
+        return "\345\211\257"; /* 副 */
+    case CANDELABRUM_OF_INVOCATION:
+    case STATUE:
+        return "\345\272\247"; /* 座 */
+    case CORPSE:
+        return "\345\205\267"; /* 具 */
+    case TRIPE_RATION:
+    case CRAM_RATION:
+    case FOOD_RATION:
+    case K_RATION:
+    case C_RATION:
+        return "\344\273\275"; /* 份 */
+    case LEMBAS_WAFER:
+    case FORTUNE_COOKIE:
+    case HUGE_CHUNK_OF_MEAT:
+    case BOULDER:
+        return "\345\235\227"; /* 块 */
+    case KELP_FROND:
+    case EUCALYPTUS_LEAF:
+    case GRAY_DRAGON_SCALES:
+    case SILVER_DRAGON_SCALES:
+    case RED_DRAGON_SCALES:
+    case WHITE_DRAGON_SCALES:
+    case ORANGE_DRAGON_SCALES:
+    case BLACK_DRAGON_SCALES:
+    case BLUE_DRAGON_SCALES:
+    case GREEN_DRAGON_SCALES:
+    case YELLOW_DRAGON_SCALES:
+        return "\347\211\207"; /* 片 */
+    default:
+        break;
+    }
+    if (is_boots(obj) || is_gloves(obj))
+        return "\345\217\214"; /* 双 */
+    if (is_shield(obj))
+        return "\351\235\242"; /* 面 */
+    if (is_helmet(obj))
+        return "\351\241\266"; /* 顶 */
+    if (is_pole(obj))
+        return "\346\235\206"; /* 杆 */
+    if (is_ammo(obj) && obj->oclass == WEAPON_CLASS)
+        return "\346\224\257"; /* 支 */
+    switch (obj->oclass) {
+    case WEAPON_CLASS:
+        return "\346\212\212"; /* 把 */
+    case ARMOR_CLASS:
+        return "\344\273\266"; /* 件 */
+    case RING_CLASS:
+    case AMULET_CLASS:
+    case COIN_CLASS:
+        return "\346\236\232"; /* 枚 */
+    case POTION_CLASS:
+        return "\347\223\266"; /* 瓶 */
+    case SCROLL_CLASS:
+        return "\345\274\240"; /* 张 */
+    case SPBOOK_CLASS:
+        return "\346\234\254"; /* 本 */
+    case WAND_CLASS:
+        return "\346\240\271"; /* 根 */
+    case GEM_CLASS:
+        if (objects[typ].oc_material == MINERAL) /* rocks and gray stones */
+            return "\345\235\227"; /* 块 */
+        return "\351\242\227"; /* 颗 */
+    case VENOM_CLASS:
+        return "\345\233\242"; /* 团 */
+    default:
+        return "\344\270\252"; /* 个 */
+    }
+}
+
+/* `name`, one of obj's names, as it stands after a number */
+char *
+nhi18n_counted(obj, name)
+struct obj *obj;
+char *name;
+{
+    char *buf;
+
+    if (nhi18n_uses_articles())
+        return name;
+    buf = nextobuf();
+    Strcpy(buf, nhi18n_counter(obj));
+    (void) strncat(buf, name, BUFSZ - 1 - strlen(buf));
+    return buf;
+}
+
 #define DONAME_WITH_PRICE 1
 #define DONAME_VAGUE_QUAN 2
 
@@ -1128,7 +1303,7 @@ unsigned doname_flags;
 
     if (obj->quan != 1L) {
         if (dknown || !vague_quan)
-            Sprintf(prefix, "%ld ", obj->quan);
+            Sprintf(prefix, "%ld %s", obj->quan, nhi18n_counter(obj));
         else
             Strcpy(prefix, _("some "));
     } else if (obj->otyp == CORPSE) {

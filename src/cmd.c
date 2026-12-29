@@ -6117,7 +6117,7 @@ char def;
         (void) strncpy(qbuf, query, QBUFSZ - 1 - 3);
         Strcpy(&qbuf[QBUFSZ - 1 - 3], "...");
         query = qbuf;
-    } else if (!nhi18n_uses_articles() && strlen(query) < QBUFSZ - 2) {
+    } else if (!nhi18n_uses_articles() && strlen(query) < QBUFSZ - 8) {
         Strcpy(qbuf, query);
         nhi18n_tidy(qbuf);
         query = qbuf;

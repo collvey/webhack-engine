@@ -98,6 +98,8 @@ jobs:
           node test/native/level-info.test.mjs
           node test/native/objects.test.mjs
           node test/native/names.test.mjs
+          node test/native/zh-counters.test.mjs
+          node scripts/i18n/quest-lines.mjs --check
           node test/native/moves.test.mjs
           node test/native/died.test.mjs
           node test/native/lookat-pile.test.mjs

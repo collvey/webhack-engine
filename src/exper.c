@@ -310,7 +310,7 @@ boolean incr; /* true iff via incremental experience growth */
         }
         ++u.ulevel;
         pline(_("Welcome %sto experience level %d."),
-              (u.ulevelmax < u.ulevel) ? "" : _("back "),
+              (u.ulevelmax < u.ulevel) ? "" : NC_("level", "back "),
               u.ulevel);
         if (u.ulevelmax < u.ulevel)
             u.ulevelmax = u.ulevel;

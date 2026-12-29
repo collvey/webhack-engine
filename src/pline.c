@@ -205,11 +205,11 @@ VA_DECL(const char *, line)
         line = pbuf;
     }
     if (!nhi18n_uses_articles()) {
-        if (line != pbuf && strlen(line) < sizeof pbuf - 2) {
+        if (line != pbuf && strlen(line) < sizeof pbuf - 8) {
             Strcpy(pbuf, line);
             line = pbuf;
         }
-        if (line == pbuf && strlen(pbuf) < sizeof pbuf - 2)
+        if (line == pbuf && strlen(pbuf) < sizeof pbuf - 8)
             nhi18n_tidy(pbuf);
     }
     if ((ln = (int) strlen(line)) > BUFSZ - 1) {

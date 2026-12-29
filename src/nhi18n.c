@@ -212,7 +212,9 @@ const char *verb;
 
 /* A finished line, put together from translated pieces: a possessive that is
    written twice, and spaces between Chinese characters, which the pieces of
-   an English sentence leave behind. In place; the line gets two bytes longer at most. */
+   an English sentence leave behind. A space goes
+   between a word and the number of things after it. In place; the line gets
+   seven bytes longer at most. */
 #define ZH_BYTE(c) (((unsigned char) (c)) & 0x80)
 void
 nhi18n_tidy(line)
@@ -220,8 +222,9 @@ char *line;
 {
     static const char de[] = "\347\232\204"; /* de, the possessive */
     char *in, *out;
+    int spaces = 0;
 
-    if (nhi18n_language != LANG_ZH_CN)
+    if (nhi18n_language != LANG_ZH_CN || strlen(line) < 3)
         return;
     for (in = out = line; *in;) {
         if (*in == ' ' && out > line && ZH_BYTE(out[-1])) {
@@ -243,6 +246,26 @@ char *line;
         *out++ = *in++;
     }
     *out = '\0';
+    /* "here are20 <counter>stones": the number came with a name put into a
+       sentence that has no space there; not after punctuation, which is as
+       wide as a space */
+    for (in = line + 3; *in && spaces < 5; in++) {
+        if (*in >= '0' && *in <= '9' && ZH_BYTE(in[-1])
+            && strncmp(in - 3, "\343\200", 2)
+            && strncmp(in - 3, "\357\274", 2)
+            && strncmp(in - 3, "\342\200", 2)) {
+            char *p = in;
+
+            while (*p >= '0' && *p <= '9')
+                p++;
+            if (*p == ' ' && ZH_BYTE(p[1])) {
+                (void) memmove(in + 1, in, strlen(in) + 1);
+                *in++ = ' ';
+                out++;
+                spaces++;
+            }
+        }
+    }
     /* the full stop, or what an English call site passed for it, is full width
        after Chinese; the callers' buffers have room for two bytes more */
     if (out - line >= 4 && ZH_BYTE(out[-2])) {
