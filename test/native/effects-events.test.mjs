@@ -87,6 +87,14 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
   check('MISSILE comes before the map frame that follows it', order.indexOf('MISSILE') >= 0 && order.indexOf('MISSILE') < order.lastIndexOf('MAP_FRAME'), order.join(','));
 }
 
+/** The mold three squares away, and no other monster on the level. */
+async function target() {
+  await dbg('mon kill all');
+  const x = h0.x + dx * 3, y = h0.y + dy * 3;
+  await dbg(`mon add yellow mold 1 at ${x} ${y} asleep`);
+  await dbg(`mon set ${x} ${y} hp 500`);
+}
+
 // ---- a volley from a bow: one MISSILE each, "fire" with the launcher
 {
   const add = await dbg('item add 30 +0 arrows');
@@ -95,7 +103,8 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
   let seen = [];
   let texts = [];
   for (let i = 0; i < 6; i++) {
-    await dbg('mon kill newt'); await dbg('mon kill jackal'); await dbg('mon kill sewer rat'); await dbg('mon kill grid bug');
+    // whatever wandered into the line of fire would stop the arrow short
+    await target();
     const evs = await type('f' + (last('INTERACT') && i === 0 ? arrows : '') + key);
     seen = seen.concat(of(evs, 'MISSILE'));
     if (process.env.TRACE) console.log(i, JSON.stringify(of(evs, 'MISSILE')), msgsOf(evs).join(' / '), evs.filter((e) => e.type === 'REQ').map((e) => e.kind + ':' + (e.data?.prompt || e.prompt || '')).join(','));
@@ -115,6 +124,7 @@ check('a run of at least three squares from the hero', len >= 3, `${len} squares
 {
   const side = DIRS.filter((d) => d[0] !== key && inMap(d)).map((d) => [...d, run(d[1], d[2])]).sort((a, b) => b[3] - a[3])[0];
   for (let n = 1; n <= 2; n++) { const x = h0.x + side[1] * n, y = h0.y + side[2] * n; if (' |-+#'.includes(new Game(s.events).ch(x, y))) await dbg(`terrain ${x} ${y} floor`); }
+  await dbg('mon kill all');
   const evs = await type('f' + side[0]);
   const m = of(evs, 'MISSILE');
   check('an arrow shot at nobody: MISSILE without "hit"', m.length >= 1 && m.every((e) => e.hit === undefined), JSON.stringify(m));

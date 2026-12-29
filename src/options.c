@@ -5765,7 +5765,7 @@ char *buf;
     } else if (!strcmp(optname, "msg_window")) {
         Sprintf(buf, "%s", (iflags.prevmsg_window == 's') ? _("single")
                            : (iflags.prevmsg_window == 'c') ? _("combination")
-                             : (iflags.prevmsg_window == 'f') ? _("full")
+                             : (iflags.prevmsg_window == 'f') ? NC_("msg_window", "full")
                                : _("reversed"));
 #endif
     } else if (!strcmp(optname, "name")) {
