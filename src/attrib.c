@@ -1152,7 +1152,7 @@ int reason; /* 0==conversion, 1==helm-of-OA on, 2==helm-of-OA off */
         if (!uarmh || uarmh->otyp != HELM_OF_OPPOSITE_ALIGNMENT)
             u.ualign.type = u.ualignbase[A_CURRENT];
         You(_("have a %ssense of a new direction."),
-            (u.ualign.type != oldalign) ? _("sudden ") : "");
+            (u.ualign.type != oldalign) ? NC_("direction", "sudden ") : "");
     } else {
         /* putting on or taking off a helm of opposite alignment */
         u.ualign.type = (aligntyp) newalign;

@@ -1218,7 +1218,8 @@ int how;
     /* explore and wizard modes offer player the option to keep playing */
     if (!survive && (wizard || discover) && how <= GENOCIDED
         && !paranoid_query(ParanoidDie, _("Die?"))) {
-        pline(_("OK, so you don't %s."), (how == CHOKING) ? _("choke") : _("die"));
+        pline(_("OK, so you don't %s."), (how == CHOKING) ? NC_("ends", "choke")
+                                                        : NC_("ends", "die"));
         iflags.last_msg = PLNMSG_OK_DONT_DIE;
         savelife(how);
         survive = TRUE;
@@ -1564,8 +1565,8 @@ int how;
             Strcat(pbuf, " ");
         }
         Sprintf(eos(pbuf), _("%s with %ld point%s,"),
-                how == ASCENDED ? _("went to your reward")
-                                 : _("escaped from the dungeon"),
+                how == ASCENDED ? NC_("went", "went to your reward")
+                                 : NC_("went", "escaped from the dungeon"),
                 u.urexp, nhi18n_uses_plurals() ? plur(u.urexp) : "");
         dump_forward_putstr(endwin, 0, pbuf, done_stopprint);
 
@@ -1613,14 +1614,14 @@ int how;
             /* level teleported out of the dungeon; `how' is DIED,
                due to falling or to "arriving at heaven prematurely" */
             Sprintf(pbuf, _("You %s beyond the confines of the dungeon"),
-                    (u.uz.dlevel < 0) ? _("passed away") : _(ends[how]));
+                    (u.uz.dlevel < 0) ? NC_("ends", "passed away") : NC_("ends", ends[how]));
         } else {
             /* more conventional demise */
-            const char *where = dungeons[u.uz.dnum].dname;
+            const char *where = _(dungeons[u.uz.dnum].dname);
 
             if (Is_astralevel(&u.uz))
                 where = _("The Astral Plane");
-            Sprintf(pbuf, _("You %s in %s"), _(ends[how]), where);
+            Sprintf(pbuf, _("You %s in %s"), NC_("ends", ends[how]), where);
             if (!In_endgame(&u.uz) && !Is_knox(&u.uz))
                 Sprintf(eos(pbuf), _(" on dungeon level %d"),
                         In_quest(&u.uz) ? dunlev(&u.uz) : depth(&u.uz));
@@ -1638,7 +1639,7 @@ int how;
     Sprintf(pbuf,
             _("You were level %d with a maximum of %d hit point%s when you %s."),
             u.ulevel, u.uhpmax, nhi18n_uses_plurals() ? plur(u.uhpmax) : "",
-            _(ends[how]));
+            NC_("ends", ends[how]));
     dump_forward_putstr(endwin, 0, pbuf, done_stopprint);
     dump_forward_putstr(endwin, 0, "", done_stopprint);
     if (!done_stopprint)
@@ -2109,17 +2110,17 @@ boolean ask;
     /* genocided or extinct species list */
     if (ngenocided != 0 || nextinct != 0) {
         Sprintf(buf, _("Do you want a list of %sspecies%s%s?"),
-                (nextinct && !ngenocided) ? _("extinct ") : "",
-                (ngenocided) ? _(" genocided") : "",
-                (nextinct && ngenocided) ? _(" and extinct") : "");
+                (nextinct && !ngenocided) ? NC_("species", "extinct ") : "",
+                (ngenocided) ? NC_("species", " genocided") : "",
+                (nextinct && ngenocided) ? NC_("species", " and extinct") : "");
         c = ask ? yn_function(buf, ynqchars, defquery) : defquery;
         if (c == 'q')
             done_stopprint++;
         if (c == 'y') {
             klwin = create_nhwindow(NHW_MENU);
             Sprintf(buf, _("%s%s species:"),
-                    (ngenocided) ? _("Genocided") : _("Extinct"),
-                    (nextinct && ngenocided) ? _(" or extinct") : "");
+                    (ngenocided) ? NC_("species", "Genocided") : NC_("species", "Extinct"),
+                    (nextinct && ngenocided) ? NC_("species", " or extinct") : "");
             putstr(klwin, 0, buf);
             if (!dumping)
                 putstr(klwin, 0, "");

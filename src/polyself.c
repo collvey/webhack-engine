@@ -650,14 +650,15 @@ int mntmp;
             dochange = TRUE;
     }
 
-    Strcpy(buf, (u.umonnum != mntmp) ? "" : _("new "));
+    Strcpy(buf, (u.umonnum != mntmp) ? "" : NC_("newform", "new "));
     if (dochange) {
         flags.female = !flags.female;
         Strcat(buf, (is_male(&mons[mntmp]) || is_female(&mons[mntmp]))
                        ? "" : flags.female ? _("female ") : _("male "));
     }
     Strcat(buf, PM_DISPLAY_NAME(mntmp));
-    You(_("%s %s!"), (u.umonnum != mntmp) ? _("turn into") : _("feel like"), an(buf));
+    You(_("%s %s!"), (u.umonnum != mntmp) ? NC_("newform", "turn into")
+                                      : NC_("newform", "feel like"), an(buf));
 
     if (Stoned && poly_when_stoned(&mons[mntmp])) {
         /* poly_when_stoned already checked stone golem genocide */
@@ -948,7 +949,7 @@ break_armor()
                 char hornbuf[BUFSZ];
 
                 /* Future possibilities: This could damage/destroy helmet */
-                Sprintf(hornbuf, _("horn%s"), plur(num_horns(youmonst.data)));
+                Sprintf(hornbuf, NC_("horns", "horn%s"), plur(num_horns(youmonst.data)));
                 Your(_("%s %s through %s."), hornbuf, vtense(hornbuf, _("pierce")),
                      yname(otmp));
             } else {
@@ -995,7 +996,7 @@ break_armor()
                 Your(_("boots fall away!"));
             else
                 Your(_("boots %s off your feet!"),
-                     verysmall(youmonst.data) ? _("slide") : _("are pushed"));
+                     verysmall(youmonst.data) ? NC_("boots", "slide") : NC_("boots", "are pushed"));
             (void) Boots_off();
             dropp(otmp);
         }
@@ -1034,7 +1035,8 @@ int alone;
                     You(_("find you must %s %s %s!"), what,
                         the_your[!!strncmp(which, _("corpse"), 6)], which);
                 else /* zh: no plural, drop the "the/your" possessive article */
-                    You(_("find you must %s %s!"), _(what), _(which));
+                    You(_("find you must %s %s!"), NC_("newform", what),
+                        _(which));
             }
             /* if either uwep or wielded uswapwep is flagged as 'in_use'
                then don't drop it or explicitly update inventory; leave
@@ -1215,13 +1217,13 @@ dospinweb()
                 sweep[0] = '\0';
                 switch (u.ustuck->data->mattk[i].adtyp) {
                 case AD_FIRE:
-                    Strcpy(sweep, _("ignites and "));
+                    Strcpy(sweep, NC_("web", "ignites and "));
                     break;
                 case AD_ELEC:
-                    Strcpy(sweep, _("fries and "));
+                    Strcpy(sweep, NC_("web", "fries and "));
                     break;
                 case AD_COLD:
-                    Strcpy(sweep, _("freezes, shatters and "));
+                    Strcpy(sweep, NC_("web", "freezes, shatters and "));
                     break;
                 }
                 pline_The(_("web %sis swept away!"), sweep);

@@ -1037,7 +1037,7 @@ char *hittee;              /* target's name: "you" or mon_nam(mdef) */
     }
 
     /* give the hit message prior to inflicting the effects */
-    verb = _(mb_verb[!!Hallucination][attack_indx]);
+    verb = NC_("mb", mb_verb[!!Hallucination][attack_indx]);
     if (youattack || youdefend || vis) {
         result = TRUE;
         pline_The(_("magic-absorbing blade %s %s!"),
@@ -1152,11 +1152,11 @@ char *hittee;              /* target's name: "you" or mon_nam(mdef) */
 
             buf[0] = '\0';
             if (do_stun)
-                Strcat(buf, _("stunned"));
+                Strcat(buf, NC_("mb", "stunned"));
             if (do_stun && do_confuse)
-                Strcat(buf, _(" and "));
+                Strcat(buf, NC_("mb", " and "));
             if (do_confuse)
-                Strcat(buf, _("confused"));
+                Strcat(buf, NC_("mb", "confused"));
             pline(_("%s %s %s%c"), hittee, vtense(fakename[fakeidx], _("are")), buf,
                   (do_stun && do_confuse) ? '!' : '.');
         }
@@ -1212,10 +1212,10 @@ int dieroll; /* needed for Magicbane and vorpal blades */
         if (realizes_damage)
             pline_The(_("fiery blade %s %s%c"),
                       !spec_dbon_applies
-                          ? _("hits")
+                          ? NC_("blade", "hits")
                           : (mdef->data == &mons[PM_WATER_ELEMENTAL])
-                                ? _("vaporizes part of")
-                                : _("burns"),
+                                ? NC_("blade", "vaporizes part of")
+                                : NC_("blade", "burns"),
                       hittee, !spec_dbon_applies ? '.' : '!');
         if (!rn2(4))
             (void) destroy_mitem(mdef, POTION_CLASS, AD_FIRE);
@@ -1230,7 +1230,7 @@ int dieroll; /* needed for Magicbane and vorpal blades */
     if (attacks(AD_COLD, otmp)) {
         if (realizes_damage)
             pline_The(_("ice-cold blade %s %s%c"),
-                      !spec_dbon_applies ? _("hits") : _("freezes"), hittee,
+                      !spec_dbon_applies ? NC_("blade", "hits") : NC_("blade", "freezes"), hittee,
                       !spec_dbon_applies ? '.' : '!');
         if (!rn2(4))
             (void) destroy_mitem(mdef, POTION_CLASS, AD_COLD);
@@ -1239,7 +1239,7 @@ int dieroll; /* needed for Magicbane and vorpal blades */
     if (attacks(AD_ELEC, otmp)) {
         if (realizes_damage)
             pline_The(_("massive hammer hits%s %s%c"),
-                      !spec_dbon_applies ? "" : _("!  Lightning strikes"),
+                      !spec_dbon_applies ? "" : NC_("blade", "!  Lightning strikes"),
                       hittee, !spec_dbon_applies ? '.' : '!');
         if (spec_dbon_applies)
             wake_nearto(mdef->mx, mdef->my, 4 * 4);
@@ -1254,7 +1254,7 @@ int dieroll; /* needed for Magicbane and vorpal blades */
             pline_The(_("imaginary widget hits%s %s%c"),
                       !spec_dbon_applies
                           ? ""
-                          : _("!  A hail of magic missiles strikes"),
+                          : NC_("blade", "!  A hail of magic missiles strikes"),
                       hittee, !spec_dbon_applies ? '.' : '!');
         return realizes_damage;
     }
@@ -1405,8 +1405,8 @@ int dieroll; /* needed for Magicbane and vorpal blades */
             if (Blind)
                 You_feel(_("an %s drain your %s!"),
                          (otmp->oartifact == ART_STORMBRINGER)
-                            ? _("unholy blade")
-                            : _("object"),
+                            ? NC_("drain", "unholy blade")
+                            : NC_("drain", "object"),
                          life);
             else if (otmp->oartifact == ART_STORMBRINGER)
                 pline_The(_("%s blade drains your %s!"), hcolor(NH_BLACK), _(life));
@@ -1679,7 +1679,7 @@ struct obj *obj;
             newsym(u.ux, u.uy);
             if (on)
                 Your(_("body takes on a %s transparency..."),
-                     Hallucination ? _("normal") : _("strange"));
+                     Hallucination ? NC_("clear", "normal") : NC_("clear", "strange"));
             else
                 Your(_("body seems to unfade..."));
             break;
@@ -1908,7 +1908,7 @@ boolean ingsfx;
 {
     static char resbuf[20];
 
-    Strcpy(resbuf, _(glow_verbs[glow_strength(count)]));
+    Strcpy(resbuf, NC_("glow verb", glow_verbs[glow_strength(count)]));
     /* ing_suffix() will double the last consonant for all the words
        we're using and none of them should have that, so bypass it;
        no "ing" suffix for no-conjugation languages (e.g. zh) */
@@ -1937,7 +1937,7 @@ int orc_count; /* new count (warn_obj_cnt is old count); -1 is a flag value */
         } else if (newstr > 0 && newstr != oldstr) {
             /* 'start' message */
             if (!Blind)
-                pline(_("%s %s %s%c"), bare_artifactname(uwep),
+                pline(NC_("glow with", "%s %s %s%c"), bare_artifactname(uwep),
                       otense(uwep, glow_verb(orc_count, FALSE)),
                       glow_color(uwep->oartifact),
                       (newstr > oldstr) ? '!' : '.');
@@ -2193,7 +2193,7 @@ mkot_trap_warn()
 
         if (ntraps != mkot_trap_warn_count) {
             idx = min(ntraps, SIZE(heat) - 1);
-            pline_The(_("Key feels %s%c"), _(heat[idx]), (ntraps > 3) ? '!' : '.');
+            pline_The(_("Key feels %s%c"), NC_("key", heat[idx]), (ntraps > 3) ? '!' : '.');
         }
         mkot_trap_warn_count = ntraps;
     } else

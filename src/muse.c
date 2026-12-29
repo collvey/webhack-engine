@@ -150,7 +150,7 @@ struct obj *obj;
 
             You_hear(_("a zap and an explosion %s."),
                      (distu(mon->mx, mon->my) <= range * range)
-                        ? _("nearby") : _("in the distance"));
+                        ? NC_("where", "nearby") : NC_("where", "in the distance"));
         }
         m_useup(mon, obj);
         mon->mhp -= dam;
@@ -177,7 +177,7 @@ boolean self;
                        ? (BOLT_LIM + 1) : (BOLT_LIM - 3);
 
         You_hear(_("a %s zap."), (distu(mtmp->mx, mtmp->my) <= range * range)
-                                 ? _("nearby") : _("distant"));
+                                 ? NC_("where", "nearby") : NC_("where", "distant"));
         otmp->known = 0;
     } else if (self) {
         pline(_("%s zaps %sself with %s!"), Monnam(mtmp), mhim(mtmp),
@@ -202,7 +202,7 @@ boolean self;
 
         You_hear(_("a horn being played %s."),
                  (distu(mtmp->mx, mtmp->my) <= range * range)
-                 ? _("nearby") : _("in the distance"));
+                 ? NC_("where", "nearby") : NC_("where", "in the distance"));
         otmp->known = 0; /* hero doesn't know how many charges are left */
     } else {
         otmp->dknown = 1;
@@ -769,7 +769,7 @@ struct monst *mtmp;
             pline(_("%s has made a hole in the %s."), Monnam(mtmp),
                   surface(mtmp->mx, mtmp->my));
             pline(_("%s %s through..."), Monnam(mtmp),
-                  is_flyer(mtmp->data) ? _("dives") : _("falls"));
+                  is_flyer(mtmp->data) ? NC_("hole", "dives") : NC_("hole", "falls"));
         } else if (!Deaf)
             You_hear(_("%s crash through the %s."), something,
                      surface(mtmp->mx, mtmp->my));
@@ -930,7 +930,7 @@ struct monst *mtmp;
         }
         if (vismon)
             pline(_("%s escapes %sstairs!"), Monnam(mtmp),
-                  sstairs.up ? _("up") : _("down"));
+                  sstairs.up ? NC_("stairs", "up") : NC_("stairs", "down"));
         /* going from the Valley to Castle (Stronghold) has no sstairs
            to target, but having sstairs.<sx,sy> == <0,0> will work the
            same as specifying MIGR_RANDOM when mon_arrive() eventually
@@ -1460,7 +1460,7 @@ struct monst *mtmp;
         /* Identify the scroll */
         if (canspotmon(mtmp)) {
             pline_The(_("%s rumbles %s %s!"), ceiling(mtmp->mx, mtmp->my),
-                      otmp->blessed ? _("around") : _("above"), mon_nam(mtmp));
+                      otmp->blessed ? NC_("rumble", "around") : NC_("rumble", "above"), mon_nam(mtmp));
             if (oseen)
                 makeknown(otmp->otyp);
         } else if (cansee(mtmp->mx, mtmp->my)) {
@@ -2451,7 +2451,7 @@ boolean by_you; /* true: if mon kills itself, hero gets credit/blame */
 
     if (vis)
         pline(_("%s starts turning %s."), Monnam(mon),
-              green_mon(mon) ? _("into ooze") : hcolor(NH_GREEN));
+              green_mon(mon) ? NC_("slime", "into ooze") : hcolor(NH_GREEN));
     /* -4 => sliming, causes quiet loss of enhanced speed */
     mon_adjust_speed(mon, -4, (struct obj *) 0);
 
@@ -2461,7 +2461,7 @@ boolean by_you; /* true: if mon kills itself, hero gets credit/blame */
         if (mon->mx == trap->tx && mon->my == trap->ty) {
             if (vis)
                 pline(_("%s triggers %s fire trap!"), Mnam,
-                      trap->tseen ? _("the") : "a");
+                      trap->tseen ? NC_("mine", "the") : NC_("mine", "a"));
         } else {
             remove_monster(mon->mx, mon->my);
             newsym(mon->mx, mon->my);
@@ -2472,8 +2472,8 @@ boolean by_you; /* true: if mon kills itself, hero gets credit/blame */
             if (vis)
                 pline(_("%s %s %s %s fire trap!"), Mnam,
                       vtense(fakename[0], locomotion(mon->data, _("move"))),
-                      is_floater(mon->data) ? _("over") : _("onto"),
-                      trap->tseen ? _("the") : "a");
+                      is_floater(mon->data) ? NC_("onto", "over") : NC_("onto", "onto"),
+                      trap->tseen ? NC_("mine", "the") : NC_("mine", "a"));
         }
         /* hack to avoid mintrap()'s chance of avoiding known trap */
         mon->mtrapseen &= ~(1 << (FIRE_TRAP - 1));
@@ -2527,7 +2527,7 @@ boolean by_you; /* true: if mon kills itself, hero gets credit/blame */
                    "You killed/destroyed <mon>" so give our own message */
                 if (vis)
                     pline(_("%s is %s by the fire!"), Monnam(mon),
-                          nonliving(mon->data) ? _("destroyed") : _("killed"));
+                          nonliving(mon->data) ? NC_("by fire", "destroyed") : NC_("by fire", "killed"));
                 xkilled(mon, XKILL_NOMSG | XKILL_NOCONDUCT);
             } else
                 monkilled(mon, _("fire"), AD_FIRE);

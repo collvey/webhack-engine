@@ -1113,7 +1113,7 @@ register struct monst *mtmp;
         if (cansee(mtmp->mx, mtmp->my)) {
             if (flags.verbose && !mtmp->isgd)
                 pline(_("%s picks up some %s."), Monnam(mtmp),
-                      mat_idx == GOLD ? _("gold") : _("money"));
+                      mat_idx == GOLD ? NC_("gold", "gold") : NC_("gold", "money"));
             newsym(mtmp->mx, mtmp->my);
         }
     }
@@ -2290,8 +2290,8 @@ int how;
     if ((mdef->wormno ? worm_known(mdef) : cansee(mdef->mx, mdef->my))
         && fltxt)
         pline(_("%s is %s%s%s!"), Monnam(mdef),
-              _(nonliving(mdef->data) ? _("destroyed") : _("killed")),
-              *fltxt ? _(" by the ") : "", fltxt);
+              _(nonliving(mdef->data) ? NC_("killed by", "destroyed") : NC_("killed by", "killed")),
+              *fltxt ? NC_("killed by", " by the ") : "", fltxt);
     else
         be_sad = (mdef->mtame != 0);
 
@@ -2579,9 +2579,9 @@ struct monst *mtmp;
                     x_monnam(mtmp, ARTICLE_NONE, (char *) 0,
                              (SUPPRESS_SADDLE | SUPPRESS_HALLUCINATION
                               | SUPPRESS_INVISIBLE | SUPPRESS_IT), FALSE),
-                    amorphous(mtmp->data) ? _("coalesces on the")
-                       : is_flyer(mtmp->data) ? _("drops to the")
-                          : _("writhes on the"),
+                    amorphous(mtmp->data) ? NC_("stone", "coalesces on the")
+                       : is_flyer(mtmp->data) ? NC_("stone", "drops to the")
+                          : NC_("stone", "writhes on the"),
                     surface(x,y));
             mtmp->mcanmove = 1;
             mtmp->mfrozen = 0;
@@ -2973,7 +2973,9 @@ boolean via_attack;
             }
         }
         if (got_mad && !Hallucination) {
-            const char *who = q_guardian->mname;
+            const char *who = nhi18n_monname(monsndx(q_guardian))
+                                  ? nhi18n_monname(monsndx(q_guardian))
+                                  : q_guardian->mname;
 
             if (got_mad > 1)
                 who = makeplural(who);
@@ -3819,9 +3821,9 @@ boolean msg;      /* "The oldmon turns into a newmon!" */
                     }
 
                     /* Do this even if msg is FALSE */
-                    You(_("%s %s%s!"),
+                    You(NC_("burst", "%s %s%s!"),
                         (amorphous(olddata) || is_whirly(olddata))
-                            ? _("emerge from") : _("break out of"),
+                            ? NC_("burst", "emerge from") : NC_("burst", "break out of"),
                         l_oldname, msgtrail);
                     msg = FALSE; /* message has been given */
                     mtmp->mhp = 1; /* almost dead */
@@ -4258,7 +4260,7 @@ struct permonst *mdat;
                 break;
             case S_UNICORN:
                 You(_("detect a%s odor reminiscent of a stable."),
-                    (mndx == PM_PONY) ? "n" : _(" strong"));
+                    (mndx == PM_PONY) ? NC_("odor", "n") : _(" strong"));
                 msg_given = TRUE;
                 break;
             case S_ZOMBIE:
