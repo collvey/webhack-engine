@@ -8,6 +8,7 @@
 /*  quest-specific pager routines. */
 
 #include "qtext.h"
+#include "whnote.h"
 
 #define QTEXT_FILE "quest.dat"
 
@@ -539,6 +540,9 @@ int how;
     char in_line[BUFSZ], out_line[BUFSZ];
     boolean qtdump = (how == NHW_MAP);
     winid datawin = create_nhwindow(qtdump ? NHW_TEXT : how);
+
+    if (how == NHW_MENU) /* the story told as the game starts */
+        wh_brief_window(datawin);
 
 #ifdef DEBUG
     if (qtdump) {

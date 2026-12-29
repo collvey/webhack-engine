@@ -99,6 +99,7 @@ jobs:
           node test/native/objects.test.mjs
           node test/native/names.test.mjs
           node test/native/zh-counters.test.mjs
+          node test/native/text-pages.test.mjs
           node scripts/i18n/quest-lines.mjs --check
           node test/native/moves.test.mjs
           node test/native/died.test.mjs

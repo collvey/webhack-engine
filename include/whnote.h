@@ -11,6 +11,10 @@
 
 /* winheadless.c */
 extern void FDECL(wh_note, (const char *, int, const char *));
+/* A window of text (protocol/text-pages.md): its lines are MESSAGE events
+   with "page". wh_brief_window(): the lines of this window are ordinary
+   messages, not a page to read (what lies here, the story at the start). */
+extern void FDECL(wh_brief_window, (winid));
 /* the same at a map square: NOTE {id, x, y, glyph, text} ("poly": an object
    a polymorph zap changed, where the hero can see it; "gaze": Medusa, whose
    gaze the hero reflects; "door-kick", "door-break", "kick-thump": what

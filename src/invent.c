@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "whinteract.h"
+#include "whnote.h"
 
 #ifndef C /* same as cmd.c */
 #define C(c) (0x1f & (c))
@@ -3603,6 +3604,7 @@ boolean picked_some;
 
         display_nhwindow(WIN_MESSAGE, FALSE);
         tmpwin = create_nhwindow(NHW_MENU);
+        wh_brief_window(tmpwin);
         if (dfeature) {
             putstr(tmpwin, 0, fbuf);
             putstr(tmpwin, 0, "");
