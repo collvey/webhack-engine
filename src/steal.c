@@ -118,12 +118,12 @@ register struct monst *mtmp;
             what += 5;
         if (nhi18n_uses_articles())
             pline(_("%s quickly snatches some gold from %s %s %s!"), Monnam(mtmp),
-                  (Levitation || Flying) ? _("beneath") : _("between"), whose,
+                  (Levitation || Flying) ? NC_("from", "beneath") : NC_("from", "between"), whose,
                   what);
         else /* zh: <whose>的<what><prep>, so target-parts precede the postposition */
             pline(_("%s quickly grabs gold from %s's %s%s!"), Monnam(mtmp),
                   _(whose), _(what),
-                  (Levitation || Flying) ? _("beneath") : _("between"));
+                  (Levitation || Flying) ? NC_("from", "beneath") : NC_("from", "between"));
         if (!ygold || !rn2(5)) {
             if (!tele_restrict(mtmp))
                 (void) rloc(mtmp, TRUE);
@@ -430,10 +430,10 @@ char *objnambuf;
                     pline(_("%s seduces you and %s off your %s."),
                           !seen ? _("She") : Adjmonnam(mtmp, _("beautiful")),
                           curssv
-                              ? _("helps you to take")
-                              : !slowly ? _("you take")
-                                        : was_doffing ? _("you continue taking")
-                                                      : _("you start taking"),
+                              ? NC_("undress", "helps you to take")
+                              : !slowly ? NC_("undress", "you take")
+                                        : was_doffing ? NC_("undress", "you continue taking")
+                                                      : NC_("undress", "you start taking"),
                           equipname(otmp));
                 named++;
                 /* the following is to set multi for later on */
@@ -750,7 +750,8 @@ boolean is_pet; /* If true, pet should keep wielded/worn items */
     if (mtmp->isgd && (otmp = findgold(mtmp->minvent)) != 0) {
         if (canspotmon(mtmp))
             pline(_("%s gold %s."), s_suffix(Monnam(mtmp)),
-                  canseemon(mtmp) ? _("vanishes") : _("seems to vanish"));
+                  canseemon(mtmp) ? NC_("gold", "vanishes")
+                                  : NC_("gold", "seems to vanish"));
         obj_extract_self(otmp);
         obfree(otmp, (struct obj *) 0);
     } /* isgd && has gold */

@@ -634,7 +634,7 @@ doengrave()
     case SCROLL_CLASS:
     case SPBOOK_CLASS:
         pline(_("%s would get %s."), Yname2(otmp),
-              is_ice(u.ux, u.uy) ? _("all frosty") : _("too dirty"));
+              is_ice(u.ux, u.uy) ? NC_("get", "all frosty") : NC_("get", "too dirty"));
         ptext = FALSE;
         break;
     case RANDOM_CLASS: /* This should mean fingers */
@@ -860,13 +860,13 @@ doengrave()
                         You(_("wipe out the message here."));
                     else
                         pline(_("%s %s."), Yobjnam2(otmp, _("get")),
-                              is_ice(u.ux, u.uy) ? _("frosty") : _("dusty"));
+                              is_ice(u.ux, u.uy) ? NC_("get", "frosty") : NC_("get", "dusty"));
                     dengr = TRUE;
                 } else
                     pline(_("%s can't wipe out this engraving."), Yname2(otmp));
             else
                 pline(_("%s %s."), Yobjnam2(otmp, _("get")),
-                      is_ice(u.ux, u.uy) ? _("frosty") : _("dusty"));
+                      is_ice(u.ux, u.uy) ? NC_("get", "frosty") : NC_("get", "dusty"));
             break;
         default:
             break;

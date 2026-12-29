@@ -232,11 +232,11 @@ int ef_flags;
         return ER_NOTHING;
     } else if (erosion < MAX_ERODE) {
         const char *adverb = (erosion + 1 == MAX_ERODE)
-                                 ? _(" completely")
-                                 : erosion ? _(" further") : "";
+                                 ? NC_("erode", " completely")
+                                 : erosion ? NC_("erode", " further") : "";
 
         if (uvictim || vismon || visobj)
-            pline(_("%s %s %s%s!"),
+            pline(NC_("erode", "%s %s %s%s!"),
                   uvictim ? _("Your")
                           : !vismon ? _("The") /* visobj */
                                     : s_suffix(Monnam(victim)),
@@ -272,11 +272,11 @@ int ef_flags;
         if (flags.verbose && print) {
             if (uvictim)
                 Your(_("%s %s completely %s."),
-                     ostr, vtense(ostr, Blind ? _("feel") : _("look")), _(msg[type]));
+                     ostr, vtense(ostr, Blind ? _("feel") : _("look")), NC_("eroded", msg[type]));
             else if (vismon || visobj)
                 pline(_("%s %s %s completely %s."),
                       !vismon ? _("The") : s_suffix(Monnam(victim)),
-                      ostr, vtense(ostr, _("look")), _(msg[type]));
+                      ostr, vtense(ostr, _("look")), NC_("eroded", msg[type]));
         }
         return ER_NOTHING;
     }
@@ -516,10 +516,10 @@ unsigned ftflags;
     if ((Flying || is_clinger(youmonst.data))
         && (ftflags & TOOKPLUNGE) && td && t)
         You(_("%s down %s!"),
-            Flying ? _("swoop") : _("deliberately drop"),
+            Flying ? NC_("plunge", "swoop") : NC_("plunge", "deliberately drop"),
             (t->ttyp == TRAPDOOR)
-                ? _("through the trap door")
-                : _("into the gaping hole"));
+                ? NC_("plunge", "through the trap door")
+                : NC_("plunge", "into the gaping hole"));
 
     if (*u.ushops)
         shopdig(1);
@@ -531,7 +531,7 @@ unsigned ftflags;
         dtmp.dlevel = newlevel;
         if (dist > 1)
             You(_("fall down a %s%sshaft!"), dist > 3 ? _("very ") : "",
-                dist > 2 ? _("deep ") : "");
+                dist > 2 ? NC_("shaft", "deep ") : "");
     }
     if (!td)
         Sprintf(msgbuf, _("The hole in the %s above you closes up."),
@@ -828,12 +828,13 @@ struct trap *trap;
         if (flaming(mptr) || acidic(mptr)) {
             if (domsg) {
                 if (isyou)
-                    You(_("%s %s spider web!"),
-                        (flaming(mptr)) ? _("burn") : _("dissolve"),
+                    You(NC_("burn web", "%s %s spider web!"),
+                        (flaming(mptr)) ? NC_("burn web", "burn")
+                                        : NC_("burn web", "dissolve"),
                         _(a_your[trap->madeby_u]));
                 else
                     pline(_("%s %s %s spider web!"), Monnam(mtmp),
-                          (flaming(mptr)) ? _("burns") : _("dissolves"),
+                          (flaming(mptr)) ? NC_("burn web", "burns") : NC_("burn web", "dissolves"),
                           _(a_your[trap->madeby_u]));
             }
             deltrap(trap);
@@ -935,7 +936,7 @@ unsigned trflags;
     } else if (already_seen && !forcetrap) {
         if ((Levitation || (Flying && !plunged))
             && (is_pit(ttype) || ttype == HOLE || ttype == BEAR_TRAP)) {
-            You(_("%s over %s %s."), Levitation ? _("float") : _("fly"),
+            You(_("%s over %s %s."), Levitation ? NC_("over", "float") : NC_("over", "fly"),
                 _(a_your[trap->madeby_u]),
                 _(defsyms[trap_to_defsym(ttype)].explanation));
             return;
@@ -1086,8 +1087,8 @@ unsigned trflags;
         } else {
             seetrap(trap);
             pline(_("A board beneath you %s%s%s."),
-                  Deaf ? _("vibrates") : _("squeaks "),
-                  Deaf ? "" : trapnote(trap, 0), Deaf ? "" : _(" loudly"));
+                  Deaf ? NC_("board", "vibrates") : NC_("board", "squeaks "),
+                  Deaf ? "" : trapnote(trap, 0), Deaf ? "" : NC_("board", " loudly"));
             wake_nearby();
         }
         break;
@@ -1221,11 +1222,11 @@ unsigned trflags;
             *verbbuf = '\0';
             if (u.usteed) {
                 if ((trflags & RECURSIVETRAP) != 0)
-                    Sprintf(verbbuf, _("and %s fall"),
+                    Sprintf(verbbuf, NC_("pit", "and %s fall"),
                             x_monnam(u.usteed, steed_article, (char *) 0,
                                      SUPPRESS_SADDLE, FALSE));
                 else
-                    Sprintf(verbbuf, _("lead %s"),
+                    Sprintf(verbbuf, NC_("pit", "lead %s"),
                             x_monnam(u.usteed, steed_article, _("poor"),
                                      SUPPRESS_SADDLE, FALSE));
             } else if (conj_pit) {
@@ -1235,7 +1236,7 @@ unsigned trflags;
                     !rn2(5) ? _(" between the pits") : "");
             } else {
                 Strcpy(verbbuf,
-                       !plunged ? _("fall") : (Flying ? _("dive") : _("plunge")));
+                       !plunged ? NC_("pit", "fall") : (Flying ? NC_("pit", "dive") : NC_("pit", "plunge")));
             }
             if (*verbbuf)
                 You(_("%s into %s pit!"), verbbuf, _(a_your[trap->madeby_u]));
@@ -1249,15 +1250,15 @@ unsigned trflags;
             pline(_("How pitiful.  Isn't that the pits?"));
         }
         if (ttype == SPIKED_PIT) {
-            const char *predicament = _("on a set of sharp iron spikes");
+            const char *predicament = NC_("spikes", "on a set of sharp iron spikes");
 
             if (u.usteed) {
                 pline(_("%s %s %s!"),
                       upstart(x_monnam(u.usteed, steed_article, _("poor"),
                                        SUPPRESS_SADDLE, FALSE)),
-                      conj_pit ? _("steps") : _("lands"), predicament);
+                      conj_pit ? NC_("spikes", "steps") : NC_("spikes", "lands"), predicament);
             } else
-                You(_("%s %s!"), conj_pit ? _("step") : NC_("verb", "land"), predicament);
+                You(_("%s %s!"), conj_pit ? NC_("spikes", "step") : NC_("spikes", "land"), predicament);
         }
         /* FIXME:
          * if hero gets killed here, setting u.utrap in advance will
@@ -1346,13 +1347,13 @@ unsigned trflags;
             char verbbuf[BUFSZ];
 
             if (forcetrap || viasitting) {
-                Strcpy(verbbuf, _("are caught by"));
+                Strcpy(verbbuf, NC_("web", "are caught by"));
             } else if (u.usteed) {
-                Sprintf(verbbuf, _("lead %s into"),
+                Sprintf(verbbuf, NC_("web", "lead %s into"),
                         x_monnam(u.usteed, steed_article, _("poor"),
                                  SUPPRESS_SADDLE, FALSE));
             } else {
-                Sprintf(verbbuf, _("%s into"),
+                Sprintf(verbbuf, NC_("web", "%s into"),
                         Levitation ? (const char *) _("float")
                                    : locomotion(youmonst.data, _("stumble")));
             }
@@ -1479,15 +1480,15 @@ unsigned trflags;
 
         seetrap(trap);
         if (viasitting)
-            Strcpy(verbbuf, _("trigger")); /* follows "You sit down." */
+            Strcpy(verbbuf, NC_("onto", "trigger")); /* follows "You sit down." */
         else if (u.usteed)
-            Sprintf(verbbuf, _("lead %s onto"),
+            Sprintf(verbbuf, NC_("onto", "lead %s onto"),
                     x_monnam(u.usteed, steed_article, (char *) 0,
                              SUPPRESS_SADDLE, FALSE));
         else
-            Sprintf(verbbuf, _("%s onto"),
-                    Levitation ? (const char *) _("float")
-                               : locomotion(youmonst.data, _("step")));
+            Sprintf(verbbuf, NC_("onto", "%s onto"),
+                    Levitation ? (const char *) NC_("onto", "float")
+                               : locomotion(youmonst.data, NC_("onto", "step")));
         You(_("%s a polymorph trap!"), verbbuf);
         if (Antimagic || Unchanging) {
             shieldeff(u.ux, u.uy);
@@ -1511,15 +1512,15 @@ unsigned trflags;
                 break;
             feeltrap(trap);
             pline(_("%s %s in a pile of soil below you."),
-                  already_seen ? _("There is") : _("You discover"),
+                  already_seen ? NC_("mine", "There is") : NC_("mine", "You discover"),
                   trap->madeby_u ? _("the trigger of your mine") : _("a trigger"));
             if (already_seen && rn2(3))
                 break;
             pline(_("KAABLAMM!!!  %s %s%s off!"),
-                  forcebungle ? _("Your inept attempt sets")
-                              : _("The air currents set"),
+                  forcebungle ? NC_("mine", "Your inept attempt sets")
+                              : NC_("mine", "The air currents set"),
                   already_seen ? _(a_your[trap->madeby_u]) : "",
-                  already_seen ? _(" land mine") : _("it"));
+                  already_seen ? NC_("mine", " land mine") : NC_("mine", "it"));
         } else {
             /* prevent landmine from killing steed, throwing you to
              * the ground, and you being affected again by the same
@@ -2303,7 +2304,7 @@ register struct monst *mtmp;
 
                 You_hear(_("a %s squeak %s."), trapnote(trap, 1),
                          (distu(mtmp->mx, mtmp->my) <= range * range)
-                            ? _("nearby") : _("in the distance"));
+                            ? NC_("where", "nearby") : NC_("where", "in the distance"));
             }
             /* wake up nearby monsters */
             wake_nearto(mtmp->mx, mtmp->my, 40);
@@ -2466,7 +2467,7 @@ register struct monst *mtmp;
             break;
         case PIT:
         case SPIKED_PIT:
-            fallverb = _("falls");
+            fallverb = NC_("pit", "falls");
             if (is_flyer(mptr) || is_floater(mptr)
                 || (mtmp->wormno && count_wsegs(mtmp) > 5)
                 || is_clinger(mptr)) {
@@ -2480,7 +2481,7 @@ register struct monst *mtmp;
                 }
                 if (!inescapable)
                     break;               /* avoids trap */
-                fallverb = _("is dragged"); /* sokoban pit */
+                fallverb = NC_("pit", "is dragged"); /* sokoban pit */
             }
             if (!passes_walls(mptr))
                 mtmp->mtrapped = 1;
@@ -2753,7 +2754,7 @@ register struct monst *mtmp;
                        for 'nearby') */
                     You_see(_("the ground vibrate %s."),
                             (distu(mtmp->mx, mtmp->my) <= 2 * 2)
-                               ? _("nearby") : _("in the distance"));
+                               ? NC_("where", "nearby") : NC_("where", "in the distance"));
                 }
             }
             break;
@@ -3126,7 +3127,7 @@ climb_pit()
     } else if ((Flying || is_clinger(youmonst.data)) && !Sokoban) {
         /* eg fell in pit, then poly'd to a flying monster;
            or used '>' to deliberately enter it */
-        You(_("%s from the pit."), Flying ? _("fly") : _("climb"));
+        You(_("%s from the pit."), Flying ? NC_("leave pit", "fly") : NC_("leave pit", "climb"));
         reset_utrap(FALSE);
         fill_pit(u.ux, u.uy);
         vision_full_recalc = 1; /* vision limits change */
@@ -3134,8 +3135,8 @@ climb_pit()
         reset_utrap(FALSE);
         You(_("%s to the edge of the pit."),
             (Sokoban && Levitation)
-                ? _("struggle against the air currents and float")
-                : u.usteed ? _("ride") : _("crawl"));
+                ? NC_("leave pit", "struggle against the air currents and float")
+                : u.usteed ? NC_("leave pit", "ride") : NC_("leave pit", "crawl"));
         fill_pit(u.ux, u.uy);
         vision_full_recalc = 1; /* vision limits change */
     } else if (u.dz || flags.verbose) {
@@ -3168,7 +3169,7 @@ struct obj *box; /* null for floor trap */
             losehp(rnd(3), _("boiling water"), KILLED_BY);
         return;
     }
-    pline(_("A %s %s from %s!"), _(tower_of_flame), box ? _("bursts") : _("erupts"),
+    pline(_("A %s %s from %s!"), _(tower_of_flame), box ? NC_("flame", "bursts") : NC_("flame", "erupts"),
           the(box ? xname(box) : surface(u.ux, u.uy)));
     if (Fire_resistance) {
         shieldeff(u.ux, u.uy);
@@ -3278,7 +3279,7 @@ domagictrap()
                 You_feel(
                     _("%slike the prodigal son."),
                     (flags.female || (Upolyd && is_neuter(youmonst.data)))
-                        ? _("oddly ")
+                        ? NC_("oddly", "oddly ")
                         : "");
             else
                 You(_("suddenly yearn for %s."),
@@ -3786,7 +3787,7 @@ drown()
     }
 
     if (!u.uinwater) {
-        You(_("%s into the %s%c"), Is_waterlevel(&u.uz) ? _("plunge") : _("fall"),
+        You(_("%s into the %s%c"), Is_waterlevel(&u.uz) ? NC_("water", "plunge") : NC_("water", "fall"),
             hliquid(_("water")),
             Amphibious || Swimming ? '.' : '!');
         if (!Swimming && !Is_waterlevel(&u.uz))
@@ -3916,7 +3917,7 @@ crawl:
     if (u.uinwater) {
         u.uinwater = 0;
         You(_("find yourself back %s."),
-            Is_waterlevel(&u.uz) ? _("in an air bubble") : _("on land"));
+            Is_waterlevel(&u.uz) ? NC_("back", "in an air bubble") : NC_("back", "on land"));
     }
     return TRUE;
 }
@@ -4293,7 +4294,7 @@ boolean stuff;
 
     if (((wt * 2) / wc) >= HVY_ENCUMBER) {
         pline(_("%s is %s for you to lift."), Monnam(mtmp),
-              stuff ? _("carrying too much") : _("too heavy"));
+              stuff ? NC_("lift", "carrying too much") : NC_("lift", "too heavy"));
         if (!ttmp->madeby_u && !mtmp->mpeaceful && mtmp->mcanmove
             && !mindless(mtmp->data) && mtmp->data->mlet != S_HUMAN
             && rnl(10) < 3) {
@@ -4342,7 +4343,9 @@ struct trap *ttmp;
 
     /* is it a cockatrice?... */
     if (touch_petrifies(mtmp->data) && !uarmg && !Stone_resistance) {
-        You(_("grab the trapped %s using your bare %s."), mtmp->data->mname,
+        You(_("grab the trapped %s using your bare %s."),
+            nhi18n_monname(monsndx(mtmp->data)) ? nhi18n_monname(monsndx(mtmp->data))
+                                                : mtmp->data->mname,
             makeplural(body_part(HAND)));
 
         if (poly_when_stoned(youmonst.data) && polymon(PM_STONE_GOLEM)) {
@@ -4457,9 +4460,9 @@ boolean force;
         /* note: boxcnt and useplural will always be 0 for !here case */
         if (ttmp || boxcnt)
             There(_("%s %s %s but you can't reach %s%s."),
-                  useplural ? _("are") : _("is"), the_trap, here ? _("here") : _("there"),
+                  useplural ? NC_("reach", "are") : NC_("reach", "is"), the_trap, here ? _("here") : _("there"),
                   useplural ? _("them") : _("it"),
-                  u.usteed ? _(" while mounted") : "");
+                  u.usteed ? NC_("reach", " while mounted") : "");
         trap_skipped = (ttmp != 0);
     } else { /* deal_with_floor_trap */
 
@@ -4491,7 +4494,7 @@ boolean force;
             if (deal_with_floor_trap) {
                 if (u.utrap) {
                     You(_("cannot deal with %s while trapped%s!"), the_trap,
-                        (x == u.ux && y == u.uy) ? _(" in it") : "");
+                        (x == u.ux && y == u.uy) ? NC_("trapped", " in it") : "");
                     return 1;
                 }
                 if ((mtmp = m_at(x, y)) != 0
@@ -5405,7 +5408,7 @@ lava_effects()
                   TT_LAVA);
         You(_("sink into the %s%s!"), hliquid(_("lava")),
             !boil_away ? _(", but it only burns slightly")
-                       : _(" and are about to be immolated"));
+                       : NC_("lava", " and are about to be immolated"));
         if (u.uhp > 1)
             losehp(!boil_away ? 1 : (u.uhp / 2), _(lava_killer),
                    KILLED_BY); /* lava damage */

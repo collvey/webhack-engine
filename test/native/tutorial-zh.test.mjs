@@ -62,7 +62,7 @@ check('zh-CN: how the engraving was made', zh.some((m) => m.text === '这里的�
   await says('tp 61 13', []);
   await says('', ['>']);
   is('up the stairs', '你爬上了楼梯。', await says('', ['<']));
-  check('zh-CN: an engraving is read out', zh.some((m) => m.text === '你读到：「用方向键或 h j k l 移动」'), zh.map((m) => m.text).join(' | '));
+  check('zh-CN: an engraving is read out', zh.some((m) => m.text === '你读到：“用方向键或 h j k l 移动”'), zh.map((m) => m.text).join(' | '));
   await s3.close();
 }
 

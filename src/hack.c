@@ -198,7 +198,7 @@ moverock()
                         newsym(sx, sy);
                         pline(_("KAABLAMM!!!  %s %s land mine."),
                               Tobjnam(otmp, _("trigger")),
-                              ttmp->madeby_u ? _("your") : "a");
+                              ttmp->madeby_u ? _("your") : NC_("mine", "a"));
                         blow_up_landmine(ttmp);
                         /* if the boulder remains, it should fill the pit */
                         fill_pit(u.ux, u.uy);
@@ -347,7 +347,7 @@ moverock()
 
                 if (u.usteed && P_SKILL(P_RIDING) < P_BASIC) {
                     You(_("aren't skilled enough to %s %s from %s."),
-                        willpickup ? _("pick up") : _("push aside"),
+                        willpickup ? NC_("saddle", "pick up") : NC_("saddle", "push aside"),
                         the(xname(otmp)), y_monnam(u.usteed));
                 } else {
                     /*
@@ -424,8 +424,8 @@ xchar x, y;
             (IS_ROCK(lev->typ) && !IS_TREE(lev->typ) ? 30 : 60) + u.udaminc;
         You(_("start chewing %s %s."),
             (boulder || IS_TREE(lev->typ) || lev->typ == IRONBARS)
-                ? _("on a")
-                : _("a hole in the"),
+                ? NC_("chew", "on a")
+                : NC_("chew", "a hole in the"),
             boulder
                 ? _("boulder")
                 : IS_TREE(lev->typ)
@@ -1377,10 +1377,10 @@ struct trap *desttrap; /* nonnull if another trap at <x,y> */
  wriggle_free:
             if (u.usteed)
                 pline(_("%s finally %s free."), upstart(steedname),
-                      !anchored ? _("lurches") : _("wrenches the ball"));
+                      !anchored ? NC_("free", "lurches") : NC_("free", "wrenches the ball"));
             else
                 You(_("finally %s free."),
-                    !anchored ? _("wriggle") : _("wrench the ball"));
+                    !anchored ? NC_("free", "wriggle") : NC_("free", "wrench the ball"));
             if (anchored)
                 buried_ball_to_punishment();
         }
@@ -1399,8 +1399,8 @@ u_rooted()
     if (!youmonst.data->mmove) {
         You(_("are rooted %s."),
             Levitation || Is_airlevel(&u.uz) || Is_waterlevel(&u.uz)
-                ? _("in place")
-                : _("to the ground"));
+                ? NC_("rooted", "in place")
+                : NC_("rooted", "to the ground"));
         nomul(0);
         return TRUE;
     }
@@ -1762,7 +1762,7 @@ domove_core()
                assume he can't reach out far enough to distinguish terrain */
             Sprintf(buf, (Is_waterlevel(&u.uz) && levl[x][y].typ == AIR)
                              ? _("an air bubble")
-                             : _("nothing"));
+                             : NC_("attack", "nothing"));
         } else if (solid) {
             /* glyph might indicate unseen terrain if hero is blind;
                unlike searching, this won't reveal what that terrain is
@@ -1778,8 +1778,8 @@ domove_core()
             Strcpy(buf, _("thin air"));
         }
         You(_("%s%s %s."),
-            !(boulder || solid) ? "" : !explo ? _("harmlessly ") : _("futilely "),
-            explo ? _("explode at") : _("attack"), buf);
+            !(boulder || solid) ? "" : !explo ? NC_("attack", "harmlessly ") : NC_("attack", "futilely "),
+            explo ? NC_("attack", "explode at") : NC_("attack", "attack"), buf);
 
         nomul(0);
         if (explo) {
@@ -2559,7 +2559,7 @@ register boolean newlev;
             break;
         case MORGUE:
             if (midnight()) {
-                const char *run = locomotion(youmonst.data, _("Run"));
+                const char *run = locomotion(youmonst.data, NC_("run", "Run"));
                 pline(_("%s away!  %s away!"), run, run);
             } else
                 You(_("have an uncanny feeling..."));
@@ -2662,7 +2662,7 @@ pickup_checks()
                 pline(_("But it's kind of slimy, so you drop it."));
             } else
                 You(_("don't %s anything in here to pick up."),
-                    Blind ? _("feel") : _("see"));
+                    Blind ? NC_("find", "feel") : NC_("find", "see"));
             return 1;
         } else {
             return -2; /* loot the monster inventory */
@@ -2675,7 +2675,8 @@ pickup_checks()
                 hliquid(_("water")));
             return 0;
         } else if (!Underwater) {
-            You_cant(_("even see the bottom, let alone pick up %s."), something);
+            pline(_("You can't even see the bottom, let alone pick up %s."),
+                  something);
             return 0;
         }
     }
@@ -2693,7 +2694,7 @@ pickup_checks()
         register struct rm *lev = &levl[u.ux][u.uy];
 
         if (IS_THRONE(lev->typ))
-            pline(_("It must weigh%s a ton!"), lev->looted ? _(" almost") : "");
+            pline(_("It must weigh%s a ton!"), lev->looted ? NC_("weigh", " almost") : "");
         else if (IS_SINK(lev->typ))
             pline_The(_("plumbing connects it to the floor."));
         else if (IS_GRAVE(lev->typ))
@@ -3052,7 +3053,7 @@ maybe_wail()
 
             pline((powercnt >= 4) ? _("%s, all your powers will be lost...")
                                   : _("%s, your life force is running out."),
-                  who);
+                  _(who));
         }
     } else {
         You_hear(u.uhp == 1 ? _("the wailing of the Banshee...")

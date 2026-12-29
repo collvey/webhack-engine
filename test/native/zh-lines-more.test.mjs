@@ -59,7 +59,7 @@ await dbg(`terrain ${h.x + dx} ${h.y} floor`);
   if (req()?.kind === 'GETLIN') evs = evs.concat(await answer('GETLIN', { text: 'soldier' }));
   evs = await settle(evs);
   const wiped = byId(evs, 'Wiped out all %s.');
-  check('"Wiped out all soldiers." is all Chinese', wiped.length === 1 && /^抹去了所有.+。$/.test(wiped[0]) && !english(wiped[0]), wiped.join(' | ') || msgs(evs).map((m) => m.text).slice(-4).join(' | '));
+  check('"Wiped out all soldiers." is all Chinese', wiped.length === 1 && /^所有的.+都灭绝了。$/.test(wiped[0]) && !english(wiped[0]), wiped.join(' | ') || msgs(evs).map((m) => m.text).slice(-4).join(' | '));
 }
 
 // ---- a hit and a kill carry the id of their English format (the client knows a blow by it, #127)

@@ -576,7 +576,7 @@ struct obj *instr;
         if (!Deaf)
             pline(_("%s."), Tobjnam(instr, do_spec ? _("trill") : _("toot")));
         else
-            You_feel(_("%s %s."), yname(instr), do_spec ? _("trill") : _("toot"));
+            You_feel(_("%s %s."), yname(instr), do_spec ? NC_("tune", "trill") : NC_("tune", "toot"));
         if (do_spec)
             charm_snakes(u.ulevel * 3);
         exercise(A_DEX, TRUE);
@@ -631,7 +631,7 @@ struct obj *instr;
         do_spec &= (rn2(ACURR(A_DEX)) + u.ulevel > 25);
         if (!Deaf)
             pline(_("%s %s."), Yname2(instr),
-                  do_spec ? _("produces a lilting melody") : _("twangs"));
+                  do_spec ? _("produces a lilting melody") : NC_("tune", "twangs"));
         else
             You_feel(_("soothing vibrations."));
         if (do_spec)
@@ -663,7 +663,7 @@ struct obj *instr;
             exercise(A_WIS, FALSE);
         } else
             You(_("%s %s."),
-                rn2(2) ? _("butcher") : rn2(2) ? _("manage") : _("pull off"),
+                rn2(2) ? NC_("tune", "butcher") : rn2(2) ? NC_("tune", "manage") : NC_("tune", "pull off"),
                 an(_(beats[rn2(SIZE(beats))])));
         awaken_monsters(u.ulevel * (mundane ? 5 : 40));
         context.botl = TRUE;
