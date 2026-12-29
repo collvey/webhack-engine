@@ -130,7 +130,7 @@ picklock(VOID_ARGS)
                 alreadyunlocked = !xlock.box->olocked;
             }
             You(_("succeed in disarming the trap.  The %s is still %slocked."),
-                _(what), alreadyunlocked ? _("un") : "");
+                _(what), alreadyunlocked ? NC_("still", "un") : "");
             exercise(A_WIS, TRUE);
         } else {
             You(_("stop %s."), lock_action());
@@ -236,7 +236,8 @@ forcelock(VOID_ARGS)
             /* for a +0 weapon, probability that it survives an unsuccessful
              * attempt to force the lock is (.992)^50 = .67
              */
-            pline(_("%sour %s broke!"), (uwep->quan > 1L) ? _("One of y") : "Y",
+            pline(_("%sour %s broke!"), (uwep->quan > 1L) ? NC_("broke", "One of y")
+                                                       : NC_("broke", "Y"),
                   xname(uwep));
             useup(uwep);
             You(_("give up your attempt to force the lock."));
@@ -341,7 +342,7 @@ struct obj *pick;
         You_cant(_("hold %s -- you have no hands!"), doname(pick));
         return PICKLOCK_DID_NOTHING;
     } else if (u.uswallow) {
-        You_cant(_("%sunlock %s."), (picktyp == CREDIT_CARD) ? "" : _("lock or "),
+        You_cant(_("%sunlock %s."), (picktyp == CREDIT_CARD) ? "" : NC_("lock or", "lock or "),
                  mon_nam(u.ustuck));
         return PICKLOCK_DID_NOTHING;
     }
@@ -553,10 +554,10 @@ doforce()
                   || objects[uwep->otyp].oc_skill > P_LANCE)
                : uwep->oclass != ROCK_CLASS)) {
         You_cant(_("force anything %s weapon."),
-                 !uwep ? _("when not wielding a")
+                 !uwep ? NC_("force", "when not wielding a")
                        : (uwep->oclass != WEAPON_CLASS && !is_weptool(uwep))
-                             ? _("without a proper")
-                             : _("with that"));
+                             ? NC_("force", "without a proper")
+                             : NC_("force", "with that"));
         return 0;
     }
     if (!can_reach_floor(TRUE)) {
@@ -584,7 +585,7 @@ doforce()
                    remember and then reset its current value */
                 otmp->lknown = 0;
                 There(_("is %s here, but its lock is already %s."),
-                      doname(otmp), otmp->obroken ? _("broken") : _("unlocked"));
+                      doname(otmp), otmp->obroken ? NC_("its lock", "broken") : NC_("its lock", "unlocked"));
                 otmp->lknown = 1;
                 continue;
             }

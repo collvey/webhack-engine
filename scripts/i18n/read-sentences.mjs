@@ -87,6 +87,14 @@ const MON = '豺狼', OBJ = '长剑';
 const tr = (id, ctx) => (ctx && catalog.get(`${ctx}\u0004${id}`)) ?? catalog.get(id) ?? (/[A-Za-z]/.test(id) ? `[EN:${id}]` : id);
 const PART = { ARM: '手臂', EYE: '眼睛', FACE: '脸', FINGER: '手指', FINGERTIP: '指尖', FOOT: '脚', HAND: '手', HANDED: '用手', HEAD: '头', LEG: '腿', LIGHT_HEADED: '头晕', NECK: '脖子', SPINE: '脊柱', TOE: '脚趾', HAIR: '头发', BLOOD: '血', LUNG: '肺', NOSE: '鼻子', STOMACH: '胃' };
 const uniq = (a) => [...new Set(a)];
+/** The file that is being read, for its tables of words. */
+let whole = '';
+function table(name, ctx) {
+  const m = new RegExp(`\\b${name}\\s*(\\[[^\\]]*\\]\\s*)+=\\s*\\{`).exec(whole);
+  if (!m) return null;
+  const o = m.index + m[0].length - 1, words = [...whole.slice(o, close(whole, o)).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => decode(x[1])).filter(Boolean);
+  return words.length ? uniq(words.map((w) => tr(w, ctx))).slice(0, 8) : null;
+}
 /** The function that is being read: a plain variable is looked up in its assignments. */
 let body = '', open_ = new Set(), known = new Map();
 function assigned(name) {
@@ -127,7 +135,7 @@ function values(s, depth = 0) {
     const f = m[1], a = split(s.slice(m[0].length, -1), ','), one = (i) => values(a[i] ?? '', depth + 1);
     const verb = (x) => { const two = branches(x ?? ''); if (two) return uniq(two.flatMap(verb)); const w = /^_\s*\(([\s\S]*)\)$/.exec((x ?? '').trim()), l = literal(w ? w[1].trim() : x ?? ''); return l !== null ? [tr(l, 'verb')] : values(x ?? '', depth + 1); };
     if (f === '_') { const l = literal(a.join(',')); return l !== null ? [tr(l)] : one(0).map((x) => { const e = /^\[EN:([\s\S]*)\]$/.exec(x); return e ? tr(e[1]) : x; }); }
-    if (f === 'NC_') { const c = literal(a[0]), l = literal(a[1] ?? ''); return l !== null ? [tr(l, c)] : values(a[1] ?? '', depth + 1); }
+    if (f === 'NC_') { const c = literal(a[0]), l = literal(a[1] ?? ''); if (l !== null) return [tr(l, c)]; const t = /^([A-Za-z_]\w*)\s*\[/.exec((a[1] ?? '').trim()); return (t && table(t[1], c)) || values(a[1] ?? '', depth + 1); }
     if (f === 'N_') return [tr(literal(a[0]) ?? a[0])];
     if (/^(Monnam|mon_nam|a_monnam|Amonnam|Adjmonnam|m_monnam|noit_mon_nam|noit_Monnam|mon_nam_too|l_monnam|some_mon_nam|Some_Monnam|x_monnam|pmname|mon_pmname|rndmonnam|bogusmon|k_monnam)$/i.test(f)) return [MON];
     if (/^(y_monnam|YMonnam)$/i.test(f)) return ['你的小狗'];
@@ -152,7 +160,8 @@ function values(s, depth = 0) {
   if (/^helm_simple_name\(/.test(s)) return ['头盔']; if (/^cloak_simple_name\(/.test(s)) return ['斗篷'];
   if (/(\bmname$)|^PM_DISPLAY_NAME\(/.test(s)) return [MON]; if (/^P_NAME\(/.test(s)) return ['长剑'];
   if (/^OBJ_NAME\(/.test(s)) return [OBJ]; if (/\.expl(anation)?$/.test(s)) return ['陷坑'];
-  if (/^[A-Za-z_]\w*$/.test(s)) { const v = assigned(s); if (v) return v; }
+  if (/^[A-Za-z_]\w*$/.test(s)) { const v = assigned(s); if (v) return v; const c = new RegExp(`\\b${s}\\s*\\[\\s*\\]\\s*=\\s*(N_\\()?\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(whole); if (c) return [tr(decode(c[2]))]; }
+  { const a = /^([A-Za-z_]\w*)\s*\[/.exec(s), v = a && close(s, a[0].length - 1) >= s.length - 14 && table(a[1]); if (v) return v; }
   return [`‹${s.replace(/\s+/g, ' ').slice(0, 40)}›`];
 }
 
@@ -174,6 +183,7 @@ const PRINT = /\b(pline|You|Your|You_feel|You_cant|pline_The|There|You_hear|You_
 /** Every message of a file: { line, call, id, format, vals: [[...]...] } */
 export function messages(file) {
   const s = strip(fs.readFileSync(path.join(root, 'src', file), 'latin1')), out = [];
+  whole = s;
   const ends = [0, ...[...s.matchAll(/^\}/gm)].map((m) => m.index), s.length];
   for (const m of s.matchAll(PRINT)) {
     { const k = ends.findIndex((e) => e > m.index); const b = s.slice(ends[k - 1], ends[k]); if (b !== body) { body = b; known = new Map(); } }

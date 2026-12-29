@@ -101,7 +101,7 @@ register boolean rockit;
         pline(_("Crash!  The ceiling collapses around you!"));
     else
         pline(_("A mysterious force %s cave around you!"),
-              (levl[u.ux][u.uy].typ == CORR) ? _("creates a") : _("extends the"));
+              (levl[u.ux][u.uy].typ == CORR) ? NC_("cave", "creates a") : NC_("cave", "extends the"));
     display_nhwindow(WIN_MESSAGE, TRUE);
 
     for (dist = 1; dist <= 2; dist++) {
@@ -635,7 +635,7 @@ int ttyp;
             if (is_flyer(mtmp->data) || is_floater(mtmp->data)) {
                 if (canseemon(mtmp))
                     pline(_("%s %s over the pit."), Monnam(mtmp),
-                          (is_flyer(mtmp->data)) ? _("flies") : _("floats"));
+                          (is_flyer(mtmp->data)) ? NC_("over", "flies") : NC_("over", "floats"));
             } else if (mtmp != madeby)
                 (void) mintrap(mtmp);
         }
@@ -1167,7 +1167,7 @@ struct obj *obj;
     } else if (is_pool_or_lava(u.ux, u.uy)) {
         /* Monsters which swim also happen not to be able to dig */
         You(_("cannot stay under%s long enough."),
-            is_pool(u.ux, u.uy) ? _("water") : _(" the lava"));
+            is_pool(u.ux, u.uy) ? NC_("under", "water") : NC_("under", " the lava"));
     } else if ((trap = t_at(u.ux, u.uy)) != 0
                && (uteetering_at_seen_pit(trap) || uescaped_shaft(trap))) {
         dotrap(trap, FORCEBUNGLE);
@@ -1360,8 +1360,8 @@ boolean unexpected;
             You_feel(_("like you are %s."),
                      (ACURR(A_STR) < 6 || ACURR(A_DEX) < 6
                       || ACURR(A_CON) < 6 || ACURR(A_CHA) < 6
-                      || ACURR(A_INT) < 6 || ACURR(A_WIS) < 6) ? "4-F"
-                                                               : "1-A");
+                      || ACURR(A_INT) < 6 || ACURR(A_WIS) < 6) ? NC_("draft", "4-F")
+                                                               : NC_("draft", "1-A"));
     } else {
         if (!Hallucination) {
             You_feel(_("a draft."));
@@ -2003,7 +2003,7 @@ long timeout;
         if (flags.verbose) {
             char *cname = corpse_xname(obj, (const char *) 0, CXN_NO_PFX);
 
-            Your(_("%s%s %s away%c"), obj == uwep ? _("wielded ") : "", cname,
+            Your(_("%s%s %s away%c"), obj == uwep ? NC_("rot away", "wielded ") : "", cname,
                  otense(obj, _("rot")), obj == uwep ? '!' : '.');
         }
         if (obj == uwep) {
@@ -2107,10 +2107,10 @@ escape_tomb()
             || (tunnels(youmonst.data) && !needspick(youmonst.data))) {
             You(_("%s up through the %s."),
                 (tunnels(youmonst.data) && !needspick(youmonst.data))
-                   ? _("try to tunnel")
+                   ? NC_("tunnel", "try to tunnel")
                    : (amorphous(youmonst.data))
-                      ? _("ooze")
-                      : _("phase"),
+                      ? NC_("tunnel", "ooze")
+                      : NC_("tunnel", "phase"),
                 surface(u.ux, u.uy));
 
             good = (tunnels(youmonst.data) && !needspick(youmonst.data))

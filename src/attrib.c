@@ -287,7 +287,7 @@ boolean thrown_weapon; /* thrown weapons are less deadly */
         /* avoid "The" Orcus's sting was poisoned... */
         pline(_("%s%s %s poisoned!"),
               isupper((uchar) *reason) ? "" : _("The "), reason,
-              plural ? _("were") : _("was"));
+              plural ? NC_("poisoned", "were") : NC_("poisoned", "was"));
     }
     if (Poison_resistance) {
         if (!strcmp(reason, "blast"))

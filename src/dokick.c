@@ -215,7 +215,7 @@ xchar x, y;
             if (mon->data == &mons[PM_SHADE] && !specialdmg) {
                 /* doesn't matter whether it would have hit or missed,
                    and shades have no passive counterattack */
-                Your(_("%s %s."), _(kick_passes_thru), mon_nam(mon));
+                Your(NC_("kick", "%s %s."), _(kick_passes_thru), mon_nam(mon));
                 break; /* skip any additional kicks */
             } else if (tmp > kickdieroll) {
                 You(_("kick %s."), mon_nam(mon));
@@ -425,9 +425,9 @@ xchar x, y; /* coordinates where object was before the impact, not after */
         otmp2 = otmp->nobj;
         if (objects[otmp->otyp].oc_material == GLASS
             && otmp->oclass != GEM_CLASS && !obj_resists(otmp, 33, 100)) {
-            result = _("shatter");
+            result = NC_("muffled", "shatter");
         } else if (otmp->otyp == EGG && !rn2(3)) {
-            result = _("cracking");
+            result = NC_("muffled", "cracking");
         }
         if (result) {
             if (otmp->otyp == MIRROR)
@@ -812,7 +812,7 @@ dokick()
             bp = makeplural(bp);
         Your(_("%s%s %s in no shape for kicking."),
              (wl == LEFT_SIDE) ? _("left ") : (wl == RIGHT_SIDE) ? _("right ") : "",
-             bp, (wl == BOTH_SIDES) ? _("are") : _("is"));
+             bp, (wl == BOTH_SIDES) ? NC_("kick", "are") : NC_("kick", "is"));
         no_kick = TRUE;
     } else if (near_capacity() > SLT_ENCUMBER) {
         Your(_("load is too heavy to balance yourself for a kick."));
@@ -1470,18 +1470,18 @@ xchar dlev;          /* if !0 send to dlev near player */
     }
 
     if (dct && cansee(x, y)) { /* at least one object fell */
-        const char *what = (dct == 1L ? _("object falls") : _("objects fall"));
+        const char *what = (dct == 1L ? NC_("fell", "object falls") : NC_("fell", "objects fall"));
 
         if (missile)
             pline(_("From the impact, %sother %s."),
-                  dct == oct ? _("the ") : dct == 1L ? _("an") : "", what);
+                  dct == oct ? NC_("fell", "the ") : dct == 1L ? NC_("fell", "an") : "", what);
         else if (oct == dct)
-            pline(_("%s adjacent %s %s."), dct == 1L ? _("The") : _("All the"), what,
+            pline(_("%s adjacent %s %s."), dct == 1L ? NC_("fell", "The") : NC_("fell", "All the"), what,
                   gate_str);
         else
             pline(_("%s adjacent %s %s."),
-                  dct == 1L ? _("One of the") : _("Some of the"),
-                  dct == 1L ? _("objects falls") : what, gate_str);
+                  dct == 1L ? NC_("fell", "One of the") : NC_("fell", "Some of the"),
+                  dct == 1L ? NC_("fell", "objects falls") : what, gate_str);
     }
 
     if (costly && shkp && price) {
@@ -1597,12 +1597,12 @@ boolean shop_floor_obj;
             || otmp->otyp == EXPENSIVE_CAMERA) {
             if (otmp->otyp == MIRROR)
                 change_luck(-2);
-            result = _("crash");
+            result = NC_("muffled", "crash");
         } else {
             /* penalty for breaking eggs laid by you */
             if (otmp->otyp == EGG && otmp->spe && otmp->corpsenm >= LOW_PM)
                 change_luck((schar) -min(otmp->quan, 5L));
-            result = _("splat");
+            result = NC_("muffled", "splat");
         }
         You_hear(_("a muffled %s."), result);
         obj_extract_self(otmp);
@@ -1788,7 +1788,8 @@ long num;
             Sprintf(eos(xbuf), _(" and %s %s."), otense(otmp, _("fall")), gate_str);
         pline(_("%s%s"), obuf, xbuf);
     } else if (!nodrop)
-        pline(_("%s %s %s."), obuf, otense(otmp, _("fall")), gate_str);
+        pline(NC_("fell", "%s %s %s."), obuf, otense(otmp, _("fall")),
+              gate_str);
 }
 
 /* migration destination for objects which fall down to next level */

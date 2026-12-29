@@ -601,7 +601,7 @@ int trouble;
     case TROUBLE_COLLAPSING:
         /* override Fixed_abil; uncurse that if feasible */
         You_feel(_("%sstronger."),
-                 (AMAX(A_STR) - ABASE(A_STR) > 6) ? _("much ") : "");
+                 (AMAX(A_STR) - ABASE(A_STR) > 6) ? NC_("stronger", "much ") : "");
         ABASE(A_STR) = AMAX(A_STR);
         context.botl = 1;
         if (Fixed_abil) {
@@ -703,7 +703,7 @@ int trouble;
                 break;
         }
         if (!Blind || (otmp == ublindf && Blindfolded_only)) {
-            pline(_("%s %s."),
+            pline(NC_("glow", "%s %s."),
                   what ? _(what) : (const char *) Yobjnam2(otmp, _("softly glow")),
                   hcolor(NH_AMBER));
             iflags.last_msg = PLNMSG_OBJ_GLOWS;
@@ -765,7 +765,8 @@ int trouble;
     case TROUBLE_SADDLE:
         otmp = which_armor(u.usteed, W_SADDLE);
         if (!Blind) {
-            pline(_("%s %s."), Yobjnam2(otmp, _("softly glow")), hcolor(NH_AMBER));
+            pline(NC_("glow", "%s %s."), Yobjnam2(otmp, _("softly glow")),
+                  hcolor(NH_AMBER));
             set_bknown(otmp, 1);
         }
         uncurse(otmp);
@@ -842,7 +843,7 @@ aligntyp resp_god;
         if (!Disint_resistance) {
             fry_by_god(resp_god, TRUE);
         } else {
-            You(_("bask in its %s glow for a minute..."), NH_BLACK);
+            You(_("bask in its %s glow for a minute..."), _(NH_BLACK));
             godvoice(resp_god, _("I believe it not!"));
         }
         if (Is_astralevel(&u.uz) || Is_sanctum(&u.uz)) {
@@ -895,7 +896,7 @@ aligntyp resp_god;
     case 0:
     case 1:
         You_feel(_("that %s is %s."), align_gname(resp_god),
-                 Hallucination ? _("bummed") : _("displeased"));
+                 Hallucination ? NC_("pleased", "bummed") : _("displeased"));
         break;
     case 2:
     case 3:
@@ -1139,10 +1140,10 @@ aligntyp g_align;
 
     You_feel(_("that %s is %s."), align_gname(g_align),
              (u.ualign.record >= DEVOUT)
-                 ? Hallucination ? _("pleased as punch") : _("well-pleased")
+                 ? Hallucination ? _("pleased as punch") : NC_("pleased", "well-pleased")
                  : (u.ualign.record >= STRIDENT)
-                       ? Hallucination ? _("ticklish") : _("pleased")
-                       : Hallucination ? _("full") : _("satisfied"));
+                       ? Hallucination ? _("ticklish") : NC_("pleased", "pleased")
+                       : Hallucination ? NC_("pleased", "full") : NC_("pleased", "satisfied"));
 
     /* not your deity */
     if (on_altar() && p_aligntyp != u.ualign.type) {
@@ -1238,7 +1239,7 @@ aligntyp g_align;
 
                 if (uwep->cursed) {
                     if (!Blind) {
-                        pline(_("%s %s%s."), Yobjnam2(uwep, _("softly glow")),
+                        pline(NC_("glow", "%s %s%s."), Yobjnam2(uwep, _("softly glow")),
                               hcolor(NH_AMBER), repair_buf);
                         iflags.last_msg = PLNMSG_OBJ_GLOWS;
                     } else
@@ -1345,7 +1346,7 @@ aligntyp g_align;
                     && (otmp != uarmh /* [see worst_cursed_item()] */
                         || uarmh->otyp != HELM_OF_OPPOSITE_ALIGNMENT)) {
                     if (!Blind) {
-                        pline(_("%s %s."), Yobjnam2(otmp, _("softly glow")),
+                        pline(NC_("glow", "%s %s."), Yobjnam2(otmp, _("softly glow")),
                               hcolor(NH_AMBER));
                         iflags.last_msg = PLNMSG_OBJ_GLOWS;
                         otmp->bknown = 1; /* ok to bypass set_bknown() */
@@ -1461,8 +1462,8 @@ boolean bless_water;
     }
     if (!Blind && changed) {
         pline(_("%s potion%s on the altar glow%s %s for a moment."),
-              ((other && changed > 1L) ? _("Some of the")
-                                       : (other ? _("One of the") : _("The"))),
+              ((other && changed > 1L) ? NC_("altar", "Some of the")
+                                       : (other ? NC_("altar", "One of the") : _("The"))),
               ((nhi18n_uses_plurals() ? ((other || changed > 1L) ? "s" : "") : "")), ((nhi18n_uses_plurals() ? (changed > 1L ? "" : "s") : "")),
               (bless_water ? hcolor(NH_LIGHT_BLUE) : hcolor(NH_BLACK)));
     }
@@ -1772,7 +1773,7 @@ dosacrifice()
                 verbalize(
           _("In return for thy service, I grant thee the gift of Immortality!"));
                 You(_("ascend to the status of Demigod%s..."),
-                    flags.female ? _("dess") : "");
+                    flags.female ? NC_("demigod", "dess") : "");
                 done(ASCENDED);
             }
         }
@@ -1903,14 +1904,14 @@ dosacrifice()
             if (u.ugangr != saved_anger) {
                 if (u.ugangr) {
                     pline(_("%s seems %s."), u_gname(),
-                          Hallucination ? _("groovy") : _("slightly mollified"));
+                          Hallucination ? _("groovy") : NC_("mood", "slightly mollified"));
 
                     if ((int) u.uluck < 0)
                         change_luck(1);
                 } else {
                     pline(_("%s seems %s."), u_gname(),
-                          Hallucination ? _("cosmic (not a new fact)")
-                                        : _("mollified"));
+                          Hallucination ? NC_("mood", "cosmic (not a new fact)")
+                                        : NC_("mood", "mollified"));
 
                     if ((int) u.uluck < 0)
                         u.uluck = 0;
@@ -2190,7 +2191,7 @@ doturn()
     if (!can_chant(&youmonst)) {
         /* "evilness": "demons and undead" is too verbose and too precise */
         You(_("are %s upon %s to turn aside evilness."),
-            Strangled ? _("not able to call") : _("incapable of calling"), Gname);
+            Strangled ? NC_("call", "not able to call") : NC_("call", "incapable of calling"), Gname);
         /* violates agnosticism due to intent; conduct tracking is not
            supposed to affect play but we make an exception here:  use a
            move if this is the first time agnostic conduct has been broken */

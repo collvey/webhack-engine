@@ -201,7 +201,7 @@ struct obj *spellbook;
         gone = TRUE;
     } else {
         You(_("find yourself reading the %s line over and over again."),
-            spellbook == context.spbook.book ? _("next") : _("first"));
+            spellbook == context.spbook.book ? NC_("line", "next") : NC_("line", "first"));
     }
     return gone;
 }
@@ -396,8 +396,8 @@ learn(VOID_ARGS)
             You(_("know %s quite well already."), splname);
             costly = FALSE;
         } else { /* spellknow(i) <= KEEN/10 */
-            Your(_("knowledge of %s is %s."), splname,
-                 spellknow(i) ? _("keener") : _("restored"));
+            pline(_("Your knowledge of %s is %s."), splname,
+                 spellknow(i) ? NC_("knowledge", "keener") : NC_("knowledge", "restored"));
             incrnknow(i, 1);
             book->spestudied++;
             exercise(A_WIS, TRUE); /* extra study */

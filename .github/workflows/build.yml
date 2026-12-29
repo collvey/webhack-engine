@@ -67,7 +67,7 @@ jobs:
       # The zh-CN messages of fights, items and shops as whole sentences: no word
       # twice, no passive in a passive (scripts/i18n/read-sentences.mjs).
       - name: Chinese sentences
-        run: node scripts/i18n/read-sentences.mjs --check uhitm.c mhitu.c mhitm.c weapon.c dothrow.c mthrowu.c potion.c read.c zap.c apply.c eat.c do_wear.c wield.c pickup.c do.c invent.c shk.c
+        run: node scripts/i18n/read-sentences.mjs --check uhitm.c mhitu.c mhitm.c weapon.c dothrow.c mthrowu.c potion.c read.c zap.c apply.c eat.c do_wear.c wield.c pickup.c do.c invent.c shk.c trap.c pray.c lock.c dig.c spell.c music.c dokick.c hack.c steal.c engrave.c
 
       # The same C sources built as a native program and played through
       # stdin: the tutorial game (collvey/webhack-engine#45), start to exit.
