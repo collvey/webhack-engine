@@ -1410,8 +1410,8 @@ register int after;
                 } else if (flags.verbose && canseemon(mtmp))
                     Norep(_("%s %s %s the iron bars."), Monnam(mtmp),
                           /* pluralization fakes verb conjugation */
-                          makeplural(locomotion(ptr, _("pass"))),
-                          passes_walls(ptr) ? _("through") : _("between"));
+                          makeplural(locomotion(ptr, NC_("bars", "pass"))),
+                          passes_walls(ptr) ? NC_("bars", "through") : NC_("bars", "between"));
             }
 
             /* possibly dig */

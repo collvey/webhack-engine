@@ -557,7 +557,8 @@ int curse_bless;
             long mask = is_on ? (obj == uleft ? LEFT_RING : RIGHT_RING) : 0L;
 
             pline(_("%s spins %sclockwise for a moment."), Yname2(obj),
-                  s < 0 ? _("counter") : "");
+                  s < 0 ? NC_("spin", "counter")
+                        : nhi18n_uses_articles() ? "" : NC_("spin", "clock"));
             if (s < 0)
                 costly_alteration(obj, COST_DECHNT);
             /* cause attributes and/or properties to be updated */
@@ -1059,10 +1060,10 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
             } else {
                 otmp->rknown = TRUE;
                 pline(_("%s covered by a %s %s %s!"), Yobjnam2(otmp, _("are")),
-                      scursed ? _("mottled") : _("shimmering"),
+                      scursed ? NC_("aura", "mottled") : _("shimmering"),
                       hcolor(scursed ? NH_BLACK : NH_GOLDEN),
-                      scursed ? _("glow")
-                              : (is_shield(otmp) ? _("layer") : _("shield")));
+                      scursed ? NC_("aura", "glow")
+                              : (is_shield(otmp) ? NC_("aura", "layer") : NC_("aura", "shield")));
             }
             if (new_erodeproof && (otmp->oeroded || otmp->oeroded2)) {
                 otmp->oeroded = otmp->oeroded2 = 0;
@@ -1162,8 +1163,8 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
 
         if ((otmp->spe > (special_armor ? 5 : 3))
             && (special_armor || !rn2(7)))
-            pline(_("%s %s."), Yobjnam2(otmp, _("suddenly vibrate")),
-                  Blind ? _("again") : _("unexpectedly"));
+            pline(NC_("vibrate", "%s %s."), Yobjnam2(otmp, _("suddenly vibrate")),
+                  Blind ? NC_("vibrate", "again") : NC_("vibrate", "unexpectedly"));
         break;
     }
     case SCR_DESTROY_ARMOR: {
@@ -1215,21 +1216,21 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
         } else if (confused) {
             if (!sblessed) {
                 Your(_("%s begin to %s%s."), makeplural(body_part(HAND)),
-                     Blind ? _("tingle") : _("glow "),
+                     Blind ? _("tingle") : NC_("hands", "glow "),
                      Blind ? "" : hcolor(NH_PURPLE));
                 make_confused(HConfusion + rnd(100), FALSE);
             } else {
                 pline(_("A %s%s surrounds your %s."),
                       Blind ? "" : hcolor(NH_RED),
-                      Blind ? _("faint buzz") : _(" glow"), body_part(HEAD));
+                      Blind ? _("faint buzz") : NC_("hands", " glow"), body_part(HEAD));
                 make_confused(0L, TRUE);
             }
         } else {
             if (!sblessed) {
-                Your(_("%s%s %s%s."), makeplural(body_part(HAND)),
-                     Blind ? "" : _(" begin to glow"),
-                     Blind ? (const char *) _("tingle") : hcolor(NH_RED),
-                     u.umconf ? _(" even more") : "");
+                Your(NC_("hands", "%s%s %s%s."), makeplural(body_part(HAND)),
+                     Blind ? "" : NC_("hands", " begin to glow"),
+                     Blind ? (const char *) NC_("hands", "tingle") : hcolor(NH_RED),
+                     u.umconf ? NC_("hands", " even more") : "");
                 u.umconf++;
             } else {
                 if (Blind)
@@ -1266,9 +1267,9 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
             }
         }
         if (otyp == SCR_SCARE_MONSTER || !ct)
-            You_hear(_("%s %s."), (confused || scursed) ? _("sad wailing")
+            You_hear(NC_("hear", "%s %s."), (confused || scursed) ? _("sad wailing")
                                                      : _("maniacal laughter"),
-                     !ct ? _("in the distance") : _("close by"));
+                     !ct ? NC_("hear", "in the distance") : NC_("hear", "close by"));
         break;
     }
     case SCR_BLANK_PAPER:
@@ -1386,9 +1387,9 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
             } else {
                 uwep->rknown = TRUE;
                 pline(_("%s covered by a %s %s %s!"), Yobjnam2(uwep, _("are")),
-                      scursed ? _("mottled") : _("shimmering"),
+                      scursed ? NC_("aura", "mottled") : _("shimmering"),
                       hcolor(scursed ? NH_PURPLE : NH_GOLDEN),
-                      scursed ? _("glow") : _("shield"));
+                      scursed ? NC_("aura", "glow") : NC_("aura", "shield"));
             }
             if (new_erodeproof && (uwep->oeroded || uwep->oeroded2)) {
                 uwep->oeroded = uwep->oeroded2 = 0;
@@ -1440,11 +1441,11 @@ struct obj *sobj; /* scroll, or fake spellbook object for scroll-like spell */
         }
         if (!results) {
             pline(_("Nothing interesting %s."),
-                  !candidates ? _("happens") : _("seems to happen"));
+                  !candidates ? NC_("nothing", "happens") : NC_("nothing", "seems to happen"));
         } else {
             pline_The(_("neighborhood %s %sfriendlier."),
-                      vis_results ? _("is") : _("seems"),
-                      (results < 0) ? _("un") : "");
+                      vis_results ? NC_("mood", "is") : _("seems"),
+                      (results < 0) ? NC_("mood", "un") : "");
             if (vis_results > 0)
                 known = TRUE;
         }

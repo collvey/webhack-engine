@@ -185,7 +185,7 @@ Boots_on(VOID_ARGS)
         if (!oldprop && !(HFast & TIMEOUT)) {
             makeknown(uarmf->otyp);
             You_feel(_("yourself speed up%s."),
-                     (oldprop || HFast) ? _(" a bit more") : "");
+                     (oldprop || HFast) ? NC_("speed", " a bit more") : "");
         }
         break;
     case ELVEN_BOOTS:
@@ -315,7 +315,7 @@ Cloak_on(VOID_ARGS)
             makeknown(uarmc->otyp);
             newsym(u.ux, u.uy);
             pline(_("Suddenly you can%s yourself."),
-                  See_invisible ? _(" see through") : _("not see"));
+                  See_invisible ? NC_("can", " see through") : _("not see"));
         }
         break;
     case OILSKIN_CLOAK:
@@ -361,7 +361,7 @@ Cloak_off(VOID_ARGS)
     case MUMMY_WRAPPING:
         if (Invis && !Blind) {
             newsym(u.ux, u.uy);
-            You(_("can %s."), See_invisible ? _("see through yourself")
+            You(_("can %s."), See_invisible ? NC_("can", "see through yourself")
                                          : _("no longer see yourself"));
         }
         break;
@@ -1057,7 +1057,7 @@ boolean gone;
         if (!Invis && !BInvis && !Blind) {
             newsym(u.ux, u.uy);
             Your(_("body seems to unfade%s."),
-                 See_invisible ? _(" completely") : "..");
+                 See_invisible ? _(" completely") : NC_("unfade", ".."));
             learnring(obj, TRUE);
         }
         break;

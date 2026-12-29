@@ -2198,7 +2198,7 @@ const char *verb;
        localized base verb (falls back to English if untranslated). */
     if (!nhi18n_uses_plurals()) {
         buf = nextobuf();
-        Strcpy(buf, _(verb));
+        Strcpy(buf, nhi18n_verb(verb));
         return buf;
     }
 
@@ -2242,7 +2242,7 @@ register const char *verb;
     /* zh (no-plurals language): no conjugation — return the localized base
        verb (English fallback if untranslated). */
     if (!nhi18n_uses_plurals()) {
-        Strcpy(buf, _(verb));
+        Strcpy(buf, nhi18n_verb(verb));
         return buf;
     }
 

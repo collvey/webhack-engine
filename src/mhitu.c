@@ -741,7 +741,7 @@ register struct monst *mtmp;
                     else
                         You_hear(_("a %s nearby."),
                                  is_whirly(mtmp->data) ? _("rushing noise")
-                                                       : _("splat"));
+                                                       : NC_("noise", "splat"));
                 }
             }
             break;
@@ -853,7 +853,7 @@ struct attack *mattk;
     if (obj && (obj->greased || obj->otyp == OILSKIN_CLOAK)
         && (!obj->cursed || rn2(3))) {
         pline(_("%s %s your %s %s!"), Monnam(mtmp),
-              (mattk->adtyp == AD_WRAP) ? _("slips off of")
+              (mattk->adtyp == AD_WRAP) ? NC_("slip free", "slips off of")
                                         : _("grabs you, but cannot hold onto"),
               obj->greased ? _("greased") : _("slippery"),
               /* avoid "slippery slippery cloak"
@@ -990,7 +990,7 @@ register struct attack *mattk;
             } else if (u.ustuck == mtmp) {
                 exercise(A_STR, FALSE);
                 You(_("are being %s."), (mtmp->data == &mons[PM_ROPE_GOLEM])
-                                         ? _("choked")
+                                         ? NC_("grip", "choked")
                                          : _("crushed"));
             }
         } else { /* hand to hand weapon */
@@ -1839,7 +1839,7 @@ struct attack *mattk;
         if (i > 0) {
             const char *s = (i > 1) ? "leashes" : "leash";
 
-            pline_The(_("%s %s loose."), _(s), vtense(s, _("snap")));
+            pline_The(NC_("leash", "%s %s loose."), _(s), vtense(s, _("snap")));
             unleash_all();
         }
 
@@ -2033,7 +2033,7 @@ struct attack *mattk;
            expels now so the !u.uswldtim case is no longer possible;
            however, polymorphing into a huge form while already
            swallowed is still possible */
-        You(_("get %s!"), is_animal(mtmp->data) ? _("regurgitated") : _("expelled"));
+        You(_("get %s!"), is_animal(mtmp->data) ? NC_("gut", "regurgitated") : NC_("gut", "expelled"));
         if (flags.verbose
             && (is_animal(mtmp->data)
                 || (dmgtype(mtmp->data, AD_DGST) && Slow_digestion)))

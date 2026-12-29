@@ -55,6 +55,8 @@ extern const char *nhi18n_gettext(const char *);
    different translations (e.g. the verb "close" vs. the adjective). `ctx` is
    a short ASCII tag and is never shown to the user. */
 extern const char *nhi18n_pgettext(const char *, const char *);
+extern const char *nhi18n_verb(const char *);
+extern void nhi18n_tidy(char *);
 
 /* WebHack-Steam#77: the English original of a line (see nhi18n.c), and the
    English original of the message pline() is printing right now (NULL

@@ -1352,7 +1352,7 @@ int *wt_before, *wt_after;
             Sprintf(where, _("in %s"), the(xname(container)));
             verb = _("carry");
         } else {
-            Strcpy(where, _("lying here"));
+            Strcpy(where, NC_("lift", "lying here"));
             verb = telekinesis ? _("acquire") : _("lift");
         }
     } else {
@@ -1364,7 +1364,7 @@ int *wt_before, *wt_after;
     if (qq > 0) {
         if (qq < count)
             You(_("can only %s %s of the %s %s."), verb,
-                (qq == 1L) ? _("one") : _("some"), obj_nambuf, where);
+                (qq == 1L) ? NC_("lift", "one") : _("some"), obj_nambuf, where);
         *wt_after = wt;
         return qq;
     }
@@ -1372,12 +1372,12 @@ int *wt_before, *wt_after;
     if (!container)
         Strcpy(where, _("here")); /* slightly shorter form */
     if (invent || umoney) {
-        prefx1 = _("you cannot ");
+        prefx1 = NC_("lift", "you cannot ");
         prefx2 = "";
-        suffx = _(" any more");
+        suffx = NC_("lift", " any more");
     } else {
-        prefx1 = (obj->quan == 1L) ? _("it ") : _("even one ");
-        prefx2 = _("is too heavy for you to ");
+        prefx1 = (obj->quan == 1L) ? NC_("lift", "it ") : NC_("lift", "even one ");
+        prefx2 = NC_("lift", "is too heavy for you to ");
         suffx = "";
     }
     There(_("%s %s %s, but %s%s%s%s."), otense(obj, _("are")), obj_nambuf, where,
@@ -1521,7 +1521,7 @@ boolean telekinesis; /* not picking it up directly by hand */
             obj->spe = 1;
         else {
             pline_The(_("scroll%s %s to dust as you %s %s up."), plur(obj->quan),
-                      otense(obj, _("turn")), telekinesis ? _("raise") : _("pick"),
+                      otense(obj, _("turn")), telekinesis ? _("raise") : NC_("scroll", "pick"),
                       (obj->quan == 1L) ? _("it") : _("them"));
             if (!(objects[SCR_SCARE_MONSTER].oc_name_known)
                 && !(objects[SCR_SCARE_MONSTER].oc_uname))
@@ -1625,7 +1625,7 @@ encumber_msg()
             break;
         default:
             You(_("%s move a handspan with this load!"),
-                newcap == 4 ? _("can barely") : _("can't even"));
+                newcap == 4 ? NC_("load", "can barely") : NC_("load", "can't even"));
             break;
         }
         context.botl = 1;
@@ -1677,7 +1677,7 @@ able_to_loot(x, y, looting)
 int x, y;
 boolean looting; /* loot vs tip */
 {
-    const char *verb = looting ? _("loot") : "tip";
+    const char *verb = looting ? _("loot") : NC_("container", "tip");
 
     if (!can_reach_floor(TRUE)) {
         if (u.usteed && P_SKILL(P_RIDING) < P_BASIC)
@@ -3094,7 +3094,7 @@ dotip()
             Sprintf(buf, _(" and gradually %s"), vtense(spillage, _("dissipate")));
         else if (is_lava(u.ux, u.uy))
             Sprintf(buf, _(" and immediately %s away"),
-                    vtense(spillage, _("burn")));
+                    vtense(spillage, NC_("spill", "burn")));
         pline(_("Some %s %s onto the %s%s."), spillage,
               vtense(spillage, _("spill")), surface(u.ux, u.uy), buf);
         /* shop usage message comes after the spill message */

@@ -204,6 +204,14 @@ VA_DECL(const char *, line)
 #endif
         line = pbuf;
     }
+    if (!nhi18n_uses_articles()) {
+        if (line != pbuf && strlen(line) < sizeof pbuf - 2) {
+            Strcpy(pbuf, line);
+            line = pbuf;
+        }
+        if (line == pbuf && strlen(pbuf) < sizeof pbuf - 2)
+            nhi18n_tidy(pbuf);
+    }
     if ((ln = (int) strlen(line)) > BUFSZ - 1) {
         if (line != pbuf)                          /* no '%' was present */
             (void) strncpy(pbuf, line, BUFSZ - 1); /* caveat: unterminated */

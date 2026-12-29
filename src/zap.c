@@ -392,7 +392,7 @@ struct obj *otmp;
                         mimic_hit_msg(mtmp, otyp);
                 } else
                     pline(_("%s looks%s better."), Monnam(mtmp),
-                          otyp == SPE_EXTRA_HEALING ? _(" much") : "");
+                          otyp == SPE_EXTRA_HEALING ? NC_("better", " much") : "");
             }
             if (mtmp->mtame || mtmp->mpeaceful) {
                 adjalign(Role_if(PM_HEALER) ? 1 : sgn(u.ualign.type));
@@ -2488,7 +2488,7 @@ boolean ordinary;
         learn_it = TRUE; /* (no effect for spells...) */
         healup(d(6, obj->otyp == SPE_EXTRA_HEALING ? 8 : 4), 0, FALSE,
                (obj->blessed || obj->otyp == SPE_EXTRA_HEALING));
-        You_feel(_("%sbetter."), obj->otyp == SPE_EXTRA_HEALING ? _("much ") : "");
+        You_feel(_("%sbetter."), obj->otyp == SPE_EXTRA_HEALING ? NC_("better", "much ") : "");
         break;
     case WAN_LIGHT: /* (broken wand) */
         /* assert( !ordinary ); */
@@ -2777,7 +2777,7 @@ boolean youattack, allow_cancel_kill, self_cancel;
                 if (!Blind)
                     pline(_(writing_vanishes), _(your));
                 else /* note: "dark" rather than "heavy" is intentional... */
-                    You_feel(_("%s headed."), Hallucination ? _("dark") : _("light"));
+                    You_feel(_("%s headed."), Hallucination ? NC_("headed", "dark") : NC_("headed", "light"));
                 u.mh = 0; /* fatal; death handled by rehumanize() */
             }
             if (Unchanging && u.mh > 0)
@@ -2950,8 +2950,8 @@ struct obj *obj; /* wand or spell */
                     pline1(nothing_happens);
                 else
                     pline(_("Blood %ss %s your %s."),
-                          is_lava(u.ux, u.uy) ? _("boil") : _("pool"),
-                          Levitation ? _("beneath") : _("at"),
+                          is_lava(u.ux, u.uy) ? _("boil") : NC_("feet", "pool"),
+                          Levitation ? NC_("feet", "beneath") : NC_("feet", "at"),
                           makeplural(body_part(FOOT)));
             }
         }
@@ -3356,8 +3356,9 @@ struct obj **pobj; /* object tossed/used, set to NULL
             if (is_pool(bhitpos.x, bhitpos.y) && !mtmp) {
                 in_skip = TRUE;
                 if (!Blind)
-                    pline(_("%s %s%s."), Yname2(obj), otense(obj, _("skip")),
-                          skipcount ? _(" again") : "");
+                    pline(NC_("skip", "%s %s%s."), Yname2(obj),
+                          otense(obj, _("skip")),
+                          skipcount ? NC_("skip", " again") : "");
                 else
                     You_hear(_("%s skip."), yname(obj));
                 skipcount++;

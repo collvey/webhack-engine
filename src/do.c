@@ -165,9 +165,9 @@ const char *verb;
             || (u.utrap && u.ux == x && u.uy == y)) {
             if (*verb && (cansee(x, y) || distu(x, y) == 0))
                 pline(_("%s boulder %s into the pit%s."),
-                      Blind ? "A" : _("The"),
+                      Blind ? NC_("boulder", "A") : _("The"),
                       vtense((const char *) 0, verb),
-                      mtmp ? "" : _(" with you"));
+                      mtmp ? "" : NC_("boulder", " with you"));
             if (mtmp) {
                 if (!passes_walls(mtmp->data) && !throws_rocks(mtmp->data)) {
                     /* dieroll was rnd(20); 1: maximum chance to hit
@@ -454,7 +454,7 @@ register struct obj *obj;
     case RIN_INCREASE_ACCURACY: /* KMH */
         pline_The(_("%s flow %s the drain."),
                   hliquid(_("water")),
-                  (obj->spe < 0) ? _("misses") : _("hits"));
+                  (obj->spe < 0) ? NC_("drain", "misses") : NC_("drain", "hits"));
         break;
     case RIN_INCREASE_DAMAGE:
         pline_The(_("water's force seems %ser now."),
@@ -1069,8 +1069,8 @@ dodown()
         return 0;
 
     if (trap) {
-        const char *down_or_thru = trap->ttyp == HOLE ? _("down") : _("through");
-        const char *actn = Flying ? _("fly") : locomotion(youmonst.data, _("jump"));
+        const char *down_or_thru = trap->ttyp == HOLE ? NC_("hole", "down") : NC_("hole", "through");
+        const char *actn = Flying ? NC_("hole", "fly") : locomotion(youmonst.data, NC_("hole", "jump"));
 
         if (youmonst.data->msize >= MZ_HUGE) {
             char qbuf[QBUFSZ];
@@ -1079,7 +1079,7 @@ dodown()
             Sprintf(qbuf, _("Try to squeeze %s?"), _(down_or_thru));
             if (yn(qbuf) == 'y') {
                 if (!rn2(3)) {
-                    actn = _("manage to squeeze");
+                    actn = NC_("hole", "manage to squeeze");
                     losehp(Maybe_Half_Phys(rnd(4)),
                            _("contusion from a small passage"), KILLED_BY);
                 } else {
@@ -1090,8 +1090,8 @@ dodown()
                 return 0;
             }
         }
-        You(_("%s %s the %s."), actn, down_or_thru,
-            trap->ttyp == HOLE ? _("hole") : _("trap door"));
+        You(NC_("hole", "%s %s the %s."), actn, down_or_thru,
+            trap->ttyp == HOLE ? NC_("hole", "hole") : NC_("hole", "trap door"));
     }
     if (trap && Is_stronghold(&u.uz)) {
         goto_hell(FALSE, TRUE);
@@ -1531,7 +1531,7 @@ boolean at_stairs, falling, portal;
             } else if (Flying) {
                 if (flags.verbose)
                     You(_("fly down %s."),
-                        at_ladder ? _("along the ladder") : _("the stairs"));
+                        at_ladder ? NC_("fly", "along the ladder") : _("the stairs"));
             } else if (near_capacity() > UNENCUMBERED
                        || Punished || Fumbling) {
                 You(_("fall down the %s."), at_ladder ? _("ladder") : _("stairs"));
@@ -1923,7 +1923,7 @@ long timeout UNUSED;
                 if (!rn2(3))
                     break;
         } else { /* rot this corpse away */
-            You_feel(_("%sless hassled."), is_rider(mptr) ? _("much ") : "");
+            You_feel(_("%sless hassled."), is_rider(mptr) ? NC_("hassle", "much ") : "");
             action = ROT_CORPSE;
             when = 250L - (monstermoves - body->age);
             if (when < 1L)

@@ -443,7 +443,7 @@ boolean verbose;
         if (verbose && !context.mon_moving) {
             You(_("stop %s after the %d%s %s."),
                 m_shot.s ? _("firing") : _("throwing"), m_shot.i, ordin(m_shot.i),
-                m_shot.s ? _("shot") : _("toss"));
+                m_shot.s ? NC_("volley", "shot") : NC_("volley", "toss"));
         }
         m_shot.n = m_shot.i; /* make current shot be the last */
     }
@@ -1410,7 +1410,7 @@ boolean twoweap; /* used to restore twoweapon mode if wielded weapon returns */
                         pline(Blind ? _("%s lands %s your %s.")
                                     : _("%s back to you, landing %s your %s."),
                               Blind ? Something : Tobjnam(obj, _("return")),
-                              Levitation ? _("beneath") : _("at"),
+                              Levitation ? NC_("feet", "beneath") : NC_("feet", "at"),
                               makeplural(body_part(FOOT)));
                     } else {
                         dmg += rnd(3);
@@ -1799,7 +1799,7 @@ register struct obj *obj; /* thrownobj or kickedobj or uwep */
 
                 finish_quest(obj); /* acknowledge quest completion */
                 pline(_("%s %s %s back to you."), Monnam(mon),
-                      (next2u ? _("hands") : _("tosses")), the(xname(obj)));
+                      (next2u ? NC_("to you", "hands") : NC_("to you", "tosses")), the(xname(obj)));
                 if (!next2u)
                     sho_obj_return_to_u(obj);
                 obj = addinv(obj); /* back into your inventory */
