@@ -1680,8 +1680,7 @@ headless_putstr(winid window, int attr, const char *text)
             strncpy(g_last_message, text, sizeof g_last_message - 1);
             g_last_message[sizeof g_last_message - 1] = '\0';
         }
-        if (window == WIN_MESSAGE || window == g_brief_win
-            || program_state.gameover)
+        if (window == WIN_MESSAGE || window == g_brief_win)
             emit_message_id(text, style, window == WIN_MESSAGE ? pline_msgid : (const char *) 0);
         else
             emit_message_page(text, style, (const char *) 0, (int) window,

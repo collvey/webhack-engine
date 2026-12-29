@@ -693,8 +693,11 @@ deliver_splev_message()
             /* copying will stop at newline if one is present */
             copynchars(in_line, str, (int) (sizeof in_line) - 1);
 
+            /* the language's words for the line of the level file */
+            copynchars(out_line, _(in_line), (int) (sizeof out_line) - 1);
+
             /* convert_line() expects encrypted input */
-            (void) xcrypt(in_line, in_line);
+            (void) xcrypt(out_line, in_line);
             convert_line(in_line, out_line);
             pline(_("%s"), out_line);
 
