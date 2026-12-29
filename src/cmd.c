@@ -6080,6 +6080,10 @@ char def;
         (void) strncpy(qbuf, query, QBUFSZ - 1 - 3);
         Strcpy(&qbuf[QBUFSZ - 1 - 3], "...");
         query = qbuf;
+    } else if (!nhi18n_uses_articles() && strlen(query) < QBUFSZ - 2) {
+        Strcpy(qbuf, query);
+        nhi18n_tidy(qbuf);
+        query = qbuf;
     }
     res = (*windowprocs.win_yn_function)(query, resp, def);
 #ifdef DUMPLOG

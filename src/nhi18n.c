@@ -196,6 +196,65 @@ const char *line;
     return (const char *) 0;
 }
 
+/* The verb of "<thing> <verb>": what otense() and vtense() return where verbs
+   do not conjugate. Its wording there may differ from the word alone (the
+   copula of "is empty" is none, "feels" is how it feels to the hand), so the
+   context "verb" is asked first. Callers pass the verb translated already:
+   go back to the English word it came from. */
+const char *
+nhi18n_verb(verb)
+const char *verb;
+{
+    const char *id = nhi18n_msgid_of(verb);
+
+    return nhi18n_pgettext("verb", id ? id : verb);
+}
+
+/* A finished line, put together from translated pieces: a possessive that is
+   written twice, and spaces between Chinese characters, which the pieces of
+   an English sentence leave behind. In place; the line gets two bytes longer at most. */
+#define ZH_BYTE(c) (((unsigned char) (c)) & 0x80)
+void
+nhi18n_tidy(line)
+char *line;
+{
+    static const char de[] = "\347\232\204"; /* de, the possessive */
+    char *in, *out;
+
+    if (nhi18n_language != LANG_ZH_CN)
+        return;
+    for (in = out = line; *in;) {
+        if (*in == ' ' && out > line && ZH_BYTE(out[-1])) {
+            char *p = in;
+
+            while (*p == ' ')
+                p++;
+            /* two spaces or fewer: more is a column of a table */
+            if (ZH_BYTE(*p) && p - in <= 2) {
+                in = p;
+                continue;
+            }
+        }
+        if (!strncmp(in, de, 3) && out - line >= 3
+            && !strncmp(out - 3, de, 3)) {
+            in += 3;
+            continue;
+        }
+        *out++ = *in++;
+    }
+    *out = '\0';
+    /* the full stop, or what an English call site passed for it, is full width
+       after Chinese; the callers' buffers have room for two bytes more */
+    if (out - line >= 4 && ZH_BYTE(out[-2])) {
+        const char *mark = out[-1] == '.' ? "\343\200\202"
+                           : out[-1] == '!' ? "\357\274\201"
+                             : out[-1] == '?' ? "\357\274\237" : 0;
+
+        if (mark)
+            Strcpy(out - 1, mark);
+    }
+}
+
 const char *
 nhi18n_gettext(msgid)
 const char *msgid;

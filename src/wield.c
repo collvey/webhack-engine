@@ -534,7 +534,7 @@ const char *verb; /* "rub",&c */
                    || strstri(what, "s of ") != 0);
 
     if (obj->owornmask & (W_ARMOR | W_ACCESSORY)) {
-        You_cant(_("%s %s while wearing %s."), verb, yname(obj),
+        You_cant(_("%s %s while wearing %s."), _(verb), yname(obj),
                  more_than_1 ? _("them") : _("it"));
         return FALSE;
     }
@@ -548,7 +548,7 @@ const char *verb; /* "rub",&c */
                 more_than_1 = FALSE;
             pline(
                _("Since your weapon is welded to your %s, you cannot %s %s %s."),
-                  hand, verb, more_than_1 ? _("those") : _("that"), xname(obj));
+                  hand, _(verb), more_than_1 ? _("those") : _("that"), xname(obj));
         } else {
             You_cant(_("do that."));
         }
@@ -560,7 +560,7 @@ const char *verb; /* "rub",&c */
     }
     /* check shield */
     if (uarms && bimanual(obj)) {
-        You(_("cannot %s a two-handed %s while wearing a shield."), verb,
+        You(_("cannot %s a two-handed %s while wearing a shield."), _(verb),
             (obj->oclass == WEAPON_CLASS) ? _("weapon") : _("tool"));
         return FALSE;
     }
@@ -763,7 +763,7 @@ register int amount;
         multiple = (uwep->quan > 1L);
         /* order: message, transformation, shop handling */
         Your(_("%s %s much sharper now."), simpleonames(uwep),
-             multiple ? _("fuse, and become") : _("is"));
+             multiple ? NC_("edge", "fuse, and become") : NC_("edge", "is"));
         uwep->otyp = CRYSKNIFE;
         uwep->oerodeproof = 0;
         if (multiple) {
@@ -784,7 +784,7 @@ register int amount;
         multiple = (uwep->quan > 1L);
         /* order matters: message, shop handling, transformation */
         Your(_("%s %s much duller now."), simpleonames(uwep),
-             multiple ? _("fuse, and become") : _("is"));
+             multiple ? NC_("edge", "fuse, and become") : NC_("edge", "is"));
         costly_alteration(uwep, COST_DEGRD); /* DECHNT? other? */
         uwep->otyp = WORM_TOOTH;
         uwep->oerodeproof = 0;
@@ -803,7 +803,7 @@ register int amount;
         wepname = ONAME(uwep);
     if (amount < 0 && uwep->oartifact && restrict_name(uwep, wepname)) {
         if (!Blind)
-            pline(_("%s %s."), Yobjnam2(uwep, _("faintly glow")), color);
+            pline(NC_("glow", "%s %s."), Yobjnam2(uwep, _("faintly glow")), color);
         return 1;
     }
     /* there is a (soft) upper and lower limit to uwep->spe */
@@ -821,7 +821,7 @@ register int amount;
     }
     if (!Blind) {
         xtime = (amount * amount == 1) ? _("moment") : _("while");
-        pline(_("%s %s for a %s."),
+        pline(NC_("glow", "%s %s for a %s."),
               Yobjnam2(uwep, amount == 0 ? _("violently glow") : _("glow")), color,
               xtime);
         if (otyp != STRANGE_OBJECT && uwep->known
@@ -846,7 +846,7 @@ register int amount;
      */
     if (uwep->oartifact == ART_MAGICBANE && uwep->spe >= 0) {
         Your(_("right %s %sches!"), body_part(HAND),
-             (((amount > 1) && (uwep->spe > 1)) ? _("flin") : _("it")));
+             (((amount > 1) && (uwep->spe > 1)) ? NC_("hand", "flin") : NC_("hand", "it")));
     }
 
     /* an elven magic clue, cookie@keebler */

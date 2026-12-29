@@ -947,7 +947,7 @@ register struct obj *otmp;
         /* FALLTHRU */
     case SPE_HASTE_SELF:
         if (!Very_fast) { /* wwf@doe.carleton.ca */
-            You(_("are suddenly moving %sfaster."), Fast ? "" : _("much "));
+            You(_("are suddenly moving %sfaster."), Fast ? "" : NC_("speed", "much "));
         } else {
             Your(_("%s get new energy."), makeplural(body_part(LEG)));
             unkn++;
@@ -1141,8 +1141,8 @@ register struct obj *otmp;
             int dmg;
 
             pline(_("This burns%s!"),
-                  otmp->blessed ? _(" a little") : otmp->cursed ? _(" a lot")
-                                                             : _(" like acid"));
+                  otmp->blessed ? NC_("acid", " a little") : otmp->cursed ? NC_("acid", " a lot")
+                                                             : NC_("acid", " like acid"));
             dmg = d(otmp->cursed ? 2 : 1, otmp->blessed ? 4 : 8);
             losehp(Maybe_Half_Phys(dmg), _("potion of acid"), KILLED_BY_AN);
             exercise(A_CON, FALSE);
@@ -1281,7 +1281,7 @@ const char *objphrase; /* "Your widget glows" or "Steed's saddle glows" */
             if (altfmt)
                 pline(_("%s with %s aura."), objphrase, an(glowcolor));
             else
-                pline(_("%s %s."), objphrase, glowcolor);
+                pline(NC_("glow", "%s %s."), objphrase, glowcolor);
             iflags.last_msg = PLNMSG_OBJ_GLOWS;
             targobj->bknown = !Hallucination;
         } else {
@@ -1390,8 +1390,8 @@ int how;
                 int dmg;
 
                 pline(_("This burns%s!"),
-                      obj->blessed ? _(" a little")
-                                   : obj->cursed ? _(" a lot") : "");
+                      obj->blessed ? NC_("acid", " a little")
+                                   : obj->cursed ? NC_("acid", " a lot") : "");
                 dmg = d(obj->cursed ? 2 : 1, obj->blessed ? 4 : 8);
                 losehp(Maybe_Half_Phys(dmg), _("potion of acid"), KILLED_BY_AN);
             }
@@ -1712,8 +1712,8 @@ register struct obj *obj;
         if (!Blind && !Invis) {
             kn++;
             pline(_("For an instant you %s!"),
-                  See_invisible ? _("could see right through yourself")
-                                : _("couldn't see yourself"));
+                  See_invisible ? NC_("mirror", "could see right through yourself")
+                                : NC_("mirror", "couldn't see yourself"));
         }
         break;
     case POT_PARALYSIS:
@@ -2022,7 +2022,7 @@ dodip()
         }
         /* [N of] the {obj(s)} mix(es) with [one of] {the potion}... */
         pline(_("%s %s %s with %s%s..."), qbuf, simpleonames(obj),
-              otense(obj, _("mix")), (potion->quan > 1L) ? _("one of ") : "",
+              otense(obj, _("mix")), (potion->quan > 1L) ? NC_("mix", "one of ") : "",
               thesimpleoname(potion));
         /* get rid of 'dippee' before potential perm_invent updates */
         useup(potion); /* now gone */
@@ -2168,8 +2168,8 @@ dodip()
             pline(_("%s %s less %s."), Yname2(obj),
                   otense(obj, !Blind ? _("are") : _("feel")),
                   (obj->oeroded && obj->oeroded2)
-                      ? _("corroded and rusty")
-                      : obj->oeroded ? _("rusty") : _("corroded"));
+                      ? NC_("rust", "corroded and rusty")
+                      : obj->oeroded ? NC_("rust", "rusty") : NC_("rust", "corroded"));
             if (obj->oeroded > 0)
                 obj->oeroded--;
             if (obj->oeroded2 > 0)

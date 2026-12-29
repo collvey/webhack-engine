@@ -1254,9 +1254,10 @@ int old_range;
                    when changing intensity, using "less brightly" is
                    straightforward for dimming, but we need "brighter"
                    rather than "more brightly" for brightening; ugh */
-                pline(_("%s %s %s%s."), _(buf), otense(obj, _("shine")),
-                      (abs(delta) > 1) ? _("much ") : "",
-                      (delta > 0) ? _("brighter") : _("less brightly"));
+                pline(NC_("brightness", "%s %s %s%s."), _(buf),
+                      otense(obj, _("shine")),
+                      (abs(delta) > 1) ? NC_("brightness", "much ") : "",
+                      (delta > 0) ? NC_("brightness", "brighter") : NC_("brightness", "less brightly"));
             }
         }
     }

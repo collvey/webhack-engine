@@ -1003,10 +1003,10 @@ boolean verbose;
         if (verbose) {
             if (carried(obj))
                 pline(_("%s dries%s."), Yobjnam2(obj, (const char *) 0),
-                      !newspe ? _(" out") : "");
+                      !newspe ? NC_("towel", " out") : "");
             else if (mcarried(obj) && canseemon(obj->ocarry))
                 pline(_("%s %s drie%s."), s_suffix(Monnam(obj->ocarry)),
-                      xname(obj), !newspe ? _(" out") : "");
+                      xname(obj), !newspe ? NC_("towel", " out") : "");
         }
     }
     newspe = min(newspe, 7);

@@ -1913,8 +1913,10 @@ struct obj *otmp;
             s1 = "R", s2 = "remove", s3 = "";
     }
     if (s1)
-        pline(_("Use the '%s' command to %s %s%s."), s1, s2,
-              !(is_plural(otmp) || pair_of(otmp)) ? _("that") : _("those"), s3);
+        pline(_("Use the '%s' command to %s %s%s."), s1,
+              NC_("command", s2),
+              !(is_plural(otmp) || pair_of(otmp)) ? _("that") : _("those"),
+              nhi18n_uses_articles() ? s3 : "");
     else
 #endif
         pline(_(silly_thing_to), NC_("verb", word));
@@ -3489,7 +3491,7 @@ boolean picked_some;
         Sprintf(fbuf, _("Contents of %s %s"), s_suffix(mon_nam(mtmp)),
                 mbodypart(mtmp, STOMACH));
         /* Skip "Contents of " by using fbuf index 12 */
-        You(_("%s to %s what is lying in %s."), Blind ? _("try") : _("look around"),
+        You(_("%s to %s what is lying in %s."), Blind ? NC_("look", "try") : NC_("look", "look around"),
             verb, &fbuf[12]);
         otmp = mtmp->minvent;
         if (otmp) {
@@ -3525,13 +3527,13 @@ boolean picked_some;
             You(_("try to feel what is here."));
         } else {
             const char *where = (Blind && !can_reach_floor(TRUE))
-                                    ? _("lying beneath you")
-                                    : _("lying here on the "),
+                                    ? NC_("where", "lying beneath you")
+                                    : NC_("where", "lying here on the "),
                        *onwhat = (Blind && !can_reach_floor(TRUE))
                                      ? ""
                                      : surface(u.ux, u.uy);
 
-            You(_("try to feel what is %s%s."), drift ? _("floating here") : where,
+            You(_("try to feel what is %s%s."), drift ? NC_("where", "floating here") : where,
                 drift ? "" : onwhat);
         }
         if (dfeature && !drift && !strcmp(dfeature, surface(u.ux, u.uy)))
@@ -3567,11 +3569,11 @@ boolean picked_some;
         else
             There(_("are %s%s objects here."),
                   (obj_cnt < 5)
-                      ? _("a few")
+                      ? NC_("pile", "a few")
                       : (obj_cnt < 10)
-                          ? _("several")
-                          : _("many"),
-                  picked_some ? _(" more") : "");
+                          ? NC_("pile", "several")
+                          : NC_("pile", "many"),
+                  picked_some ? NC_("pile", " more") : "");
         for (; otmp; otmp = otmp->nexthere)
             if (otmp->otyp == CORPSE && will_feel_cockatrice(otmp, FALSE)) {
                 pline(_("%s %s%s."),
@@ -4151,7 +4153,7 @@ doorganize() /* inventory organizer by Del Lamb */
     if (!invent || (invent->oclass == COIN_CLASS
                     && invent->invlet == GOLD_SYM && !invent->nobj)) {
         You(_("aren't carrying anything %s."),
-            !invent ? _("to adjust") : _("adjustable"));
+            !invent ? NC_("adjust", "to adjust") : _("adjustable"));
         return 0;
     }
 

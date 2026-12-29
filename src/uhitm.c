@@ -1242,7 +1242,7 @@ int dieroll;
 
             withwhat[0] = '\0';
             if (u.twoweap && flags.verbose)
-                Sprintf(withwhat, _(" with %s"), yname(obj));
+                Sprintf(withwhat, NC_("hit it", " with %s"), yname(obj));
             pline(_("%s divides as you hit it%s!"), Monnam(mon), withwhat);
             hittxt = TRUE;
             mintrap(mclone);

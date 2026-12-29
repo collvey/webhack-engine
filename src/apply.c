@@ -129,7 +129,7 @@ struct obj *obj;
                                                           : _("blindfold");
                 if (ublindf->cursed) {
                     You(_("push your %s %s."), what,
-                        rn2(2) ? _("cock-eyed") : _("crooked"));
+                        rn2(2) ? NC_("askew", "cock-eyed") : NC_("askew", "crooked"));
                 } else {
                     struct obj *saved_ublindf = ublindf;
                     You(_("push your %s off."), what);
@@ -259,7 +259,7 @@ int rx, ry, *resp;
         }
         You(_("determine that %s unfortunate being%s %s%s dead."),
             one ? (here ? _("this") : _("that")) : (here ? _("these") : _("those")),
-            (nhi18n_uses_plurals() ? (one ? "" : "s") : ""), one ? _("is") : _("are"), reviver ? _(" mostly") : "");
+            (nhi18n_uses_plurals() ? (one ? "" : "s") : ""), one ? NC_("corpse", "is") : NC_("corpse", "are"), reviver ? NC_("corpse", " mostly") : "");
         return TRUE;
 
     } else { /* statue */
@@ -419,7 +419,7 @@ register struct obj *obj;
             seemimic(mtmp);
             pline(_("%s %s %s really %s."),
                   use_plural ? _("Those") : _("That"), what,
-                  use_plural ? _("are") : _("is"), mnm);
+                  use_plural ? NC_("mimic", "are") : NC_("mimic", "is"), mnm);
         } else if (flags.verbose && !canspotmon(mtmp)) {
             There(_("is %s there."), mnm);
         }
@@ -671,13 +671,14 @@ struct obj *obj;
     if (!spotmon && !glyph_is_invisible(levl[cc.x][cc.y].glyph)) {
         /* for the unleash case, we don't verify whether this unseen
            monster is the creature attached to the current leash */
-        You(_("fail to %sleash something."), obj->leashmon ? _("un") : "");
+        You(obj->leashmon ? _("fail to unleash something.")
+                          : _("fail to leash something."));
         /* trying again will work provided the monster is tame
            (and also that it doesn't change location by retry time) */
         map_invisible(cc.x, cc.y);
     } else if (!mtmp->mtame) {
         pline(_("%s %s leashed!"), Monnam(mtmp),
-              (!obj->leashmon) ? _("cannot be") : _("is not"));
+              (!obj->leashmon) ? NC_("leash", "cannot be") : NC_("leash", "is not"));
     } else if (!obj->leashmon) {
         /* applying a leash which isn't currently in use */
         if (mtmp->mleashed) {
@@ -750,7 +751,7 @@ next_to_u()
                         if (otmp->cursed)
                             return FALSE;
                         You_feel(_("%s leash go slack."),
-                                 (number_leashed() > 1) ? "a" : _("the"));
+                                 (number_leashed() > 1) ? NC_("leash", "a") : _("the"));
                         mtmp->mleashed = 0;
                         otmp->leashmon = 0;
                     }
@@ -1182,7 +1183,7 @@ register struct obj *obj;
                   Tobjnam(obj, _("shine")));
     } else {
         pline(_("%s's %s burn%s"), The(xname(obj)), s,
-              (Blind ? "." : _(" brightly!")));
+              (Blind ? "." : NC_("flame", " brightly!")));
     }
     if (!invocation_pos(u.ux, u.uy) || On_stairs(u.ux, u.uy)) {
         pline_The(_("%s %s being rapidly consumed!"), s, vtense(s, _("are")));
@@ -1242,7 +1243,7 @@ struct obj **optr;
             s = (obj->quan != 1) ? _("candles") : _("candle");
         } else
             *optr = 0;
-        You(_("attach %ld%s %s to %s."), obj->quan, !otmp->spe ? "" : _(" more"), s,
+        You(_("attach %ld%s %s to %s."), obj->quan, !otmp->spe ? "" : NC_("more", " more"), s,
             the(xname(otmp)));
         if (!otmp->spe || otmp->age > obj->age)
             otmp->age = obj->age;
@@ -1399,7 +1400,7 @@ struct obj *obj;
             pline(_("%slamp is now on."), Shk_Your(buf, obj));
         } else { /* candle(s) */
             pline(_("%s flame%s %s%s"), s_suffix(Yname2(obj)), plur(obj->quan),
-                  otense(obj, _("burn")), Blind ? "." : _(" brightly!"));
+                  otense(obj, _("burn")), Blind ? "." : NC_("flame", " brightly!"));
             if (obj->unpaid && costly_spot(u.ux, u.uy)
                 && obj->age == 20L * (long) objects[obj->otyp].oc_cost) {
                 const char *ithem = (obj->quan > 1L) ? _("them") : _("it");
@@ -2163,10 +2164,10 @@ long timeout;
         case OBJ_INVENT:
             if (Blind || suppress_see)
                 You_feel(_("%s %s from your pack!"), something,
-                         locomotion(mtmp->data, _("drop")));
+                         locomotion(mtmp->data, NC_("escape", "drop")));
             else
                 You_see(_("%s %s out of your pack%s!"), monnambuf,
-                        locomotion(mtmp->data, _("drop")), and_vanish);
+                        locomotion(mtmp->data, NC_("escape", "drop")), and_vanish);
             break;
 
         case OBJ_FLOOR:
@@ -2194,7 +2195,7 @@ long timeout;
                 else
                     Strcpy(carriedby, _("thin air"));
                 You_see(_("%s %s out of %s%s!"), monnambuf,
-                        locomotion(mtmp->data, _("drop")), carriedby,
+                        locomotion(mtmp->data, NC_("escape", "drop")), carriedby,
                         and_vanish);
             }
             break;

@@ -277,7 +277,7 @@ struct obj *otmp, *mwep;
             Strcpy(trgbuf, humanoid(mtmp->data) ? "someone" : something);
         pline(_("%s %s %s%s%s!"), Monnam(mtmp),
               m_shot.s ? _("shoots") : _("throws"), onm,
-              mtarg ? _(" at ") : "", _(trgbuf));
+              mtarg ? NC_("aim", " at ") : "", _(trgbuf));
         m_shot.o = otmp->otyp;
     } else {
         m_shot.o = STRANGE_OBJECT; /* don't give multishot feedback */

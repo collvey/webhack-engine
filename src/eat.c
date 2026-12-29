@@ -1596,9 +1596,9 @@ struct obj *obj;
         int duration = rnd(10);
 
         if (!Blind)
-            what = _("goes"), where = _("dark");
+            what = _("goes"), where = NC_("spin", "dark");
         else if (Levitation || Is_airlevel(&u.uz) || Is_waterlevel(&u.uz))
-            what = _("you lose control of"), where = _("yourself");
+            what = NC_("spin", "you lose control of"), where = NC_("spin", "yourself");
         else
             what = _("you slap against the"),
             where = (u.usteed) ? _("saddle") : surface(u.ux, u.uy);

@@ -529,7 +529,7 @@ deserted_shop(enterstring)
     if (Blind && !(Blind_telepat || Detect_monsters))
         ++n; /* force feedback to be less specific */
 
-    pline(_("This shop %s %s."), (m < n) ? _("seems to be") : _("is"),
+    pline(_("This shop %s %s."), (m < n) ? _("seems to be") : NC_("shop", "is"),
           !n ? _("deserted") : _("untended"));
 }
 
@@ -655,7 +655,7 @@ char *enterstring;
             else
                 pline(_("%s %s to let you in with your %s%s."),
                       Shknam(shkp),
-                      NOTANGRY(shkp) ? _("is hesitant") : _("refuses"),
+                      NOTANGRY(shkp) ? NC_("let in", "is hesitant") : NC_("let in", "refuses"),
                       _(tool), plur(cnt));
             should_block = TRUE;
         } else if (u.usteed) {
@@ -666,7 +666,7 @@ char *enterstring;
             else
                 pline(_("%s %s to let you in while you're riding %s."),
                       Shknam(shkp),
-                      NOTANGRY(shkp) ? _("doesn't want") : _("refuses"),
+                      NOTANGRY(shkp) ? NC_("let in", "doesn't want") : NC_("let in", "refuses"),
                       y_monnam(u.usteed));
             should_block = TRUE;
         } else {
@@ -1500,7 +1500,7 @@ dopay()
         }
         if (!umoney && !eshkp->credit) {
             You(_("%shave no money or credit%s."),
-                stashed_gold ? _("seem to ") : "", paid ? _(" left") : "");
+                stashed_gold ? _("seem to ") : "", paid ? NC_("left", " left") : "");
             return 0;
         }
         /* paying for one item: dopayobj() checks that item's price */
@@ -1657,7 +1657,7 @@ boolean itemize;
             obj->quan = bp->bquan - save_quan;      /* used up amount */
             if (!Deaf && !muteshk(shkp)) {
                 verbalize(_("%s for the other %s before buying %s."),
-                      ANGRY(shkp) ? _("Pay") : _("Please pay"),
+                      ANGRY(shkp) ? NC_("pay", "Pay") : NC_("pay", "Please pay"),
                       simpleonames(obj), /* short name suffices */
                       save_quan > 1L ? _("these") : _("this one"));
             } else {
@@ -1835,7 +1835,7 @@ boolean silently;
                         mbodypart(shkp, HEAD));
             pline(_("%s %slooks at your corpse%s and %s."), Shknam(shkp),
                   (!shkp->mcanmove || shkp->msleeping) ? _("wakes up, ") : "",
-                  takes, !inhishop(shkp) ? _("disappears") : _("sighs"));
+                  takes, !inhishop(shkp) ? NC_("corpse", "disappears") : NC_("corpse", "sighs"));
         }
         rouse_shk(shkp, FALSE); /* wake shk for bones */
         taken = (roomno == eshkp->shoproom);
@@ -2321,13 +2321,13 @@ boolean quietly;
                 if (Deaf || muteshk(shkp)) {
                     pline(_("%s seems %s that you want to sell that."),
                           Shknam(shkp),
-                          (obj->spe < 7) ? _("horrified") : _("concerned"));
+                          (obj->spe < 7) ? NC_("sell", "horrified") : NC_("sell", "concerned"));
                 } else {
                     verbalize(_("No thanks, I'd hang onto that if I were you."));
                     if (obj->spe < 7)
                         verbalize(
                              _("You'll need %d%s candle%s to go along with it."),
-                                (7 - obj->spe), (obj->spe > 0) ? _(" more") : "",
+                                (7 - obj->spe), (obj->spe > 0) ? NC_("more", " more") : "",
                                   plur(7 - obj->spe));
                     /* [what if hero is already carrying enough candles?
                        should Izchak explain how to attach them instead?] */
@@ -3218,7 +3218,7 @@ xchar x, y;
         || (Is_candle(obj)
             && obj->age < 20L * (long) objects[obj->otyp].oc_cost)) {
         pline(_("%s seems uninterested%s."), Shknam(shkp),
-              cgold ? _(" in the rest") : "");
+              cgold ? NC_("rest", " in the rest") : "");
         if (container)
             dropped_container(obj, shkp, FALSE);
         obj->no_charge = 1;
@@ -3664,9 +3664,9 @@ boolean croaked;
     } else if (saw_untrap) {
         Sprintf(trapmsg, _("%s trap%s"),
                 (saw_untrap > 3) ? _("several") : (saw_untrap > 1) ? _("some")
-                                                                : _("a"),
+                                                                : NC_("repair", "a"),
                 nhi18n_uses_plurals() ? plur(saw_untrap) : "");
-        Sprintf(eos(trapmsg), " %s", vtense(trapmsg, _("are")));
+        Sprintf(eos(trapmsg), " %s", vtense(trapmsg, NC_("repair", "are")));
         Sprintf(eos(trapmsg), _(" removed from the %s"),
                 (doorway_trap && saw_untrap == 1) ? _("doorway") : _("floor"));
     }
@@ -3678,8 +3678,8 @@ boolean croaked;
 
         Sprintf(wallbuf, _("section%s"), nhi18n_uses_plurals() ? plur(saw_walls) : "");
         pline(_("Suddenly, %s %s of wall %s up!"),
-              (saw_walls == 1) ? _("a") : (saw_walls <= 3) ? _("some") : _("several"),
-              wallbuf, vtense(wallbuf, _("close")));
+              (saw_walls == 1) ? NC_("wall", "a") : (saw_walls <= 3) ? NC_("wall", "some") : NC_("wall", "several"),
+              wallbuf, vtense(wallbuf, NC_("wall", "close")));
 
         if (saw_door)
             pline_The(_("shop door reappears!"));
@@ -4532,7 +4532,7 @@ struct monst *shkp;
     } else if (eshk->robbed) {
         pline(_("%s %s about a recent robbery."),
               Shknam(shkp),
-              (!Deaf && !muteshk(shkp)) ? _("complains") : _("indicates concern"));
+              (!Deaf && !muteshk(shkp)) ? NC_("robbery", "complains") : NC_("robbery", "indicates concern"));
     } else if ((shkmoney = money_cnt(shkp->minvent)) < 50L) {
         pline(_("%s %s that business is bad."),
               Shknam(shkp),
@@ -5036,8 +5036,9 @@ struct obj *obj_absorber, *obj_absorbed;
         bill_dummy_object(obj_absorbed);
         verbalize(_("You owe me %ld %s for my %s that you %s with your%s"),
                   amount, currency(amount), obj_typename(obj_absorbed->otyp),
-                  ANGRY(shkp) ? _("had the audacity to mix") : _("just mixed"),
-                  ANGRY(shkp) ? _(" stinking batch!") : "s.");
+                  ANGRY(shkp) ? NC_("glob", "had the audacity to mix") : _("just mixed"),
+                  ANGRY(shkp) ? NC_("glob", " stinking batch!")
+                                : NC_("glob", "s."));
         return;
     }
     /**************************************************************
