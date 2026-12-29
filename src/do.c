@@ -575,7 +575,7 @@ const char *word;
 {
     if (obj->owornmask & (W_ARMOR | W_ACCESSORY)) {
         if (*word)
-            Norep(_("You cannot %s %s you are wearing."), word, something);
+            Norep(_("You cannot %s %s you are wearing."), _(word), something);
         return FALSE;
     }
     if (obj->otyp == LOADSTONE && obj->cursed) {
@@ -586,7 +586,7 @@ const char *word;
                implicitly forced to be 1; replicate its kludge... */
             if (!strcmp(word, "throw") && obj->quan > 1L)
                 obj->corpsenm = 1;
-            pline(_("For some reason, you cannot %s%s the stone%s!"), word,
+            pline(_("For some reason, you cannot %s%s the stone%s!"), _(word),
                   obj->corpsenm ? _(" any of") : "", plur(obj->quan));
         }
         obj->corpsenm = 0; /* reset */
@@ -600,7 +600,7 @@ const char *word;
     }
     if (obj->owornmask & W_SADDLE) {
         if (*word)
-            You(_("cannot %s %s you are sitting on."), word, something);
+            You(_("cannot %s %s you are sitting on."), _(word), something);
         return FALSE;
     }
     return TRUE;

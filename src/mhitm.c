@@ -49,9 +49,9 @@ register struct attack *mattk;
     if (!Deaf && (farq != far_noise || moves - noisetime > 10)) {
         far_noise = farq;
         noisetime = moves;
-        You_hear(_("%s%s."),
-                 (mattk->aatyp == AT_EXPL) ? _("an explosion") : _("some noises"),
-                 farq ? _(" in the distance") : "");
+        You_hear(farq ? _("%s in the distance.") : _("%s."),
+                 (mattk->aatyp == AT_EXPL) ? _("an explosion")
+                                           : _("some noises"));
     }
 }
 
