@@ -1119,7 +1119,7 @@ const char *defres; /* only used if EDIT_GETLIN is enabled; only useful
     /* strip leading and trailing spaces, condense internal sequences */
     (void) mungspaces(outbuf);
     if (strlen(outbuf) >= PL_PSIZ)
-        outbuf[PL_PSIZ - 1] = '\0';
+        outbuf[PL_PSIZ - 1] = '\0', trim_cut_char(outbuf);
     return outbuf;
 }
 
@@ -1139,6 +1139,7 @@ const char *name;
         lth = PL_PSIZ;
         name = strncpy(buf, name, PL_PSIZ - 1);
         buf[PL_PSIZ - 1] = '\0';
+        trim_cut_char(buf);
     }
     new_mname(mtmp, lth); /* removes old name if one is present */
     if (lth)
@@ -1339,6 +1340,7 @@ const char *name;
         lth = PL_PSIZ;
         name = strncpy(buf, name, PL_PSIZ - 1);
         buf[PL_PSIZ - 1] = '\0';
+        trim_cut_char(buf);
     }
     /* If named artifact exists in the game, do not create another.
      * Also trying to create an artifact shouldn't de-artifact

@@ -1427,6 +1427,7 @@ int apply_character_options_from_js(void)
     if (name && *name) {
         strncpy(plname, name, PL_NSIZ - 1);
         plname[PL_NSIZ - 1] = '\0';
+        trim_cut_char(plname);
         free(name);
     }
     
@@ -2233,13 +2234,25 @@ emit_menu_item(int idx)
     emit_event("MENU_ITEM", buf);
 }
 
+/* a question put together from translated pieces, as pline() tidies a line */
+static const char *
+tidy_question(const char *q)
+{
+    static char line[BUFSZ * 2];
+
+    strncpy(line, q ? q : "", sizeof line - 16);
+    line[sizeof line - 16] = '\0';
+    nhi18n_tidy(line);
+    return line;
+}
+
 static void
 emit_menu_end(void)
 {
     char escaped[1024];
     char buf[2048];
 
-    json_escape(g_menu.prompt, escaped, sizeof(escaped));
+    json_escape(tidy_question(g_menu.prompt), escaped, sizeof(escaped));
     snprintf(buf, sizeof(buf),
              "{\"id\":%d,\"prompt\":\"%s\",\"count\":%d}",
              g_menu.menu_id, escaped, g_menu.item_count);

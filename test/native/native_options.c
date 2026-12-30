@@ -23,6 +23,7 @@ wh_native_character_options(void)
     if ((s = getenv("WH_NAME")) != 0 && *s) {
         (void) strncpy(plname, s, PL_NSIZ - 1);
         plname[PL_NSIZ - 1] = '\0';
+        trim_cut_char(plname);
     }
     if ((s = getenv("WH_ROLE")) != 0 && (idx = str2role(s)) != ROLE_NONE)
         flags.initrole = idx;

@@ -1151,7 +1151,11 @@ int how;
         /* skip status update if panicking or disconnected */
         context.botl = context.botlx = iflags.time_botl = FALSE;
     } else {
-        /* otherwise force full status update */
+        /* otherwise force full status update; bot() takes -1 for a game that
+           is being saved, and left the last hit points on the screen of a
+           hero who died with exactly that */
+        if (how < PANICKED && u.uhp == -1)
+            u.uhp = 0;
         context.botlx = TRUE;
         bot();
     }
