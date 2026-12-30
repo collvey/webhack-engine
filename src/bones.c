@@ -217,7 +217,9 @@ char *namebuf;
        that assumption false */
     while (*namebuf) {
         c = *namebuf & 0177;
-        if (c < ' ' || c == '\177') {
+        if ((*namebuf & 0200) && !strip_8th_bit) {
+            ; /* part of a UTF-8 character */
+        } else if (c < ' ' || c == '\177') {
             /* non-printable or undesirable */
             *namebuf = '.';
         } else if (c != *namebuf) {

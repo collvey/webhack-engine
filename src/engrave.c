@@ -78,6 +78,26 @@ static const struct {
                 { '7', "/" },
                 { '8', "3o" } };
 
+/* Texts are UTF-8: a character that is not ASCII is one lead byte and some
+   continuation bytes, and is worn, miswritten and counted as one. */
+#define U8_CONT(c) (((unsigned char) (c) & 0xC0) == 0x80)
+
+/* put one ASCII character in the place of the whole character at s */
+STATIC_OVL void
+overwrite_char(s, c)
+char *s;
+char c;
+{
+    char *e = s + 1;
+
+    while (U8_CONT(*e))
+        e++;
+    *s = c;
+    if (e != s + 1)
+        (void) memmove((genericptr_t) (s + 1), (genericptr_t) e,
+                       strlen(e) + 1);
+}
+
 /* degrade some of the characters in a string */
 void
 wipeout_text(engr, cnt, seed)
@@ -104,7 +124,9 @@ unsigned seed; /* for semi-controlled randomization */
                 use_rubout = seed & 3;
             }
             s = &engr[nxt];
-            if (*s == ' ')
+            /* a continuation byte: no hit, so that a character of three bytes
+               is hit as often as a letter */
+            if (*s == ' ' || U8_CONT(*s))
                 continue;
 
             /* rub out unreadable & small punctuation marks */
@@ -132,8 +154,10 @@ unsigned seed; /* for semi-controlled randomization */
                     }
 
             /* didn't pick rubout; use '?' for unreadable character */
-            if (i == SIZE(rubouts))
-                *s = '?';
+            if (i == SIZE(rubouts)) {
+                overwrite_char(s, '?');
+                lth = (int) strlen(engr);
+            }
         }
     }
 
@@ -1035,10 +1059,10 @@ doengrave()
     mungspaces(ebuf);
 
     /* Count the actual # of chars engraved not including spaces */
-    len = strlen(ebuf);
+    len = 0;
     for (sp = ebuf; *sp; sp++)
-        if (*sp == ' ')
-            len -= 1;
+        if (*sp != ' ' && !U8_CONT(*sp))
+            len += 1;
 
     if (len == 0 || index(ebuf, '\033')) {
         if (zapwand) {
@@ -1059,13 +1083,13 @@ doengrave()
     /* Mix up engraving if surface or state of mind is unsound.
        Note: this won't add or remove any spaces. */
     for (sp = ebuf; *sp; sp++) {
-        if (*sp == ' ')
+        if (*sp == ' ' || U8_CONT(*sp))
             continue;
         if (((type == DUST || type == ENGR_BLOOD) && !rn2(25))
             || (Blind && !rn2(11)) || (Confusion && !rn2(7))
             || (Stunned && !rn2(4)) || (Hallucination && !rn2(2)))
-            *sp = ' ' + rnd(96 - 2); /* ASCII '!' thru '~'
-                                        (excludes ' ' and DEL) */
+            overwrite_char(sp, (char) (' ' + rnd(96 - 2)));
+            /* ASCII '!' thru '~' (excludes ' ' and DEL) */
     }
 
     /* Previous engraving is overwritten */
@@ -1148,8 +1172,10 @@ doengrave()
     /* Chop engraving down to size if necessary */
     if (len > maxelen) {
         for (sp = ebuf; maxelen && *sp; sp++)
-            if (!(*sp == ' '))
+            if (!(*sp == ' ' || U8_CONT(*sp)))
                 maxelen--;
+        while (U8_CONT(*sp)) /* the rest of the last character */
+            sp++;
         if (!maxelen && *sp) {
             *sp = '\0';
             if (multi)
