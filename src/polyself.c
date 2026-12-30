@@ -767,34 +767,34 @@ int mntmp;
         static const char monsterc[] = "monster";
 
         if (can_breathe(youmonst.data))
-            pline(_(use_thec), monsterc, _("use your breath weapon"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("use your breath weapon"));
         if (attacktype(youmonst.data, AT_SPIT))
-            pline(_(use_thec), monsterc, _("spit venom"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("spit venom"));
         if (youmonst.data->mlet == S_NYMPH)
-            pline(_(use_thec), monsterc, _("remove an iron ball"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("remove an iron ball"));
         if (attacktype(youmonst.data, AT_GAZE))
-            pline(_(use_thec), monsterc, _("gaze at monsters"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("gaze at monsters"));
         if (is_hider(youmonst.data))
-            pline(_(use_thec), monsterc, _("hide"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("hide"));
         if (is_were(youmonst.data))
-            pline(_(use_thec), monsterc, _("summon help"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("summon help"));
         if (webmaker(youmonst.data))
-            pline(_(use_thec), monsterc, _("spin a web"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("spin a web"));
         if (u.umonnum == PM_GREMLIN)
-            pline(_(use_thec), monsterc, _("multiply in a fountain"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("multiply in a fountain"));
         if (is_unicorn(youmonst.data))
-            pline(_(use_thec), monsterc, _("use your horn"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("use your horn"));
         if (is_mind_flayer(youmonst.data))
-            pline(_(use_thec), monsterc, _("emit a mental blast"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("emit a mental blast"));
         if (youmonst.data->msound == MS_SHRIEK) /* worthless, actually */
-            pline(_(use_thec), monsterc, _("shriek"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("shriek"));
         if (is_vampire(youmonst.data))
-            pline(_(use_thec), monsterc, _("change shape"));
+            pline(_(use_thec), NC_("extcmd", monsterc), _("change shape"));
 
         if (lays_eggs(youmonst.data) && flags.female &&
             !(youmonst.data == &mons[PM_GIANT_EEL]
                 || youmonst.data == &mons[PM_ELECTRIC_EEL]))
-            pline(_(use_thec), _("sit"),
+            pline(_(use_thec), NC_("extcmd", "sit"),
                   eggs_in_water(youmonst.data) ?
                       _("spawn in the water") : _("lay an egg"));
     }
