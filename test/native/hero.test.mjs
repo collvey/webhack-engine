@@ -59,7 +59,7 @@ const prop = (d, p) => d.props.find((e) => e.p === p);
   const { s, hero } = await play('valkyrie', 'zh-CN');
   const d = await hero();
   check('names in the game\'s language', /[\u4e00-\u9fff]/.test(d.role + d.race + d.title), `${d.role} ${d.race} ${d.title}`);
-  check('cold resistance of the role', d.props.some((x) => x.p === P.COLD && x.src.includes('role')));
+  check('cold resistance of the role', d.props.some((x) => x.p === P.COLD && x.src.join() === 'role'));
   await s.close();
 }
 const ok = checks.every(Boolean);

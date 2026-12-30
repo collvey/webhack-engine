@@ -2127,7 +2127,8 @@ wh_hero_json()
             jb_printf(&b, "%s\"race\"", m++ ? "," : "");
         if (mine & FROMOUTSIDE)
             jb_printf(&b, "%s\"gained\"", m++ ? "," : "");
-        if (mine & FROMFORM)
+        /* the hero's own shape has some too: those are the role's or race's */
+        if ((mine & FROMFORM) && (Upolyd || !(mine & INTRINSIC)))
             jb_printf(&b, "%s\"form\"", m++ ? "," : "");
         if (given || (ext && !hidden))
             jb_printf(&b, "%s\"item\"", m++ ? "," : "");
