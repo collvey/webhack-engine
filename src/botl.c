@@ -568,7 +568,8 @@ bot_via_windowport()
     char buf[BUFSZ];
     const char *titl;
     register char *nb;
-    int i, idx, cap;
+    const char *c;
+    int i, idx, cap, width;
     long money;
 
     if (!blinit)
@@ -599,9 +600,15 @@ bot_via_windowport()
     /* if "Name the Rank/monster" is too long, we truncate the name
        but always keep at least 10 characters of it; when hitpintbar is
        enabled, anything beyond 30 (long monster name) will be truncated */
-    if (i > 30) {
-        i = 30 - (int) (sizeof " the " + strlen(titl) - sizeof "");
+    /* Chinese takes three bytes for a character: more bytes for as much */
+    width = 30;
+    for (c = buf; *c; c++)
+        if ((unsigned char) *c & 0x80)
+            width = 72;
+    if (i > width) {
+        i = width - (int) (sizeof " the " + strlen(titl) - sizeof "");
         nb[max(i, 10)] = '\0';
+        trim_cut_char(nb);
     }
     Strcpy(nb = eos(nb), " the ");
     Strcpy(nb = eos(nb), titl);

@@ -931,6 +931,7 @@ E char *FDECL(eos, (char *));
 E boolean FDECL(str_end_is, (const char *, const char *));
 E char *FDECL(strkitten, (char *, CHAR_P));
 E void FDECL(copynchars, (char *, const char *, int));
+E void FDECL(trim_cut_char, (char *));
 E char FDECL(chrcasecpy, (int, int));
 E char *FDECL(strcasecpy, (char *, const char *));
 E char *FDECL(s_suffix, (const char *));

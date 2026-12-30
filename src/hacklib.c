@@ -237,6 +237,25 @@ char c;
     return s;
 }
 
+/* a string that was cut at some number of bytes: take away what is left of a
+   UTF-8 character whose end is gone */
+void
+trim_cut_char(s)
+char *s;
+{
+    int len = (int) strlen(s), i = len, need;
+    unsigned char c;
+
+    while (i > 0 && len - i < 3 && ((unsigned char) s[i - 1] & 0xC0) == 0x80)
+        i--;
+    if (i == 0)
+        return;
+    c = (unsigned char) s[i - 1];
+    need = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+    if (len - (i - 1) < need)
+        s[i - 1] = '\0';
+}
+
 /* truncating string copy */
 void
 copynchars(dst, src, n)
@@ -247,11 +266,15 @@ int n;
     /* copies at most n characters, stopping sooner if terminator reached;
        treats newline as input terminator; unlike strncpy, always supplies
        '\0' terminator so dst must be able to hold at least n+1 characters */
+    char *start = dst;
+
     while (n > 0 && *src != '\0' && *src != '\n') {
         *dst++ = *src++;
         --n;
     }
     *dst = '\0';
+    if (n == 0)
+        trim_cut_char(start);
 }
 
 /* convert char nc into oc's case; mostly used by strcasecpy */
