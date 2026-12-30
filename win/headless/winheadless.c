@@ -1851,16 +1851,20 @@ headless_getkey(void)
         boolean levelmap = (q && strstr(q, "\"q\":\"levelmap\"")) ? TRUE : FALSE;
         /* and the skills panel's (protocol/skills.md) */
         boolean skills = (q && strstr(q, "\"q\":\"skills\"")) ? TRUE : FALSE;
+        /* and the hero's page (protocol/hero.md) */
+        boolean herop = (q && strstr(q, "\"q\":\"hero\"")) ? TRUE : FALSE;
         char *a = estimate ? wh_estimate_json(q)
                   : levels ? wh_levels_json()
                   : levelmap ? wh_level_map_json(q)
                   : skills ? wh_skills_json(FALSE)
+                  : herop ? wh_hero_json()
                   : wh_lookat_json(q);
 
         if (a) {
             emit_event(estimate ? "ESTIMATE" : levels ? "LEVELS"
                        : levelmap ? "LEVEL_MAP"
-                       : skills ? "SKILLS" : "LOOKAT", a);
+                       : skills ? "SKILLS"
+                       : herop ? "HERO" : "LOOKAT", a);
             free(a);
         }
         if (q)

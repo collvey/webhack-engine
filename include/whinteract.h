@@ -61,6 +61,8 @@ extern int NDECL(wh_prayer_odds);
    a panel for it, which then opens. */
 extern char *FDECL(wh_skills_json, (BOOLEAN_P));
 extern boolean NDECL(wh_skills_open);
+/* HERO: everything about the hero (protocol/hero.md; caller frees) */
+extern char *NDECL(wh_hero_json);
 extern int FDECL(wh_skill_object, (int));
 extern const char *FDECL(wh_skill_name, (int));
 extern int FDECL(wh_skill_cost, (int, int));

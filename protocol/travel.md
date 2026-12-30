@@ -19,7 +19,10 @@ asks for the next one. So every step is drawn and any key can end the walk.
   levitates, flies or clings; no pushing and no opening on the way. A way without closed doors and
   boulders is taken before one with, and the walk stops in front of those.
 - The last step is the direction key again, so a trap, a door, a boulder or a monster that was clicked is
-  walked into. Not water and lava, and not walls: the walk ends beside them.
+  walked into, and a wall or iron bars are walked against. Only water and lava end the walk at their edge.
+- A click is an order: a square that does not let the hero in is tried all the same, and the game says why
+  not ("You cannot pass through the bars."), as with its option `mention_walls`.
+- A square nothing is known of is walked towards.
 - No way there: to the nearest place in sight, as travel does.
 
 ## TRAVEL
@@ -31,5 +34,6 @@ Sent once per ACTION, after the turn has passed and before `INTERACT`.
 ```
 
 `on: true`: send the next ACTION for the same square, without `fresh`. `path`: the way still to go (one square when
-the walk only goes as near as it can). `on: false`: arrived, or nothing more to do.
+the walk only goes as near as it can). `on: false`: arrived, nothing more to do, or the hero is not where the step
+led (it was blocked, a trap, a new level).
 What else ends a walk (a monster in sight, a wound) is up to the interface.

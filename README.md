@@ -60,6 +60,7 @@ node test/native/level-maps.test.mjs           # the remembered maps of other le
 node test/native/buildings.test.mjs            # walls and doors as they stand, whatever has been seen (protocol/buildings.md)
 node test/native/self-hints.test.mjs           # a skill that can be advanced, and what a prayer would fix (protocol/self.md)
 node test/native/skills.test.mjs               # the skills panel: SKILLS and the action "enhance" (protocol/skills.md)
+node test/native/hero.test.mjs                 # the hero's page: HERO (protocol/hero.md)
 ```
 
 No Emscripten is needed: `test/native/` compiles the same sources with the host

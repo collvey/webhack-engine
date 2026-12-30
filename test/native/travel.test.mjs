@@ -103,9 +103,25 @@ await click(48, 9);
 been = await click(49, 8);
 check('out of a door to a slanted square', been.join(' ') === '48,9 48,8 49,8', been.join(' '));
 
+// --- a click is an order: what does not let the hero in is tried, and the game says so
+const said = (re) => w.s.lastBatch.some((e) => e.kind === 'MESSAGE' && re.test(e.data.text));
+await dbg('tp <25,11>');
+been = await click(24, 11);
+check('iron bars beside the hero: the game says why not', been.length === 1 && said(/cannot pass through the bars/), JSON.stringify(w.s.lastBatch.map((e) => e.data?.text).filter(Boolean)));
+await type('h');
+check('(the option itself stays off)', !said(/cannot pass/));
+await dbg('terrain <26,11> floor');
+await dbg('tp <27,11>');
+been = await click(24, 11);
+check('iron bars from afar: up to them and against them', /^25,1[012]$/.test(been.at(-1)) && said(/cannot pass through the bars/), been.join(' '));
+await dbg('tp <6,1>');
+been = await click(6, 0);
+check('a wall', been.length === 1 && said(/It's a wall/), been.join(' '));
+
 // --- nothing known there
+await dbg('tp <48,11>');
 been = await click(60, 1);
-check('a square never seen: nothing', been.length === 1, been.join(' '));
+check('a square never seen: towards it', been.length > 1 && been.at(-1) !== 'no end', been.join(' '));
 
 await w.s.close();
 const ok = w.checks.every((k) => k.ok);
