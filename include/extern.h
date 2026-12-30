@@ -122,6 +122,7 @@ E boolean FDECL(extremeattr, (int));
 E void FDECL(adjalign, (int));
 E int FDECL(is_innate, (int));
 E char *FDECL(from_what, (int));
+E boolean FDECL(wh_innate, (int, int *, int *, boolean *));
 E void FDECL(uchangealign, (int, int));
 
 /* ### ball.c ### */

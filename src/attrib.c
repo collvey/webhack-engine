@@ -1169,4 +1169,38 @@ int reason; /* 0==conversion, 1==helm-of-OA on, 2==helm-of-OA off */
     }
 }
 
+/* WebHack: the abilities the role and the race give, one per call from i = 0
+   (protocol/hero.md): the property, at which level, by race or by role.
+   FALSE after the last one. */
+boolean
+wh_innate(i, prop, lvl, race)
+int i, *prop, *lvl;
+boolean *race;
+{
+    const struct innate *a;
+    int n = 0, p, k;
+
+    for (k = 0; k < 2; k++) {
+        if (!k)
+            a = role_abil(Role_switch);
+        else
+            switch (Race_switch) {
+            case PM_DWARF: a = dwa_abil; break;
+            case PM_ELF: a = elf_abil; break;
+            case PM_GNOME: a = gno_abil; break;
+            case PM_ORC: a = orc_abil; break;
+            default: a = 0; break;
+            }
+        for (; a && a->ability; a++)
+            if (n++ == i) {
+                for (p = 1; p <= LAST_PROP; p++)
+                    if (&u.uprops[p].intrinsic == a->ability)
+                        break;
+                *prop = p, *lvl = a->ulevel, *race = (boolean) k;
+                return TRUE;
+            }
+    }
+    return FALSE;
+}
+
 /*attrib.c*/

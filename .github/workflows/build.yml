@@ -116,6 +116,7 @@ jobs:
           node test/native/buildings.test.mjs
           node test/native/self-hints.test.mjs
           node test/native/skills.test.mjs
+          node test/native/hero.test.mjs
 
       - name: Write release manifest
         run: |

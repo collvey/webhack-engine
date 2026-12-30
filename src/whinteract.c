@@ -1485,8 +1485,8 @@ int dx, dy, dz;
 #define TV_STEP 2 /* a travelling step */
 
 static struct {
-    boolean active, guess;
-    int gx, gy, fx, fy;
+    boolean active, guess, mention;
+    int gx, gy, fx, fy, tx, ty; /* the goal, before the step, after it */
     d_level lev;
     uchar been[COLNO][ROWNO];
 } tv;
@@ -1511,14 +1511,9 @@ boolean fresh;
         context.run = 0;
         may = test_move(u.ux, u.uy, dx, dy, TEST_MOVE);
         context.run = run;
-        /* asked for from afar: the walk ends at the edge of water and lava
-           and in front of a wall, as travel does */
-        if (fresh)
-            key = TRUE;
-        else if (IS_ROCK(lev->typ) || lev->typ == IRONBARS)
-            key = may;
-        else
-            key = Levitation || Flying || is_clinger(youmonst.data)
+        /* the last step is taken like a click beside the hero; only water and
+           lava, asked for from afar, end the walk at their edge */
+        key = fresh || Levitation || Flying || is_clinger(youmonst.data)
                   || !is_pool_or_lava(tv.gx, tv.gy) || !lev->seenv;
         /* a slant the game refuses at a door (or to a grid bug): around the
            corner. Not to somebody who stands there: that is an attack */
@@ -1531,13 +1526,6 @@ boolean fresh;
             u.dx = dx, u.dy = dy;
             return key ? TV_KEY : TV_NONE;
         }
-    } else if (fresh) {
-        int g = glyph_at(tv.gx, tv.gy);
-
-        /* is_valid_travelpt(): nothing is known to be there */
-        if (glyph_is_cmap(g) && glyph_to_cmap(g) == S_stone
-            && !levl[tv.gx][tv.gy].seenv)
-            return TV_NONE;
     }
     r = wh_travel_dir(tv.gx, tv.gy);
     tv.guess = (r == 2);
@@ -1554,8 +1542,12 @@ travel_begin(dx, dy, fresh)
 int dx, dy;
 boolean fresh;
 {
+    int k;
+
     if (fresh)
         (void) memset((genericptr_t) tv.been, 0, sizeof tv.been);
+    if (!tv.active)
+        tv.mention = iflags.mention_walls;
     tv.active = TRUE;
     tv.gx = u.ux + dx, tv.gy = u.uy + dy;
     tv.fx = u.ux, tv.fy = u.uy;
@@ -1563,9 +1555,15 @@ boolean fresh;
     assign_level(&tv.lev, &u.uz);
     if (u.uswallow && (dx || dy)) {
         u.dx = sgn(dx), u.dy = sgn(dy);
-        return TV_KEY;
-    }
-    return travel_next(fresh);
+        k = TV_KEY;
+    } else
+        k = travel_next(fresh);
+    tv.tx = u.ux + u.dx, tv.ty = u.uy + u.dy;
+    /* a click is an order: when the square does not let the hero in, the game
+       says why, as with the option mention_walls */
+    if (k == TV_KEY)
+        iflags.mention_walls = TRUE;
+    return k;
 }
 
 static int
@@ -1600,10 +1598,13 @@ wh_travel_json()
     if (!tv.active)
         return (char *) 0;
     tv.active = FALSE;
+    iflags.mention_walls = tv.mention;
     buf = (char *) alloc(32 + 12 * (COLNO + ROWNO) * 2);
     Strcpy(buf, "{\"on\":");
     if (!on_level(&tv.lev, &u.uz) || u.uswallow
-        || (ux == tv.fx && uy == tv.fy) || (ux == tv.gx && uy == tv.gy)
+        /* it did not move, or landed somewhere else */
+        || (ux == tv.fx && uy == tv.fy) || ux != tv.tx || uy != tv.ty
+        || (ux == tv.gx && uy == tv.gy)
         || (k = travel_next(FALSE)) == TV_NONE) {
         Strcat(buf, "false}");
     } else {
@@ -1949,6 +1950,266 @@ wh_skills_open()
         free(a);
     }
     return TRUE;
+}
+
+/* ------------------------------------------------------------------------
+ * HERO: everything about the hero, for the hero's page (protocol/hero.md)
+ *
+ * What the game keeps to itself (nutrition, luck, the gods' mood, how long
+ * an effect still lasts) is told: it is the hero's own body and soul. What an
+ * item the hero has not identified does is not: that would name the item.
+ * ------------------------------------------------------------------------ */
+
+static boolean
+hero_knows(o)
+struct obj *o;
+{
+    return (boolean) (o->dknown && objects[o->otyp].oc_name_known);
+}
+
+/* the worn, wielded or carried things that give property p: how many the hero
+   knows to do so; their names go to b (0: only count) */
+static int
+hero_givers(b, p, hidden)
+struct jb *b;
+int p;
+boolean *hidden;
+{
+    struct obj *o, *art;
+    long ext = u.uprops[p].extrinsic;
+    int n = 0;
+
+    *hidden = FALSE;
+    if (!ext)
+        return 0;
+    art = what_gives(&u.uprops[p].extrinsic);
+    for (o = invent; o; o = o->nobj) {
+        if (o != art
+            && !((o->owornmask & ext) && (int) objects[o->otyp].oc_oprop == p))
+            continue;
+        if (!hero_knows(o)) {
+            *hidden = TRUE;
+            continue;
+        }
+        if (b) {
+            jb_put(b, n ? "," : "");
+            jb_str(b, xname(o));
+        }
+        n++;
+    }
+    return n;
+}
+
+/* average nutrition used in 20 turns, as gethungry() takes it */
+static int
+hero_hunger20()
+{
+    int n = 0;
+
+    if (u.uinvulnerable)
+        return 0;
+    if ((carnivorous(youmonst.data) || herbivorous(youmonst.data)
+         || metallivorous(youmonst.data)) && !Slow_digestion)
+        n += 20;
+    if (HRegeneration & ~FROMFORM || ERegeneration & ~(W_ARTI | W_WEP))
+        n += 10;
+    if (near_capacity() > SLT_ENCUMBER)
+        n += 10;
+    if (Hunger)
+        n += 10;
+    if (HConflict || (EConflict & ~W_ARTI))
+        n += 10;
+    if (uleft && (uleft->spe || !objects[uleft->otyp].oc_charged))
+        n++;
+    if (uright && (uright->spe || !objects[uright->otyp].oc_charged))
+        n++;
+    if (uamul)
+        n++;
+    if (u.uhave.amulet)
+        n++;
+    return n;
+}
+
+char *
+wh_hero_json()
+{
+    static const char *const attrs[A_MAX] = { "str", "int", "wis",
+                                              "dex", "con", "cha" };
+    struct jb b;
+    struct obj *o;
+    int i, n, p, q, lvl, female = (Upolyd ? u.mfemale : flags.female) ? 1 : 0;
+    int wc = weight_cap(), wt = inv_weight() + wc;
+    boolean race, hidden, known = TRUE;
+    long kills = 0L, c;
+    char buf[BUFSZ];
+
+    memset(&b, 0, sizeof b);
+    jb_put(&b, "{\"name\":");
+    jb_str(&b, plname);
+    jb_put(&b, ",\"title\":");
+    jb_str(&b, rank_of(u.ulevel, Role_switch, female));
+    jb_put(&b, ",\"role\":");
+    jb_str(&b, _((female && urole.name.f) ? urole.name.f : urole.name.m));
+    jb_put(&b, ",\"race\":");
+    jb_str(&b, _(urace.noun));
+    jb_printf(&b, ",\"rolec\":\"%s\",\"racec\":\"%s\",\"female\":%d",
+              urole.filecode, urace.filecode, female);
+    if (Upolyd) {
+        jb_put(&b, ",\"form\":");
+        jb_str(&b, PM_DISPLAY_NAME(u.umonnum));
+        jb_printf(&b, ",\"formt\":%d,\"mh\":%d,\"mhmax\":%d", u.mtimedone,
+                  u.mh, u.mhmax);
+    }
+    jb_printf(&b, ",\"xl\":%d,\"xp\":%ld,\"xpfrom\":%ld,\"xpnext\":%ld",
+              u.ulevel, u.uexp, newuexp(u.ulevel - 1),
+              u.ulevel < MAXULEV ? newuexp(u.ulevel) : 0L);
+    jb_printf(&b, ",\"hp\":%d,\"hpmax\":%d,\"pw\":%d,\"pwmax\":%d,"
+                  "\"ac\":%d,\"turn\":%ld,\"deepest\":%d,\"deaths\":%d",
+              u.uhp, u.uhpmax, u.uen, u.uenmax, u.uac, moves,
+              (int) deepest_lev_reached(FALSE), u.umortality);
+
+    /* attributes: now, the best they were, the race's limit; practice */
+    jb_put(&b, ",\"attr\":[");
+    for (i = 0; i < A_MAX; i++) {
+        int cur = ACURR(i);
+
+        if (i == A_STR && cur > 18)
+            Sprintf(buf, cur > STR18(100) ? "%d" : cur == STR18(100)
+                          ? "18/**" : "18/%02d",
+                    cur > STR18(100) ? cur - 100 : cur - 18);
+        else
+            Sprintf(buf, "%d", cur);
+        jb_printf(&b, "%s{\"id\":\"%s\",\"v\":\"%s\",\"n\":%d,\"base\":%d,"
+                      "\"peak\":%d,\"max\":%d,\"ex\":%d}",
+                  i ? "," : "", attrs[i], buf, cur, ABASE(i), AMAX(i),
+                  ATTRMAX(i), (i == A_INT || i == A_CHA) ? 0 : AEXE(i));
+    }
+    jb_put(&b, "]");
+
+    /* the body: food and load */
+    jb_printf(&b, ",\"food\":%d,\"hs\":%d,\"food20\":%d,\"wt\":%d,"
+                  "\"cap\":%d,\"load\":%d",
+              u.uhunger, u.uhs, hero_hunger20(), wt, wc, near_capacity());
+
+    /* the soul: alignment, luck, prayer, the gods */
+    jb_printf(&b, ",\"align\":%d,\"align0\":%d,\"record\":%d,\"luck\":%d,"
+                  "\"luckitem\":%d,\"anger\":%d,\"pray\":%d,\"prayed\":%ld,"
+                  "\"odds\":%d,\"crowned\":%d,\"gods\":[",
+              (int) u.ualign.type, (int) u.ualignbase[A_ORIGINAL],
+              u.ualign.record, (int) Luck, (int) u.moreluck, u.ugangr,
+              u.ublesscnt, wh_prayed_ago(), wh_prayer_odds(),
+              (int) u.uevent.uhand_of_elbereth);
+    for (i = 1; i >= -1; i--) {
+        jb_put(&b, i < 1 ? "," : "");
+        jb_str(&b, align_gname((aligntyp) i));
+    }
+    jb_put(&b, "]");
+
+    /* properties: what the hero is, can do, or suffers from */
+    jb_put(&b, ",\"props\":[");
+    for (p = 1, n = 0; p <= LAST_PROP; p++) {
+        long in = u.uprops[p].intrinsic, ext = u.uprops[p].extrinsic;
+        int given = hero_givers((struct jb *) 0, p, &hidden), m = 0;
+        long mine = in & ~(long) TIMEOUT;
+
+        if (p == JUMPING && Role_if(PM_KNIGHT))
+            mine |= FROMEXPER;
+        if (!in && !mine && (!ext || (!given && hidden)))
+            continue;
+        jb_printf(&b, "%s{\"p\":%d,\"src\":[", n++ ? "," : "", p);
+        /* what is there from level 1 is marked as gained too (adjabil()) */
+        for (i = 0; wh_innate(i, &q, &lvl, &race); i++)
+            if (q == p && lvl == 1 && (mine & (race ? FROMRACE : FROMEXPER)))
+                mine &= ~(long) FROMOUTSIDE;
+        if (mine & FROMEXPER)
+            jb_printf(&b, "%s\"role\"", m++ ? "," : "");
+        if (mine & FROMRACE)
+            jb_printf(&b, "%s\"race\"", m++ ? "," : "");
+        if (mine & FROMOUTSIDE)
+            jb_printf(&b, "%s\"gained\"", m++ ? "," : "");
+        /* the hero's own shape has some too: those are the role's or race's */
+        if ((mine & FROMFORM) && (Upolyd || !(mine & INTRINSIC)))
+            jb_printf(&b, "%s\"form\"", m++ ? "," : "");
+        if (given || (ext && !hidden))
+            jb_printf(&b, "%s\"item\"", m++ ? "," : "");
+        jb_put(&b, "]");
+        if (given) {
+            jb_put(&b, ",\"by\":[");
+            (void) hero_givers(&b, p, &hidden);
+            jb_put(&b, "]");
+        }
+        if (in & TIMEOUT)
+            jb_printf(&b, ",\"t\":%ld", in & TIMEOUT);
+        if (u.uprops[p].blocked)
+            jb_put(&b, ",\"off\":1");
+        if (p == FAST && (given || (in & TIMEOUT)))
+            jb_put(&b, ",\"lv\":2"); /* very fast */
+        if (p == PROTECTION && u.ublessed)
+            jb_printf(&b, ",\"lv\":%d", u.ublessed);
+        jb_put(&b, "}");
+    }
+    jb_put(&b, "]");
+    if (u.ulycn >= LOW_PM) {
+        jb_put(&b, ",\"lycan\":");
+        jb_str(&b, PM_DISPLAY_NAME(u.ulycn));
+    }
+
+    /* what role and race give, and when */
+    jb_put(&b, ",\"innate\":[");
+    for (i = 0; wh_innate(i, &p, &lvl, &race); i++)
+        jb_printf(&b, "%s[%d,%d,%d]", i ? "," : "", p, lvl, race ? 1 : 0);
+    jb_put(&b, "]");
+
+    /* fighting: what is known to add up */
+    for (o = invent; o; o = o->nobj)
+        if ((o->owornmask & (W_ARMOR | W_RING | W_AMUL)) && !hero_knows(o))
+            known = FALSE;
+    jb_printf(&b, ",\"speed\":%d,\"hit\":%d,\"dam\":%d",
+              (int) youmonst.data->mmove, abon(), dbon());
+    if (known)
+        jb_printf(&b, ",\"hitinc\":%d,\"daminc\":%d,\"mc\":%d", u.uhitinc,
+                  u.udaminc, magic_negation(&youmonst));
+    jb_put(&b, ",\"armor\":[");
+    for (o = invent, n = 0; o; o = o->nobj)
+        if (o->owornmask & W_ARMOR) {
+            jb_printf(&b, "%s{\"g\":%d,\"n\":", n++ ? "," : "",
+                      obj_to_glyph(o, rn2_on_display_rng));
+            jb_str(&b, xname(o));
+            if (o->known)
+                jb_printf(&b, ",\"ac\":%d", ARM_BONUS(o));
+            jb_put(&b, "}");
+        }
+    jb_put(&b, "]");
+
+    /* conduct and deeds */
+    for (i = LOW_PM; i < NUMMONS; i++)
+        kills += mvitals[i].died;
+    c = num_genocides();
+    jb_printf(&b, ",\"conduct\":{\"food\":%ld,\"unvegan\":%ld,"
+                  "\"unvegetarian\":%ld,\"gnostic\":%ld,\"weaphit\":%ld,"
+                  "\"killer\":%ld,\"literate\":%ld,\"genocide\":%ld,"
+                  "\"polypiles\":%ld,\"polyselfs\":%ld,\"wishes\":%ld,"
+                  "\"wisharti\":%ld}",
+              u.uconduct.food, u.uconduct.unvegan, u.uconduct.unvegetarian,
+              u.uconduct.gnostic, u.uconduct.weaphit, u.uconduct.killer,
+              u.uconduct.literate, c, u.uconduct.polypiles,
+              u.uconduct.polyselfs, u.uconduct.wishes, u.uconduct.wisharti);
+    jb_printf(&b, ",\"kills\":%ld,\"deeds\":[", kills);
+    n = 0;
+#define DEED(is, name) \
+    if (is)            \
+    jb_printf(&b, "%s\"%s\"", n++ ? "," : "", name)
+    DEED(u.uachieve.finish_sokoban, "sokoban");
+    DEED(u.uachieve.mines_luckstone, "mines");
+    DEED(u.uachieve.killed_medusa, "medusa");
+    DEED(u.uachieve.bell, "bell");
+    DEED(u.uachieve.enter_gehennom, "gehennom");
+    DEED(u.uachieve.menorah, "candelabrum");
+    DEED(u.uachieve.book, "book");
+    DEED(u.uachieve.amulet, "amulet");
+#undef DEED
+    jb_put(&b, "]}");
+    return b.p;
 }
 
 /* LEVELS: the level the hero is on and those remembered */
