@@ -496,10 +496,11 @@ VA_DECL(const char *, line)
 
     VA_START(line);
     VA_INIT(line, const char *);
-    tmp = You_buf((int) strlen(line) + sizeof "\"\"");
-    Strcpy(tmp, "\"");
+    /* Chinese has quotation marks of its own */
+    tmp = You_buf((int) strlen(line) + sizeof "\342\200\234\342\200\235");
+    Strcpy(tmp, nhi18n_uses_articles() ? "\"" : "\342\200\234");
     Strcat(tmp, line);
-    Strcat(tmp, "\"");
+    Strcat(tmp, nhi18n_uses_articles() ? "\"" : "\342\200\235");
     wh_note_msgid("\"", line, "\"");
     vpline(tmp, VA_ARGS);
     VA_END();

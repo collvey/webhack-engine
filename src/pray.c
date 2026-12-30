@@ -1475,15 +1475,16 @@ godvoice(g_align, words)
 aligntyp g_align;
 const char *words;
 {
-    const char *quot = "";
+    const char *quot = "", *unquot = "";
 
-    if (words)
-        quot = "\"";
-    else
+    if (words) {
+        quot = nhi18n_uses_articles() ? "\"" : "\342\200\234";
+        unquot = nhi18n_uses_articles() ? "\"" : "\342\200\235";
+    } else
         words = "";
 
     pline_The(_("voice of %s %s: %s%s%s"), align_gname(g_align),
-              _(godvoices[rn2(SIZE(godvoices))]), quot, words, quot);
+              _(godvoices[rn2(SIZE(godvoices))]), quot, words, unquot);
 }
 
 STATIC_OVL void

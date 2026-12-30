@@ -4293,7 +4293,8 @@ boolean cant_mollify;
         Your(_("invisibility does not fool %s!"), shkname(shkp));
     Sprintf(qbuf, _("%sYou did %ld %s worth of damage!%s  Pay?"),
             !animal ? cad(TRUE) : "", cost_of_damage,
-            currency(cost_of_damage), !animal ? "\"" : "");
+            currency(cost_of_damage),
+            animal ? "" : nhi18n_uses_articles() ? "\"" : "\342\200\235");
     if (yn(qbuf) != 'n') {
         cost_of_damage = check_credit(cost_of_damage, shkp);
         if (cost_of_damage > 0L) {
@@ -4876,7 +4877,8 @@ boolean altusage; /* used as a verbalized exclamation:  \"Cad! ...\" */
 
         /* alternate usage adds a leading double quote and trailing
            exclamation point plus sentence separating spaces */
-        Sprintf(cadbuf, "\"%s!  ", res);
+        Sprintf(cadbuf, "%s%s!  ",
+                nhi18n_uses_articles() ? "\"" : "\342\200\234", res);
         cadbuf[1] = highc(cadbuf[1]);
         res = cadbuf;
     }
