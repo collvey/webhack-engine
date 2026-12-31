@@ -942,6 +942,61 @@ struct jb *b;
     jb_put(b, "]");
 }
 
+/* protocol/engulf.md: how the engulfer harms the hero, from its attack */
+static const char *
+engulf_harm(ptr)
+struct permonst *ptr;
+{
+    int i;
+
+    for (i = 0; i < NATTK; i++)
+        if (ptr->mattk[i].aatyp == AT_ENGL)
+            switch (ptr->mattk[i].adtyp) {
+            case AD_DGST:
+                return "digest";
+            case AD_ACID:
+                return "acid";
+            case AD_BLND:
+                return "blind";
+            case AD_COLD:
+                return "cold";
+            case AD_ELEC:
+                return "shock";
+            case AD_FIRE:
+                return "fire";
+            case AD_DISE:
+                return "disease";
+            default:
+                return (ptr == &mons[PM_FOG_CLOUD]) ? "fog" : "debris";
+            }
+    return "debris";
+}
+
+/* protocol/engulf.md: the monster the hero is inside of. The game always
+   tells which one it is (x_monnam() names the engulfer even to the blind);
+   to a hallucinating hero only a name, another one every time. */
+static void
+json_engulf(b)
+struct jb *b;
+{
+    struct monst *m = u.ustuck;
+    const char *harm;
+
+    if (!u.uswallow || !m)
+        return;
+    jb_put(b, "\"engulf\":{\"n\":");
+    jb_str(b, x_monnam(m, ARTICLE_NONE, (char *) 0, 0, FALSE));
+    if (!Hallucination) {
+        harm = engulf_harm(m->data);
+        jb_printf(b, ",\"id\":%u,\"g\":%d,\"hp\":%d,\"max\":%d,\"harm\":\"%s\"",
+                  m->m_id, monsndx(m->data), m->mhp, m->mhpmax, harm);
+        /* "thoroughly" and "utterly" digested: what the messages say */
+        if (!strcmp(harm, "digest") && !Slow_digestion && u.uswldtim <= 2)
+            jb_put(b, ",\"soon\":true");
+    }
+    jb_put(b, "},");
+}
+
 char *
 wh_interact_json()
 {
@@ -963,6 +1018,7 @@ wh_interact_json()
                   "\"blind\":%s,\"swallowed\":%s,",
               u.ux, u.uy, last_dx, last_dy, reach ? "true" : "false",
               Blind ? "true" : "false", u.uswallow ? "true" : "false");
+    json_engulf(&b);
 
     /* default */
     jb_printf(&b, "\"def\":{\"lv\":%d,\"at\":", def.lv);
