@@ -40,16 +40,20 @@
  *   curse the hero has not learned as uncursed, for the weapon, the missile
  *   and the launcher; the answer is then marked "est" (an estimate).
  * - "est" is also set when the blow has parts this file does not work out:
- *   an artifact's special attack, jousting, a boomerang's flight, a hero who
- *   is confused, stunned, blind, hallucinating or fumbling and may throw in
- *   another direction.
+ *   a boomerang's flight, what a potion does, a leprechaun's dodge, the
+ *   special effects of some attacks of a changed form.
+ * - A stunned hero goes any way, a confused one does one time in five: the
+ *   chance to hit is that much less ("impaired" says why).
  * - Accuracy and damage from rings and the like are part of the hero's
  *   totals and are not separated out, whether identified or not.
  *
- * Not covered in this version: a polymorphed hero's attacks (reason
- * "polymorphed"), kicking, applied polearms, spells, wands.
+ * A polymorphed hero makes the attacks of the form, one after the other
+ * (hmonas(), damageum()): each is a blow of its own, "hand" says with what.
+ *
+ * Not covered in this version: kicking, applied polearms, spells, wands.
  */
 #include "hack.h"
+#include "artifact.h"
 #include "whestimate.h"
 #include "whtutorial.h"
 #include <stdarg.h>
@@ -237,7 +241,67 @@ struct veil *v;
 struct blow {
     boolean est;     /* a part of the blow is not worked out here */
     boolean poison;  /* a poisoned missile: more damage, or death one time in ten */
+    boolean behead;  /* one swing in twenty takes the head off, or cuts it in half */
+    boolean stone;   /* a touch that turns to stone */
+    boolean digest;  /* swallowed and digested */
 };
+
+/* how many of the twenty rolls hit: a blow that has landed was one of these
+   (Magicbane does more with the lowest of them) */
+static int hit_rolls = 20;
+
+/* artifact_hit() and Mb_hit(): what an artifact adds to a blow that landed.
+   Rolls that add something are asked for from their high end, so that the
+   lowest blow has none of them and the highest has all. */
+static int
+artifact_damage(mon, obj, tmp, info)
+struct monst *mon;
+struct obj *obj;
+int tmp;
+struct blow *info;
+{
+    int bonus = spec_dbon(obj, mon, tmp);
+    boolean applies = (bonus > 0);
+
+    tmp += bonus;
+    if (obj->oartifact == ART_MAGICBANE) {
+        int dieroll = 1 + (max(hit_rolls, 1) - 1 - rn2(max(hit_rolls, 1))),
+            scare = 4;
+
+        if (dieroll > 8) /* MB_MAX_DIEROLL */
+            return tmp;
+        if (obj->spe >= 3)
+            scare /= (1 << (obj->spe / 3));
+        if (!applies)
+            dieroll++;
+        tmp += rnd(4);
+        if (max(obj->spe, 0) < rn2(applies ? 11 : 7))
+            tmp += rnd(4);
+        if (dieroll <= scare)
+            tmp += rnd(4);
+        if (dieroll <= scare / 2)
+            tmp += rnd(4);
+        return tmp;
+    }
+    if (!applies)
+        return tmp;
+    if (spec_ability(obj, SPFX_BEHEAD)) {
+        if (obj->oartifact == ART_TSURUGI_OF_MURAMASA && bigmonst(mon->data)) {
+            if (rn2(max(hit_rolls, 1)) == hit_rolls - 1)
+                tmp *= 2; /* cuts deeply */
+        } else if (obj->oartifact == ART_TSURUGI_OF_MURAMASA
+                   || (has_head(mon->data) && !u.uswallow
+                       && !noncorporeal(mon->data) && !amorphous(mon->data)))
+            info->behead = TRUE;
+    }
+    if (spec_ability(obj, SPFX_DRLI)) {
+        if (mon->m_lev == 0)
+            info->est = TRUE; /* dies of it */
+        else
+            tmp += monhp_per_lvl(mon);
+    }
+    return tmp;
+}
 
 /*
  * hmon_hitmon()'s arithmetic for a blow that has landed, and nothing else
@@ -257,6 +321,7 @@ struct blow *info;
     boolean ispoisoned = FALSE;
     boolean hand_to_hand = (thrown == HMON_MELEE);
     long silverhit = 0L;
+    int joust_dmg = 0;
 
     if (!obj) { /* bare hands */
         if (mdat == &mons[PM_SHADE])
@@ -295,15 +360,24 @@ struct blow *info;
                        && hand_to_hand) {
                 tmp += rnd(u.ulevel); /* from behind */
             }
-            if (obj->oartifact) {
-                /* the artifact's extra damage; what else it may do
-                   (beheading, draining, ...) is not worked out */
-                tmp += spec_dbon(obj, mon, tmp);
-                info->est = TRUE;
-            }
+            if (obj->oartifact)
+                tmp = artifact_damage(mon, obj, tmp, info);
+            /* joust(): the more skilled, the more often */
             if (u.usteed && !thrown && tmp > 0
-                && weapon_type(obj) == P_LANCE && mon != u.ustuck)
-                info->est = TRUE; /* jousting */
+                && weapon_type(obj) == P_LANCE && mon != u.ustuck
+                && !Fumbling && !Stunned
+                && (obj == uwep || (obj == uswapwep && u.twoweap))) {
+                int skill = P_SKILL(weapon_type(obj));
+
+                if (u.twoweap && P_SKILL(P_TWO_WEAPON_COMBAT) < skill)
+                    skill = P_SKILL(P_TWO_WEAPON_COMBAT);
+                if (skill == P_ISRESTRICTED)
+                    skill = P_UNSKILLED;
+                if (rn2(5) >= 5 - skill) {
+                    valid_weapon_attack = TRUE;
+                    joust_dmg = d(2, (obj == uwep) ? 10 : 2);
+                }
+            }
             if (thrown == HMON_THROWN && (is_ammo(obj) || is_missile(obj))) {
                 if (ammo_and_launcher(obj, uwep)) {
                     if (Role_if(PM_SAMURAI) && obj->otyp == YA
@@ -402,18 +476,36 @@ struct blow *info;
     }
     if (tmp < 1)
         tmp = (get_dmg_bonus && mon->data != &mons[PM_SHADE]) ? 1 : 0;
-    return tmp;
+    return tmp + joust_dmg;
 }
 
 struct range {
     int lo, hi, mean10; /* mean10: ten times the mean */
 };
 
-#define SAMPLES 400
+#define SAMPLES 2000
 
 /* least, most and mean damage of a blow: every roll lowest, every roll
    highest, then SAMPLES blows with our own dice (which also catch the rare
    case where the extremes of the rolls are not the extremes of the sum) */
+static int FDECL(form_damage, (struct monst *, struct attack *, struct obj *,
+                               long, struct blow *));
+
+/* the attack of a changed form that is being worked out, or null */
+static struct attack *form_attk = 0;
+static long form_mask = 0L;
+
+static int
+one_blow(mon, obj, thrown, info)
+struct monst *mon;
+struct obj *obj;
+int thrown;
+struct blow *info;
+{
+    return form_attk ? form_damage(mon, form_attk, obj, form_mask, info)
+                     : blow_damage(mon, obj, thrown, info);
+}
+
 static void
 blow_range(mon, obj, thrown, info, r)
 struct monst *mon;
@@ -426,9 +518,9 @@ struct range *r;
     long sum = 0L;
 
     wh_rng_probe = 1;
-    r->lo = r->hi = blow_damage(mon, obj, thrown, info);
+    r->lo = r->hi = one_blow(mon, obj, thrown, info);
     wh_rng_probe = 2;
-    v = blow_damage(mon, obj, thrown, info);
+    v = one_blow(mon, obj, thrown, info);
     if (v < r->lo)
         r->lo = v;
     if (v > r->hi)
@@ -436,7 +528,7 @@ struct range *r;
     wh_rng_probe = 3;
     probe_state = 2463534242UL;
     for (i = 0; i < SAMPLES; i++) {
-        v = blow_damage(mon, obj, thrown, info);
+        v = one_blow(mon, obj, thrown, info);
         if (v < r->lo)
             r->lo = v;
         if (v > r->hi)
@@ -449,15 +541,66 @@ struct range *r;
 
 /* --- the answers --------------------------------------------------------------- */
 
+/* The chance, in percent, of a roll that hits when it is under `lo' (or
+   anything up to `hi', each as likely: an artifact's bonus to hit is rolled
+   anew every time), times num/den for what may send the blow elsewhere. */
 static int
-pct(num, den)
-int num, den;
+chance(lo, hi, die, num, den)
+int lo, hi, die;
+long num, den;
 {
-    if (num < 0)
-        num = 0;
-    if (num > den)
-        num = den;
-    return (num * 100 + den / 2) / den;
+    long sum = 0L, n = 0L, all;
+    int k;
+
+    for (k = lo; k <= hi; k++, n++)
+        sum += (k < 0) ? 0 : (k > die) ? die : k;
+    all = n * (long) die * den;
+    return (int) ((sum * num * 100L + all / 2L) / all);
+}
+
+/* find_roll_to_hit(), least and most */
+static void
+melee_roll(mon, aatyp, weapon, lo, hi)
+struct monst *mon;
+int aatyp;
+struct obj *weapon;
+int *lo, *hi;
+{
+    int attknum = 0, pen = 0, saved = wh_rng_probe;
+
+    wh_rng_probe = 1;
+    *lo = find_roll_to_hit(mon, aatyp, weapon, &attknum, &pen);
+    wh_rng_probe = 2;
+    *hi = find_roll_to_hit(mon, aatyp, weapon, &attknum, &pen);
+    wh_rng_probe = saved;
+    hit_rolls = (*lo + *hi) / 2 - 1;
+    hit_rolls = max(1, min(hit_rolls, 20));
+}
+
+/* How often a step or a throw goes the way it was meant: num/den.
+   domove() takes another way until there is no rock there; getdir() takes any. */
+static void
+aim(thrown, num, den)
+boolean thrown;
+long *num, *den;
+{
+    int i, ways = 0, step = NODIAG(u.umonnum) ? 2 : 1;
+
+    *num = *den = 1L;
+    if (!Stunned && !Confusion)
+        return;
+    for (i = 0; i < 8; i += step)
+        if (thrown || (isok(u.ux + xdir[i], u.uy + ydir[i])
+                       && !bad_rock(youmonst.data, u.ux + xdir[i], u.uy + ydir[i])))
+            ways++;
+    if (!ways)
+        return;
+    if (Stunned) {
+        *den = ways;
+    } else { /* four times in five as meant, else any */
+        *num = 4L * ways + 1L;
+        *den = 5L * ways;
+    }
 }
 
 static void
@@ -486,6 +629,365 @@ struct range *r;
 }
 
 static void
+put_melee_notes(b, mon)
+struct ebuf *b;
+struct monst *mon;
+{
+    const char *sep = "";
+
+    /* the tutorial's first fight goes hit, hit, miss, kill whatever the dice
+       would say (whtutorial.c): the numbers are those of an ordinary fight */
+    if (wh_tutorial_foe(mon))
+        eb_put(b, "\"scripted\""), sep = ",";
+    if ((Stunned || Confusion) && !u.uswallow)
+        eb_printf(b, "%s\"impaired\"", sep), sep = ",";
+    if (mon->mpeaceful)
+        eb_printf(b, "%s\"peaceful\"", sep);
+}
+
+static void
+put_effects(b, info)
+struct ebuf *b;
+struct blow *info;
+{
+    const char *sep = "";
+
+    if (info->poison)
+        eb_put(b, "\"poison\""), sep = ",";
+    if (info->behead)
+        eb_printf(b, "%s\"behead\"", sep), sep = ",";
+    if (info->stone)
+        eb_printf(b, "%s\"stone\"", sep), sep = ",";
+    if (info->digest)
+        eb_printf(b, "%s\"digest\"", sep);
+}
+
+/* --- a changed form ------------------------------------------------------------ */
+
+/* damageum(), gulpum() and explum(): the damage of one attack of the form that has landed; for an
+   attack with a weapon, the weapon's blow and what the form adds. `mask' is the
+   armor and the rings that touch the target. */
+static int
+form_damage(mon, mattk, weapon, mask, info)
+struct monst *mon;
+struct attack *mattk;
+struct obj *weapon;
+long mask;
+struct blow *info;
+{
+    struct permonst *pd = mon->data;
+    boolean by_weapon = (mattk->aatyp == AT_WEAP), negated;
+    int tmp, special = 0, base = 0;
+    long silverhit = 0L;
+
+    if (by_weapon) {
+        base = blow_damage(mon, weapon, HMON_MELEE, info);
+        if (mattk->adtyp == AD_PHYS || mattk->adtyp == AD_SPEL)
+            return base;
+    } else if (mask) {
+        special = special_dmgval(&youmonst, mon, mask, &silverhit);
+    }
+    if (pd == &mons[PM_SHADE] && !special)
+        return base;
+    tmp = d((int) mattk->damn, (int) mattk->damd);
+    /* (from the high end: the highest blow is one that is not warded off) */
+    negated = (mattk->aatyp != AT_ENGL && mattk->aatyp != AT_EXPL
+               && rn2(10) < 3 * magic_negation(mon));
+
+    switch (mattk->adtyp) {
+    case AD_STUN:
+    case AD_LEGS:
+    case AD_WERE:
+    case AD_HEAL:
+    case AD_PHYS:
+        if (pd == &mons[PM_SHADE])
+            tmp = 0;
+        tmp += special;
+        if (by_weapon) {
+            tmp = 0;
+        } else if (mattk->aatyp == AT_KICK || mattk->aatyp == AT_CLAW
+                   || mattk->aatyp == AT_TUCH || mattk->aatyp == AT_HUGS) {
+            if (thick_skinned(pd))
+                tmp = (mattk->aatyp == AT_KICK) ? 0 : (tmp + 1) / 2;
+            if (u.udaminc > 0) {
+                tmp += u.udaminc;
+            } else if (tmp > 0) {
+                tmp += u.udaminc;
+                if (tmp < 1)
+                    tmp = 1;
+            }
+        }
+        break;
+    case AD_FIRE:
+        if (completelyburns(pd))
+            info->est = TRUE;
+        if (negated || resists_fire(mon))
+            tmp = 0;
+        break;
+    case AD_COLD:
+        if (negated || resists_cold(mon))
+            tmp = 0;
+        break;
+    case AD_ELEC:
+        if (negated || resists_elec(mon))
+            tmp = 0;
+        break;
+    case AD_ACID:
+        if (resists_acid(mon))
+            tmp = 0;
+        break;
+    case AD_STON:
+        if (!resists_ston(mon))
+            info->stone = TRUE;
+        tmp = 0;
+        break;
+    case AD_DGST:
+        info->digest = TRUE;
+        info->est = TRUE;
+        tmp = 0;
+        break;
+    case AD_TLPT:
+        if (tmp <= 0)
+            tmp = 1;
+        break;
+    case AD_DRLI:
+        if (!negated && rn2(3) == 2 && !resists_drli(mon))
+            tmp = d(2, 6);
+        break;
+    case AD_DRST:
+    case AD_DRDX:
+    case AD_DRCO:
+        if (!resists_poison(mon)) {
+            info->poison = TRUE; /* one time in eighty it is deadly */
+            if (!negated && rn2(8) == 7)
+                tmp += rn1(10, 6);
+        }
+        break;
+    case AD_DRIN:
+        info->est = TRUE; /* a helmet, or no mind to eat */
+        if (!has_head(pd))
+            tmp = 0;
+        else if (!which_armor(mon, W_ARMH) || rn2(8) == 7)
+            tmp += rnd(10);
+        break;
+    case AD_WRAP:
+        if (sticks(pd))
+            tmp = 0;
+        else if (u.ustuck != mon && (u.ustuck || rn2(10) != 9))
+            tmp = 0;
+        break;
+    case AD_STCK:
+    case AD_PLYS:
+    case AD_SLEE:
+    case AD_SLIM:
+    case AD_ENCH:
+    case AD_SLOW:
+    case AD_CONF:
+        break;
+    default: /* steals, blinds, rusts ...: no damage */
+        tmp = 0;
+        break;
+    }
+    return base + tmp;
+}
+
+static const char *
+form_hand(aatyp, off)
+int aatyp;
+boolean off;
+{
+    switch (aatyp) {
+    case AT_WEAP:
+        return off ? "off" : "main";
+    case AT_CLAW:
+        return "claw";
+    case AT_TUCH:
+        return "touch";
+    case AT_KICK:
+        return "kick";
+    case AT_BITE:
+        return "bite";
+    case AT_STNG:
+        return "sting";
+    case AT_BUTT:
+        return "butt";
+    case AT_TENT:
+        return "tentacle";
+    case AT_HUGS:
+        return "hug";
+    case AT_ENGL:
+        return "engulf";
+    case AT_EXPL:
+        return "explode";
+    }
+    return "claw";
+}
+
+/* hmonas(): the attacks of the form, in turn */
+static void
+estimate_form(b, mon, num, den, est)
+struct ebuf *b;
+struct monst *mon;
+long num, den;
+boolean est;
+{
+    struct attack *mattk, alt_attk, use;
+    struct veil v1, v2;
+    struct blow info;
+    struct range r[NATTK];
+    int hit[NATTK], how[NATTK], i, n = 0, lo, hi, sum[NATTK], prev[NATTK], claws = 0;
+    struct obj *with[NATTK], *weapon;
+    boolean altwep = FALSE, off, weapon_used = FALSE, odd_claw = TRUE,
+            multi_claw, two_ok, hand;
+    long mask;
+
+    memset(&info, 0, sizeof info);
+    if (veil(&v1, uwep) && uwep)
+        est = TRUE;
+    (void) veil(&v2, uswapwep);
+    if (is_demon(youmonst.data) && !uwep && u.umonnum != PM_SUCCUBUS
+        && u.umonnum != PM_INCUBUS && u.umonnum != PM_BALROG)
+        est = TRUE; /* now and then help comes instead of the blow */
+    wh_estimating++;
+    for (i = 0; i < NATTK; i++) {
+        sum[i] = 0, prev[i] = 0;
+        mattk = getmattk(&youmonst, mon, i, sum, &alt_attk);
+        if (mattk->aatyp == AT_WEAP || mattk->aatyp == AT_CLAW
+            || mattk->aatyp == AT_TUCH)
+            claws++;
+    }
+    multi_claw = (claws > 1);
+    two_ok = (uswapwep && uwep
+              && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep))
+              && !bimanual(uwep) && !uarms && !uswapwep->oartifact
+              && (uswapwep->oclass == WEAPON_CLASS || is_weptool(uswapwep))
+              && !(is_launcher(uswapwep) || is_ammo(uswapwep)
+                   || is_missile(uswapwep))
+              && !bimanual(uswapwep)
+              && !(objects[uswapwep->otyp].oc_material == SILVER
+                   && Hate_silver));
+    for (i = 0; i < NATTK; i++) {
+        use = *getmattk(&youmonst, mon, i, sum, &alt_attk);
+        weapon = (struct obj *) 0;
+        off = FALSE;
+        mask = 0L;
+        hand = FALSE;
+        switch (use.aatyp) {
+        case AT_WEAP:
+            hand = TRUE;
+            break;
+        case AT_CLAW:
+            hand = (uwep && !cantwield(youmonst.data) && !weapon_used);
+            break;
+        case AT_TUCH:
+            hand = (uwep && youmonst.data->mlet == S_LICH && !weapon_used);
+            break;
+        case AT_MAGC:
+            hand = ((youmonst.data->mlet == S_KOBOLD
+                     || youmonst.data->mlet == S_ORC
+                     || youmonst.data->mlet == S_GNOME) && !weapon_used);
+            if (!hand)
+                continue;
+            break;
+        case AT_KICK:
+            mask = W_ARMF;
+            break;
+        case AT_BUTT:
+            mask = W_ARMH;
+            break;
+        case AT_BITE:
+        case AT_STNG:
+        case AT_TENT:
+        case AT_ENGL:
+        case AT_EXPL:
+            break;
+        case AT_HUGS:
+            break;
+        default: /* breath, spit, gaze: by #monster */
+            continue;
+        }
+        if (hand) {
+            boolean had = weapon_used;
+
+            odd_claw = !odd_claw;
+            weapon_used = TRUE;
+            /* a two-handed weapon that hit is not swung again */
+            if (had && uwep && bimanual(uwep))
+                est = TRUE;
+            off = (altwep && uswapwep) ? TRUE : FALSE;
+            weapon = off ? uswapwep : uwep;
+            if (two_ok)
+                altwep = !altwep;
+            use.aatyp = AT_WEAP;
+        } else if (use.aatyp == AT_CLAW || use.aatyp == AT_TUCH) {
+            odd_claw = !odd_claw;
+            mask = W_ARMG | ((odd_claw || !multi_claw) ? W_RINGL : 0L)
+                   | ((!odd_claw || !multi_claw) ? W_RINGR : 0L);
+        }
+        if (use.aatyp == AT_HUGS) {
+            boolean byhand = hug_throttles(&mons[u.umonnum]);
+
+            if (sticks(mon->data) || u.uswallow
+                || (byhand && (uwep || !has_head(mon->data))))
+                continue;
+            mask = byhand ? (W_ARMG | W_RINGL | W_RINGR)
+                          : (W_ARMC | W_ARM | W_ARMU);
+            if (byhand && !can_be_strangled(mon))
+                use.damn = use.damd = 1;
+            /* held already, or both blows before it landed */
+            if (mon == u.ustuck)
+                hit[n] = 100;
+            else if (n >= 2)
+                hit[n] = (prev[n - 1] * prev[n - 2] + 50) / 100;
+            else
+                continue;
+            hit_rolls = 20;
+        } else if (use.aatyp == AT_EXPL) {
+            hit[n] = 100;
+            hit_rolls = 20;
+            est = TRUE;
+        } else {
+            melee_roll(mon, use.aatyp, weapon, &lo, &hi);
+            hit[n] = (u.uswallow && use.aatyp != AT_ENGL) ? 100
+                       : chance(lo - 1, hi - 1,
+                                use.aatyp == AT_ENGL ? 20 + i : 20, num, den);
+            if (use.aatyp == AT_ENGL)
+                est = TRUE;
+        }
+        form_attk = &use;
+        form_mask = mask;
+        blow_range(mon, weapon, HMON_MELEE, &info, &r[n]);
+        form_attk = (struct attack *) 0;
+        prev[n] = hit[n];
+        how[n] = off ? -1 : (int) use.aatyp;
+        with[n] = weapon;
+        n++;
+    }
+    wh_estimating--;
+    unveil(&v2);
+    unveil(&v1);
+    if (!n) {
+        put_fail(b, "noAttack");
+        return;
+    }
+    eb_printf(b, ",\"ok\":true,\"hit\":%d,\"dmin\":%d,\"dmax\":%d,\"davg\":%d,"
+                 "\"est\":%s,\"attacks\":[",
+              hit[0], r[0].lo, r[0].hi, r[0].mean10,
+              (est || info.est) ? "true" : "false");
+    for (i = 0; i < n; i++) {
+        if (i)
+            eb_put(b, ",");
+        put_blow(b, form_hand(how[i] < 0 ? AT_WEAP : how[i], how[i] < 0),
+                 with[i], hit[i], &r[i]);
+    }
+    eb_put(b, "],\"notes\":[");
+    put_melee_notes(b, mon);
+    eb_put(b, "],\"effects\":[");
+    put_effects(b, &info);
+    eb_put(b, "]");
+}
+
+static void
 estimate_melee(b, x, y)
 struct ebuf *b;
 int x, y;
@@ -494,22 +996,41 @@ int x, y;
     struct veil v1, v2;
     struct blow info;
     struct range r1, r2;
-    int tmp, hit1, hit2 = 0, attknum = 0, pen = 0;
+    int lo, hi, hit1, hit2 = 0;
+    long num, den;
     boolean two = FALSE, est = FALSE;
 
     if (!mon) {
         put_fail(b, "noTarget");
         return;
     }
-    if (Upolyd) {
-        put_fail(b, "polymorphed");
-        return;
-    }
     if (distmin(u.ux, u.uy, x, y) > 1 && !(u.uswallow && mon == u.ustuck)) {
         put_fail(b, "notAdjacent");
         return;
     }
+    /* attack(): check_capacity() */
+    if (near_capacity() >= EXT_ENCUMBER) {
+        put_fail(b, "overloaded");
+        return;
+    }
+    if (Upolyd && noattacks(youmonst.data)) {
+        put_fail(b, "noAttack");
+        return;
+    }
     memset(&info, 0, sizeof info);
+    aim(FALSE, &num, &den);
+    if (u.uswallow)
+        num = den = 1L;
+    /* attack(): a leprechaun that sees it coming dodges one time in seven, if it has room to */
+    if (mon->data->mlet == S_LEPRECHAUN && !mon->mfrozen && !mon->msleeping
+        && !mon->mconf && mon->mcansee && !u.uswallow) {
+        num *= 6L, den *= 7L;
+        est = TRUE;
+    }
+    if (Upolyd) {
+        estimate_form(b, mon, num, den, est);
+        return;
+    }
     if (veil(&v1, uwep))
         est = TRUE;
     two = (u.twoweap && uswapwep) ? TRUE : FALSE;
@@ -518,12 +1039,12 @@ int x, y;
 
     wh_estimating++;
     /* hitum(): mhit = (tmp > rnd(20) || u.uswallow) */
-    tmp = find_roll_to_hit(mon, AT_WEAP, uwep, &attknum, &pen);
-    hit1 = u.uswallow ? 100 : pct(tmp - 1, 20);
+    melee_roll(mon, AT_WEAP, uwep, &lo, &hi);
+    hit1 = u.uswallow ? 100 : chance(lo - 1, hi - 1, 20, num, den);
     blow_range(mon, uwep, HMON_MELEE, &info, &r1);
     if (two) {
-        tmp = find_roll_to_hit(mon, AT_WEAP, uswapwep, &attknum, &pen);
-        hit2 = u.uswallow ? 100 : pct(tmp - 1, 20);
+        melee_roll(mon, AT_WEAP, uswapwep, &lo, &hi);
+        hit2 = u.uswallow ? 100 : chance(lo - 1, hi - 1, 20, num, den);
         blow_range(mon, uswapwep, HMON_MELEE, &info, &r2);
     }
     wh_estimating--;
@@ -540,13 +1061,10 @@ int x, y;
         put_blow(b, "off", uswapwep, hit2, &r2);
     }
     eb_put(b, "],\"notes\":[");
-    /* the tutorial's first fight goes hit, hit, miss, kill whatever the dice
-       would say (whtutorial.c): the numbers are those of an ordinary fight */
-    if (wh_tutorial_foe(mon))
-        eb_put(b, mon->mpeaceful ? "\"scripted\",\"peaceful\"" : "\"scripted\"");
-    else if (mon->mpeaceful)
-        eb_put(b, "\"peaceful\"");
-    eb_put(b, "],\"effects\":[]");
+    put_melee_notes(b, mon);
+    eb_put(b, "],\"effects\":[");
+    put_effects(b, &info);
+    eb_put(b, "]");
 }
 
 /* A thrown or fired object, at a monster in a straight line. */
@@ -561,8 +1079,9 @@ boolean fire;
     struct veil vo, vl;
     struct blow info;
     struct range r;
-    int dx, dy, adx, ady, dist, range, urange, i, cx, cy;
-    int tmp = 0, how, hit, limit, most;
+    int dx, dy, adx, ady, dist, range, urange, i, cx, cy, bars = 0;
+    int lo = 0, hi = 0, how, hit, limit, most;
+    long num, den;
     unsigned stack_wt;
     boolean slips, volley, slow, est = FALSE, impaired, launcher, notes = FALSE;
 
@@ -576,6 +1095,11 @@ boolean fire;
     }
     if (u.uswallow) {
         put_fail(b, "engulfed");
+        return;
+    }
+    /* throw_obj(): check_capacity() */
+    if (near_capacity() >= EXT_ENCUMBER) {
+        put_fail(b, "overloaded");
         return;
     }
     dx = x - u.ux, dy = y - u.uy;
@@ -601,7 +1125,12 @@ boolean fire;
     /* what the hero can see in the way stops the object before the target */
     for (i = 1; i < dist; i++) {
         cx = u.ux + sgn(dx) * i, cy = u.uy + sgn(dy) * i;
-        if (!isok(cx, cy) || IS_ROCK(levl[cx][cy].typ) || closed_door(cx, cy)) {
+        if (isok(cx, cy) && levl[cx][cy].typ == IRONBARS
+            && !hits_bars(&obj, cx - sgn(dx), cy - sgn(dy), cx, cy, 0, -1)) {
+            if (i > 1) /* (not from right beside them) */
+                bars++;
+        } else if (!isok(cx, cy) || IS_ROCK(levl[cx][cy].typ) || closed_door(cx, cy)
+                   || levl[cx][cy].typ == IRONBARS || IS_SINK(levl[cx][cy].typ)) {
             obj->owt = stack_wt;
             put_fail(b, "blocked");
             return;
@@ -621,22 +1150,31 @@ boolean fire;
     if (veil(&vl, launcher ? uwep : (struct obj *) 0))
         est = TRUE;
     wh_estimating++;
-    how = wh_thit_number(mon, obj, &tmp);
+    wh_rng_probe = 1;
+    how = wh_thit_number(mon, obj, &lo);
+    wh_rng_probe = 2;
+    (void) wh_thit_number(mon, obj, &hi);
+    wh_rng_probe = 0;
+    hit_rolls = max(1, min((lo + hi) / 2, 20));
+    aim(TRUE, &num, &den);
+    /* throwit(): a missile that is cursed (as far as the hero knows) or greased slips one time in
+       seven and flies in any of nine directions, the one meant among them */
+    slips = (obj->greased || (obj->cursed && (launcher || throwing_weapon(obj)))) ? TRUE : FALSE;
+    if (slips)
+        num = 54L * num + den, den *= 63L;
+    /* bhit(): what fits through iron bars still strikes them one time in five */
+    for (i = 0; i < bars; i++)
+        num *= 4L, den *= 5L;
     if (how == 1)
-        hit = pct(tmp, 20); /* thitmonst(): tmp >= rnd(20) */
+        hit = chance(lo, hi, 20, num, den); /* thitmonst(): tmp >= rnd(20) */
     else if (how == 2)
-        hit = pct(ACURR(A_DEX) - 1, 25); /* ACURR(A_DEX) > rnd(25) */
+        hit = chance(ACURR(A_DEX) - 1, ACURR(A_DEX) - 1, 25, num, den); /* ACURR(A_DEX) > rnd(25) */
     else
         hit = 0;
     if (how)
         blow_range(mon, obj, HMON_THROWN, &info, &r);
     limit = wh_volley_limit(obj, &volley, &slow);
     wh_estimating--;
-    /* throwit(): a missile that is cursed (as far as the hero knows) or greased slips one time in
-       seven and flies in any of nine directions, the one meant among them */
-    slips = (obj->greased || (obj->cursed && (launcher || throwing_weapon(obj)))) ? TRUE : FALSE;
-    if (slips)
-        hit = (hit * 55 + 31) / 63;
     unveil(&vl);
     unveil(&vo);
     obj->owt = stack_wt;
@@ -645,9 +1183,8 @@ boolean fire;
         put_fail(b, "noAttack");
         return;
     }
-    impaired = (Confusion || Stunned || Blind || Hallucination || Fumbling)
-                   ? TRUE : FALSE;
-    if (impaired || obj->otyp == BOOMERANG || how == 2)
+    impaired = (Confusion || Stunned) ? TRUE : FALSE; /* counted in aim() */
+    if (obj->otyp == BOOMERANG || how == 2)
         est = TRUE;
     most = volley ? limit : 1;
     if ((long) most > obj->quan)
@@ -672,8 +1209,7 @@ boolean fire;
         NOTE("peaceful");
 #undef NOTE
     eb_put(b, "],\"effects\":[");
-    if (info.poison)
-        eb_put(b, "\"poison\"");
+    put_effects(b, &info);
     eb_put(b, "]");
 }
 
@@ -800,6 +1336,15 @@ const char *json;
         o = addinv(o);
         eb_printf(b, ",\"inv\":\"%c\"", o->invlet);
     }
+    q_str(json, "form", name, (int) sizeof name);
+    if (name[0] && (pm = name_to_mon(name)) >= LOW_PM)
+        (void) polymon(pm);
+    if (q_int(json, "stun", -1L) >= 0L)
+        HStun = q_int(json, "stun", 0L);
+    if (q_int(json, "confused", -1L) >= 0L)
+        HConfusion = q_int(json, "confused", 0L);
+    if (q_int(json, "level", 0L))
+        u.ulevel = (int) q_int(json, "level", 0L);
     if (q_int(json, "luck", -99L) != -99L)
         u.uluck = (schar) q_int(json, "luck", 0L);
     vision_full_recalc = 1;
@@ -844,7 +1389,14 @@ int n;
     for (i = 0; i < n; i++) {
         snap = *mon;
         mon->mhp = mon->mhpmax = 20000;
-        if (melee) {
+        if (melee && Upolyd) { /* every attack of the form, as attack() makes them */
+            u.mh = u.mhmax;
+            u.uhunger = 900; /* attack() makes hungry */
+            bhitpos.x = mon->mx, bhitpos.y = mon->my;
+            (void) attack(mon);
+            u.ustuck = 0;
+            multi = 0;
+        } else if (melee) {
             attknum = 0;
             tmp = find_roll_to_hit(mon, AT_WEAP, obj, &attknum, &pen);
             dieroll = rnd(20);
