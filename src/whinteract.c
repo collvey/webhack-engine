@@ -167,12 +167,14 @@ int x, y;
             || (x == xdnladder && y == ydnladder)) ? TRUE : FALSE;
 }
 
-/* look_here() lists no objects under water (unless underwater) or lava;
-   while blind the hero would have to feel the floor, which we never do */
+/* look_here() lists no objects under water (unless underwater) or lava.
+   A blind hero feels what lies here on stepping on it (pickup.c check_here(),
+   display.c feel_location()), so it is known as long as the floor is within
+   reach; doname() names what was never seen no closer than "potion" */
 static boolean
 floor_objects_known()
 {
-    if (Blind || u.uswallow)
+    if (u.uswallow || (Blind && !can_reach_floor(TRUE)))
         return FALSE;
     if (is_lava(u.ux, u.uy))
         return FALSE;
