@@ -1771,6 +1771,13 @@ headless_skills(const char *json)
     emit_event("SKILLS", json);
 }
 
+/* and the same for ^X and the hero's page */
+void
+headless_hero(const char *json)
+{
+    emit_event("HERO", json);
+}
+
 /* Each time the engine waits for a command: what the hero can interact
    with, for the interface (INTERACT). */
 static void
@@ -1857,7 +1864,7 @@ headless_getkey(void)
                   : levels ? wh_levels_json()
                   : levelmap ? wh_level_map_json(q)
                   : skills ? wh_skills_json(FALSE)
-                  : herop ? wh_hero_json()
+                  : herop ? wh_hero_json(FALSE)
                   : wh_lookat_json(q);
 
         if (a) {

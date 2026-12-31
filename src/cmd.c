@@ -192,6 +192,10 @@ STATIC_DCL boolean NDECL(walking_on_water);
 STATIC_DCL boolean FDECL(cause_known, (int));
 STATIC_DCL char *FDECL(attrval, (int, int, char *));
 STATIC_DCL void FDECL(background_enlightenment, (int, int));
+STATIC_DCL void FDECL(place_enlightenment, (int));
+STATIC_DCL void FDECL(omens_enlightenment, (int));
+STATIC_DCL void FDECL(autopickup_enlightenment, (int));
+STATIC_DCL void FDECL(warned_enlightenment, (int));
 STATIC_DCL void FDECL(basics_enlightenment, (int, int));
 STATIC_DCL void FDECL(characteristics_enlightenment, (int, int));
 STATIC_DCL void FDECL(one_characteristic, (int, int, int));
@@ -1619,6 +1623,8 @@ doterrain(VOID_ARGS)
 /* -enlightenment and conduct- */
 static winid en_win = WIN_ERR;
 static boolean en_via_menu = FALSE;
+/* the hero's page (whinteract.c) takes the lines instead of a window */
+static void FDECL((*en_taker), (const char *)) = 0;
 static const char You_[] = "You ", are[] = "are ", were[] = "were ",
                   have[] = "have ", had[] = "had ", can[] = "can ",
                   could[] = "could ";
@@ -1642,7 +1648,11 @@ static void
 enlght_out(buf)
 const char *buf;
 {
-    if (en_via_menu) {
+    if (en_taker) {
+        /* a sentence starts with a space; a heading or a gap does not */
+        if (*buf == ' ')
+            (*en_taker)(buf + 1);
+    } else if (en_via_menu) {
         anything any;
 
         any = zeroany;
@@ -1854,6 +1864,159 @@ int final; /* ENL_GAMEINPROGRESS:0, ENL_GAMEOVERALIVE, ENL_GAMEOVERDEAD */
     en_win = WIN_ERR;
 }
 
+/* where the hero is; part of the background, and of wh_enlighten_now() */
+STATIC_OVL void
+place_enlightenment(final)
+int final;
+{
+    char buf[BUFSZ], tmpbuf[BUFSZ];
+
+    /* As of 3.6.2: dungeon level, so that ^X really has all status info as
+       claimed by the comment below; this reveals more information than
+       the basic status display, but that's one of the purposes of ^X;
+       similar information is revealed by #overview; the "You died in
+       <location>" given by really_done() is more rudimentary than this */
+    *buf = *tmpbuf = '\0';
+    if (In_endgame(&u.uz)) {
+        int egdepth = observable_depth(&u.uz);
+
+        (void) endgamelevelname(tmpbuf, egdepth);
+        Sprintf(buf, _("in the endgame, on the %s%s"),
+                !strncmp(tmpbuf, "Plane", 5) ? _("Elemental ") : "", tmpbuf);
+    } else if (Is_knox(&u.uz)) {
+        /* this gives away the fact that the knox branch is only 1 level */
+        Sprintf(buf, _("on the %s level"), _(dungeons[u.uz.dnum].dname));
+        /* TODO? maybe phrase it differently when actually inside the fort,
+           if we're able to determine that (not trivial) */
+    } else {
+        char dgnbuf[QBUFSZ];
+
+        Strcpy(dgnbuf, _(dungeons[u.uz.dnum].dname));
+        if (!strncmpi(dgnbuf, "The ", 4))
+            *dgnbuf = lowc(*dgnbuf);
+        Sprintf(tmpbuf, _("level %d"),
+                In_quest(&u.uz) ? dunlev(&u.uz) : depth(&u.uz));
+        /* TODO? maybe extend this bit to include various other automatic
+           annotations from the dungeon overview code */
+        if (Is_rogue_level(&u.uz))
+            Strcat(tmpbuf, _(", a primitive area"));
+        else if (Is_bigroom(&u.uz) && !Blind)
+            Strcat(tmpbuf, _(", a very big room"));
+        Sprintf(buf, _("in %s, on %s"), dgnbuf, tmpbuf);
+    }
+    you_are(buf, "");
+}
+
+/* night, the moon, Friday the 13th */
+STATIC_OVL void
+omens_enlightenment(final)
+int final;
+{
+    char buf[BUFSZ];
+
+    /* for gameover, these have been obtained in really_done() so that they
+       won't vary if user leaves a disclosure prompt or --More-- unanswered
+       long enough for the dynamic value to change between then and now */
+    if (final ? iflags.at_midnight : midnight()) {
+        enl_msg("It ", "is ", "was ", "the midnight hour", "");
+    } else if (final ? iflags.at_night : night()) {
+        enl_msg("It ", "is ", "was ", "nighttime", "");
+    }
+    /* other environmental factors */
+    if (flags.moonphase == FULL_MOON || flags.moonphase == NEW_MOON) {
+        /* [This had "tonight" but has been changed to "in effect".
+           There is a similar issue to Friday the 13th--it's the value
+           at the start of the current session but that session might
+           have dragged on for an arbitrary amount of time.  We want to
+           report the values that currently affect play--or affected
+           play when game ended--rather than actual outside situation.] */
+        Sprintf(buf, _("a %s moon in effect%s"),
+                (flags.moonphase == FULL_MOON) ? NC_("moon", "full")
+                : (flags.moonphase == NEW_MOON) ? NC_("moon", "new")
+                  /* showing these would probably just lead to confusion
+                     since they have no effect on game play... */
+                  : (flags.moonphase < FULL_MOON) ? _("first quarter")
+                    : _("last quarter"),
+                /* we don't have access to 'how' here--aside from survived
+                   vs died--so settle for general platitude */
+                final ? NC_("moon", " when your adventure ended") : "");
+        enl_msg("There ", "is ", "was ", buf, "");
+    }
+    if (flags.friday13) {
+        /* let player know that friday13 penalty is/was in effect;
+           we don't say "it is/was Friday the 13th" because that was at
+           the start of the session and it might be past midnight (or
+           days later if the game has been paused without save/restore),
+           so phrase this similar to the start up message */
+        Sprintf(buf, _(" Bad things %s on Friday the 13th."),
+                !final ? _("can happen")
+                : (final == ENL_GAMEOVERALIVE) ? _("could have happened")
+                  /* there's no may to tell whether -1 Luck made a
+                     difference but hero has died... */
+                  : _("happened"));
+        enlght_out(buf);
+    }
+}
+
+STATIC_OVL void
+autopickup_enlightenment(final)
+int final;
+{
+    char buf[BUFSZ];
+
+    if (flags.pickup) {
+        char ocl[MAXOCLASSES + 1];
+
+        Strcpy(buf, NC_("autopickup", "on"));
+        oc_to_str(flags.pickup_types, ocl);
+        Sprintf(eos(buf), _(" for %s%s%s"),
+                *ocl ? "'" : "", *ocl ? ocl : _("all types"), *ocl ? "'" : "");
+        if (flags.pickup_thrown && *ocl) /* *ocl: don't show if 'all types' */
+            Strcat(buf, _(" plus thrown"));
+        if (apelist)
+            Strcat(buf, _(", with exceptions"));
+    } else
+        Strcpy(buf, NC_("autopickup", "off"));
+    enl_msg("Autopickup ", "is ", "was ", buf, "");
+}
+
+/* the kinds of monster the hero is warned of */
+STATIC_OVL void
+warned_enlightenment(final)
+int final;
+{
+    char buf[BUFSZ];
+
+    if (Warn_of_mon && context.warntype.obj) {
+        Sprintf(buf, _("aware of the presence of %s"),
+                (context.warntype.obj & M2_ORC) ? _("orcs")
+                : (context.warntype.obj & M2_ELF) ? _("elves")
+                : (context.warntype.obj & M2_DEMON) ? _("demons") : something);
+        you_are(buf, from_what(WARN_OF_MON));
+    }
+    if (Warn_of_mon && context.warntype.polyd) {
+        Sprintf(buf, _("aware of the presence of %s"),
+                ((context.warntype.polyd & (M2_HUMAN | M2_ELF))
+                 == (M2_HUMAN | M2_ELF))
+                    ? _("humans and elves")
+                    : (context.warntype.polyd & M2_HUMAN)
+                          ? _("humans")
+                          : (context.warntype.polyd & M2_ELF)
+                                ? _("elves")
+                                : (context.warntype.polyd & M2_ORC)
+                                      ? _("orcs")
+                                      : (context.warntype.polyd & M2_DEMON)
+                                            ? _("demons")
+                                            : _("certain monsters"));
+        you_are(buf, "");
+    }
+    if (Warn_of_mon && context.warntype.speciesidx >= LOW_PM) {
+        Sprintf(buf, _("aware of the presence of %s"),
+                makeplural(PM_DISPLAY_NAME(context.warntype.speciesidx)));
+        you_are(buf, from_what(WARN_OF_MON));
+    }
+}
+
 /*ARGSUSED*/
 /* display role, race, alignment and such to en_win */
 STATIC_OVL void
@@ -1974,40 +2137,7 @@ int final;
         enlght_out(buf);
     }
 
-    /* As of 3.6.2: dungeon level, so that ^X really has all status info as
-       claimed by the comment below; this reveals more information than
-       the basic status display, but that's one of the purposes of ^X;
-       similar information is revealed by #overview; the "You died in
-       <location>" given by really_done() is more rudimentary than this */
-    *buf = *tmpbuf = '\0';
-    if (In_endgame(&u.uz)) {
-        int egdepth = observable_depth(&u.uz);
-
-        (void) endgamelevelname(tmpbuf, egdepth);
-        Sprintf(buf, _("in the endgame, on the %s%s"),
-                !strncmp(tmpbuf, "Plane", 5) ? _("Elemental ") : "", tmpbuf);
-    } else if (Is_knox(&u.uz)) {
-        /* this gives away the fact that the knox branch is only 1 level */
-        Sprintf(buf, _("on the %s level"), _(dungeons[u.uz.dnum].dname));
-        /* TODO? maybe phrase it differently when actually inside the fort,
-           if we're able to determine that (not trivial) */
-    } else {
-        char dgnbuf[QBUFSZ];
-
-        Strcpy(dgnbuf, _(dungeons[u.uz.dnum].dname));
-        if (!strncmpi(dgnbuf, "The ", 4))
-            *dgnbuf = lowc(*dgnbuf);
-        Sprintf(tmpbuf, _("level %d"),
-                In_quest(&u.uz) ? dunlev(&u.uz) : depth(&u.uz));
-        /* TODO? maybe extend this bit to include various other automatic
-           annotations from the dungeon overview code */
-        if (Is_rogue_level(&u.uz))
-            Strcat(tmpbuf, _(", a primitive area"));
-        else if (Is_bigroom(&u.uz) && !Blind)
-            Strcat(tmpbuf, _(", a very big room"));
-        Sprintf(buf, _("in %s, on %s"), dgnbuf, tmpbuf);
-    }
-    you_are(buf, "");
+    place_enlightenment(final);
 
     /* this is shown even if the 'time' option is off */
     if (moves == 1L) {
@@ -2019,48 +2149,7 @@ int final;
         enlght_line(You_, _("entered "), buf, "");
     }
 
-    /* for gameover, these have been obtained in really_done() so that they
-       won't vary if user leaves a disclosure prompt or --More-- unanswered
-       long enough for the dynamic value to change between then and now */
-    if (final ? iflags.at_midnight : midnight()) {
-        enl_msg("It ", "is ", "was ", "the midnight hour", "");
-    } else if (final ? iflags.at_night : night()) {
-        enl_msg("It ", "is ", "was ", "nighttime", "");
-    }
-    /* other environmental factors */
-    if (flags.moonphase == FULL_MOON || flags.moonphase == NEW_MOON) {
-        /* [This had "tonight" but has been changed to "in effect".
-           There is a similar issue to Friday the 13th--it's the value
-           at the start of the current session but that session might
-           have dragged on for an arbitrary amount of time.  We want to
-           report the values that currently affect play--or affected
-           play when game ended--rather than actual outside situation.] */
-        Sprintf(buf, _("a %s moon in effect%s"),
-                (flags.moonphase == FULL_MOON) ? NC_("moon", "full")
-                : (flags.moonphase == NEW_MOON) ? NC_("moon", "new")
-                  /* showing these would probably just lead to confusion
-                     since they have no effect on game play... */
-                  : (flags.moonphase < FULL_MOON) ? _("first quarter")
-                    : _("last quarter"),
-                /* we don't have access to 'how' here--aside from survived
-                   vs died--so settle for general platitude */
-                final ? NC_("moon", " when your adventure ended") : "");
-        enl_msg("There ", "is ", "was ", buf, "");
-    }
-    if (flags.friday13) {
-        /* let player know that friday13 penalty is/was in effect;
-           we don't say "it is/was Friday the 13th" because that was at
-           the start of the session and it might be past midnight (or
-           days later if the game has been paused without save/restore),
-           so phrase this similar to the start up message */
-        Sprintf(buf, _(" Bad things %s on Friday the 13th."),
-                !final ? _("can happen")
-                : (final == ENL_GAMEOVERALIVE) ? _("could have happened")
-                  /* there's no may to tell whether -1 Luck made a
-                     difference but hero has died... */
-                  : _("happened"));
-        enlght_out(buf);
-    }
+    omens_enlightenment(final);
 
     if (!Upolyd) {
         int ulvl = (int) u.ulevel;
@@ -2171,20 +2260,7 @@ int final;
         }
     }
 
-    if (flags.pickup) {
-        char ocl[MAXOCLASSES + 1];
-
-        Strcpy(buf, NC_("autopickup", "on"));
-        oc_to_str(flags.pickup_types, ocl);
-        Sprintf(eos(buf), _(" for %s%s%s"),
-                *ocl ? "'" : "", *ocl ? ocl : _("all types"), *ocl ? "'" : "");
-        if (flags.pickup_thrown && *ocl) /* *ocl: don't show if 'all types' */
-            Strcat(buf, _(" plus thrown"));
-        if (apelist)
-            Strcat(buf, _(", with exceptions"));
-    } else
-        Strcpy(buf, NC_("autopickup", "off"));
-    enl_msg("Autopickup ", "is ", "was ", buf, "");
+    autopickup_enlightenment(final);
 }
 
 /* characteristics: expanded version of bottom line strength, dexterity, &c */
@@ -2737,34 +2813,7 @@ int final;
         you_are("telepathic", from_what(TELEPAT));
     if (Warning)
         you_are("warned", from_what(WARNING));
-    if (Warn_of_mon && context.warntype.obj) {
-        Sprintf(buf, _("aware of the presence of %s"),
-                (context.warntype.obj & M2_ORC) ? _("orcs")
-                : (context.warntype.obj & M2_ELF) ? _("elves")
-                : (context.warntype.obj & M2_DEMON) ? _("demons") : something);
-        you_are(buf, from_what(WARN_OF_MON));
-    }
-    if (Warn_of_mon && context.warntype.polyd) {
-        Sprintf(buf, _("aware of the presence of %s"),
-                ((context.warntype.polyd & (M2_HUMAN | M2_ELF))
-                 == (M2_HUMAN | M2_ELF))
-                    ? _("humans and elves")
-                    : (context.warntype.polyd & M2_HUMAN)
-                          ? _("humans")
-                          : (context.warntype.polyd & M2_ELF)
-                                ? _("elves")
-                                : (context.warntype.polyd & M2_ORC)
-                                      ? _("orcs")
-                                      : (context.warntype.polyd & M2_DEMON)
-                                            ? _("demons")
-                                            : _("certain monsters"));
-        you_are(buf, "");
-    }
-    if (Warn_of_mon && context.warntype.speciesidx >= LOW_PM) {
-        Sprintf(buf, _("aware of the presence of %s"),
-                makeplural(PM_DISPLAY_NAME(context.warntype.speciesidx)));
-        you_are(buf, from_what(WARN_OF_MON));
-    }
+    warned_enlightenment(final);
     if (Undead_warning)
         you_are("warned of undead", from_what(WARN_UNDEAD));
     if (Searching)
@@ -3225,11 +3274,78 @@ minimal_enlightenment()
 }
 #endif /*0*/
 
+/*
+ * Sentences of ^X for the hero's page (protocol/hero.md), one at a time, in
+ * the game's language. WH_ENL_NOW: where the hero is and in what state;
+ * WH_ENL_PICKUP: autopickup; WH_ENL_MORE: abilities and weaknesses that are
+ * no property of their own.
+ */
+void
+wh_enlighten(what, taker)
+int what;
+void FDECL((*taker), (const char *));
+{
+    const int final = ENL_GAMEINPROGRESS;
+    char buf[BUFSZ];
+    struct obj *o;
+    int luck;
+
+    en_taker = taker;
+    if (what == WH_ENL_NOW) {
+        place_enlightenment(final);
+        omens_enlightenment(final);
+        status_enlightenment((wizard || discover)
+                                 ? (BASICENLIGHTENMENT | MAGICENLIGHTENMENT)
+                                 : BASICENLIGHTENMENT,
+                             final);
+    } else if (what == WH_ENL_PICKUP) {
+        autopickup_enlightenment(final);
+    } else {
+        if (u.uedibility)
+            you_can("recognize detrimental food", "");
+        warned_enlightenment(final);
+        if (u.umconf)
+            you_are("going to confuse monsters", "");
+        if (!HMagical_breathing && !EMagical_breathing) {
+            if (Breathless)
+                you_can("survive without air", "");
+            else if (Amphibious)
+                you_can("breathe water", "");
+        }
+        if (u.uspellprot)
+            you_have(enlght_combatinc("defense", u.uspellprot, final, buf),
+                     "");
+        if (lays_eggs(youmonst.data) && flags.female)
+            you_can("lay eggs", "");
+        if (Hate_silver)
+            you_are("harmed by silver", "");
+        /* only a stone the hero knows: the line would name another */
+        for (o = invent; o; o = o->nobj)
+            if (confers_luck(o) && o->dknown
+                && objects[o->otyp].oc_name_known)
+                break;
+        if (o) {
+            luck = stone_luck(FALSE);
+            if (luck <= 0)
+                enl_msg("Bad luck ", "does", "did", " not time out for you",
+                        "");
+            if (luck >= 0)
+                enl_msg("Good luck ", "does", "did", " not time out for you",
+                        "");
+        }
+    }
+    en_taker = 0;
+}
+
 /* ^X command */
 STATIC_PTR int
 doattributes(VOID_ARGS)
 {
     int mode = BASICENLIGHTENMENT;
+
+    /* an interface with a page for the hero shows that instead */
+    if (wh_hero_open())
+        return 0;
 
     /* show more--as if final disclosure--for wizard and explore modes */
     if (wizard || discover)
