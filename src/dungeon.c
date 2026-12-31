@@ -2897,7 +2897,8 @@ char *outbuf;
 /* K&R: don't require support for concatenation of adjacent string literals */
 #define PREFIX "      " /* two TABs + empty BULLET: six spaces */
 #endif
-#define COMMA (i++ > 0 ? ", " : PREFIX)
+/* between the things of a level: a mark of its own in some languages */
+#define COMMA (i++ > 0 ? NC_("overview", ", ") : PREFIX)
 /* "iterate" once; safe to use as ``if (cond) ADDTOBUF(); else whatever;'' */
 #define ADDNTOBUF(nam, var)                                                  \
     do {                                                                     \
@@ -3027,8 +3028,8 @@ boolean printdun;
     if (mptr->flags.oracle) {
         Sprintf(buf, _("%sOracle of Delphi."), PREFIX);
     } else if (In_sokoban(&mptr->lev)) {
-        Sprintf(buf, "%s%s.", PREFIX,
-                mptr->flags.sokosolved ? _("Solved") : _("Unsolved"));
+        Sprintf(buf, "%s%s%s", PREFIX,
+                mptr->flags.sokosolved ? _("Solved") : _("Unsolved"), _("."));
     } else if (mptr->flags.bigroom) {
         Sprintf(buf, _("%sA very big room."), PREFIX);
     } else if (mptr->flags.roguelevel) {
@@ -3071,7 +3072,7 @@ boolean printdun;
          */
         if (mptr->br->end1_up && !In_endgame(&(mptr->br->end2)))
             Sprintf(eos(buf), _(", level %d"), depth(&(mptr->br->end2)));
-        Strcat(buf, ".");
+        Strcat(buf, _("."));
         putstr(win, 0, buf);
     }
 

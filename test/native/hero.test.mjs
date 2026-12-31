@@ -62,6 +62,39 @@ const prop = (d, p) => d.props.find((e) => e.p === p);
   check('cold resistance of the role', d.props.some((x) => x.p === P.COLD && x.src.join() === 'role'));
   await s.close();
 }
+{ // ^X (protocol/hero.md): the game's own window until the interface has asked once, then the page; nothing it says is lost
+  const { s, dbg, hero } = await play('knight');
+  const ctrlX = async () => { const n = s.events.length; await s.send('k 24'); return s.events.slice(n); };
+  let ev = await ctrlX();
+  const lines = ev.filter((e) => e.kind === 'MENU_ITEM').map((e) => e.data.text);
+  check('^X is the game\'s window for an interface without the page', lines.some((l) => /Current Status/.test(l)), JSON.stringify(ev.map((e) => e.kind)));
+  const req = ev.findLast((e) => e.type === 'REQ');
+  if (req) await s.send(JSON.stringify({ v: 1, type: 'RESP', kind: req.kind, corr: req.id, selected: [] }));
+  const d = await hero();
+  check('a query does not open the page', d.open === false);
+  const status = lines.slice(lines.indexOf('Current Status:') + 1).map((l) => l.trim());
+  check('the whole status section', status.length > 2 && status.every((l) => d.now.includes(l)), JSON.stringify([status, d.now]));
+  check('where the hero is, and autopickup', lines.some((l) => l.trim() === d.now[0]) && lines.some((l) => l.trim() === d.pickup[0]), JSON.stringify([d.now[0], d.pickup]));
+  ev = await ctrlX();
+  check('then ^X opens the page, not the window', ev.some((e) => e.kind === 'HERO' && e.data.open === true) && !ev.some((e) => /^MENU/.test(e.kind)), JSON.stringify(ev.map((e) => e.kind)));
+
+  await dbg('char gold 77');
+  await dbg('item add luckstone');
+  check('gold; a gray stone not identified is not given away', (await hero()).gold === 77 && !(await hero()).more.length, JSON.stringify((await hero()).more));
+  await dbg('identify');
+  await dbg('char poly vampire bat');
+  const e = await hero();
+  check('a luckstone the hero knows', e.more.some((l) => /luck does not time out/.test(l)), JSON.stringify(e.more));
+  check('another shape: its level, and the state says so', e.hd === 5 && e.now.some((l) => /transformed/.test(l)) && e.now.some((l) => /flying/.test(l)), JSON.stringify([e.hd, e.now]));
+  check('as born', e.alignb === 1 && [0, 1].includes(e.female0));
+  await s.close();
+}
+{
+  const { s, hero } = await play('knight', 'zh-CN');
+  const d = await hero();
+  check('the sentences are in the game\'s language', d.now.length > 2 && [...d.now, ...d.pickup].every((l) => /^[\u4e00-\u9fff]/.test(l) && !/[a-z]{3}/i.test(l)), JSON.stringify([d.now, d.pickup]));
+  await s.close();
+}
 const ok = checks.every(Boolean);
 console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
 process.exit(ok ? 0 : 1);

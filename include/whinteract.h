@@ -62,7 +62,14 @@ extern int NDECL(wh_prayer_odds);
 extern char *FDECL(wh_skills_json, (BOOLEAN_P));
 extern boolean NDECL(wh_skills_open);
 /* HERO: everything about the hero (protocol/hero.md; caller frees) */
-extern char *NDECL(wh_hero_json);
+extern char *FDECL(wh_hero_json, (BOOLEAN_P));
+/* ^X was given; TRUE when the interface has the page, which then opens */
+extern boolean NDECL(wh_hero_open);
+/* cmd.c: sentences of ^X for it, each handed to the function */
+#define WH_ENL_NOW 0
+#define WH_ENL_PICKUP 1
+#define WH_ENL_MORE 2
+extern void FDECL(wh_enlighten, (int, void (*)(const char *)));
 extern int FDECL(wh_skill_object, (int));
 extern const char *FDECL(wh_skill_name, (int));
 extern int FDECL(wh_skill_cost, (int, int));
