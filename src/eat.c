@@ -3516,7 +3516,7 @@ struct obj *obj;
 struct wh_food *f;
 {
     struct obj tmp;
-    int r, base, left, bad = 0, sick = 0, pm = obj->corpsenm;
+    int r, base, left, bad = 0, sick = 0, rot = 0, pm = obj->corpsenm;
     boolean corpse = (obj->otyp == CORPSE || obj->globby),
             cursed = (obj->bknown && obj->cursed),
             blessed = (obj->bknown && obj->blessed);
@@ -3600,23 +3600,26 @@ struct wh_food *f;
                 else if (rotted > 3L)
                     sick += 4;
             }
-            f->rot = 14; /* !rn2(7) */
+            /* !rn2(7), but only for a bite that was neither tainted nor
+               made the hero sick */
+            rot = 100 - bad - (Sick_resistance ? 0 : sick);
         }
         if (bad && !Sick_resistance)
             wh_food_add(f, "tainted", bad);
         if (acidic(ptr) && !Acid_resistance) {
             wh_food_add(f, "acid", 100 - bad);
-            f->rot = 0;
+            rot = 0;
         } else {
             if (poisonous(ptr)) {
                 if (!Poison_resistance)
                     wh_food_add(f, "poison", (100 - bad) * 4 / 5);
                 sick /= 5;
-                f->rot /= 5;
+                rot /= 5;
             }
             if (!Sick_resistance)
                 wh_food_add(f, "sick", sick);
         }
+        f->rot = rounddiv((long) rot, 7);
         wh_food_flesh(f, pm);
         goto fed;
     }

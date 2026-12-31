@@ -4,7 +4,7 @@
  *
  *   test/native/build.sh && node test/native/food.test.mjs
  */
-import { Session } from './lib.mjs';
+import { Session, Game } from './lib.mjs';
 
 const checks = [];
 function check(name, ok, detail = '') {
@@ -91,13 +91,14 @@ const J = JSON.stringify;
   // a corpse grows old
   f = await p.food('jackal corpse', true);
   const l = f.l, of = () => p.data.foods.find((e) => e.l === l);
-  check('a fresh jackal: no warning', !f.fx.length, J(f));
+  check('a fresh jackal: no warning, one bite in seven rotten', !f.fx.length && f.rot === 14, J(f));
   await p.wait(45);
   check('45 turns: may make sick, not yet deadly', has(of(), 'sick') > 0 && !has(of(), 'tainted'), J(of()));
   await p.wait(45);
   check('90 turns: may be deadly', has(of(), 'tainted') > 0 && has(of(), 'tainted') < 100, J(of()));
+  check('90 turns: a rotten bite only when neither tainted nor sick', of().rot === Math.round((100 - has(of(), 'tainted') - has(of(), 'sick')) / 7), J(of()));
   await p.wait(90);
-  check('180 turns: surely deadly', has(of(), 'tainted') === 100, J(of()));
+  check('180 turns: surely deadly, so no rotten bite', has(of(), 'tainted') === 100 && of().rot === 0, J(of()));
 
   await p.dbg('char hunger 100');
   f = p.data.foods.find((e) => e.nut === 800);
@@ -108,6 +109,25 @@ const J = JSON.stringify;
   await p.dbg('char hunger 1500');
   f = p.data.foods.find((e) => e.nut === 800);
   check('satiated: a ration may choke', p.data.self.hunger === 0 && has(f, 'choke') === 100, J([p.data.self.hunger, f]));
+  await p.s.close();
+}
+{ // what a zombie leaves is an old corpse from the start (make_corpse())
+  const p = await new Play({ WH_RACE: 'human' }).start();
+  await p.dbg('char level 14');
+  const { x, y } = new Game(p.s.events).hero;
+  let f;
+  for (let i = 0; i < 40 && !f; i++) {
+    await p.dbg('mon kill all');
+    await p.dbg(`terrain ${x + 1} ${y} floor`);
+    await p.dbg(`mon add gnome zombie at ${x + 1} ${y} asleep`);
+    for (let k = 0; k < 6; k++) { await p.s.type('F'); await p.s.type('l'); }
+    await p.dbg('mon kill all');
+    await p.dbg(`tp ${x + 1} ${y}`);
+    f = p.data.here.find((o) => /gnome corpse/.test(o.n))?.eat;
+    await p.dbg(`tp ${x} ${y}`);
+  }
+  check('a gnome zombie just killed: may be deadly, may make sick, and rotten only otherwise',
+    has(f, 'tainted') >= 35 && has(f, 'sick') > 0 && f.rot === Math.round((100 - has(f, 'tainted') - has(f, 'sick')) / 7), J(f));
   await p.s.close();
 }
 { // underfoot, and rules of race and role
