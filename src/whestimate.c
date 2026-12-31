@@ -940,6 +940,15 @@ const char *json;
     } else {
         put_fail(&b, "unknownKind");
     }
+    /* The target's hit points, hurt or not: the client draws its health bar
+       with what the attack can take. As MAP_FRAME's "mons", which leaves the
+       unhurt out, not while the hero cannot tell what stands there. */
+    {
+        struct monst *m = target_at(x, y);
+
+        if (m && !Hallucination && m->mhpmax > 0)
+            eb_printf(&b, ",\"hp\":%d,\"max\":%d", m->mhp, m->mhpmax);
+    }
 #ifdef WH_NATIVE_TEST
     if (json && q_int(json, "sample", 0L) > 0)
         test_sample(&b, json, (int) q_int(json, "sample", 0L));
