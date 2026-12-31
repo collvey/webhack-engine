@@ -167,6 +167,9 @@ int x, y;
 {
     struct monst *m;
 
+    /* inside a monster: it is all there is to hit, and is where the hero is */
+    if (u.uswallow && x == u.ux && y == u.uy)
+        return u.ustuck;
     if (!isok(x, y) || (x == u.ux && y == u.uy))
         return (struct monst *) 0;
     m = m_at(x, y);
