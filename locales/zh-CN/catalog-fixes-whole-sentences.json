@@ -299,7 +299,7 @@
   "%s%s %s wielded.": "%s%s仍拿在手里。",
   "%s%s (worth %ld %s and %ld points)": "%s%s（价值 %ld %s及 %ld 点）",
   "%s%s are full, and you're already wearing an amulet and %s.": "%s%s已经戴满了，护身符和%s也都戴着。",
-  "%s%s digests you!": "%s%s把你消化了！",
+  "%s%s digests you!": "%s正在消化你%s！",
   "%s%s or %s": "%s%s或%s",
   "%s%scandle%s flame%s extinguished.": "%s%s蜡烛%.0s%.0s的火焰熄灭了。",
   "%s's %s burn%s": "%s的%s燃烧着%s",
