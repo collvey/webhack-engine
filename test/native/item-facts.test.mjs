@@ -35,6 +35,13 @@ check('a lamp that is out', lamp?.buc === 'blessed' && lamp.lit === undefined &&
 await act({ a: 'cmd', key: 97, inv: lamp.accel });
 l = await pack();
 check('and burning', find(l, /lamp/)?.lit === true, JSON.stringify(find(l, /lamp/)));
+for (const i of ['uncursed very rusty corroded long sword', 'uncursed burnt leather armor', 'uncursed poisoned arrow', 'uncursed greased helmet', 'uncursed dagger named rusty']) await dbg(`item add ${i}`);
+l = await pack();
+const plain = (i) => i && i.ero === undefined && i.poison === undefined && i.grease === undefined;
+check('very rusty and corroded: the worse of the two', find(l, /very rusty corroded/)?.ero === 2, JSON.stringify(find(l, /very rusty/)));
+check('burnt armor', find(l, /burnt leather/)?.ero === 1);
+check('poisoned, greased', find(l, /poisoned/)?.poison === true && find(l, /greased/)?.grease === true);
+check('a dagger only called rusty is not', plain(find(l, /named rusty/)), JSON.stringify(find(l, /named rusty/)));
 await s.close();
 console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
 process.exit(checks.every(Boolean) ? 0 : 1);

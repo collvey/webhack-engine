@@ -564,7 +564,7 @@ boolean fire;
     int dx, dy, adx, ady, dist, range, urange, i, cx, cy;
     int tmp = 0, how, hit, limit, most;
     unsigned stack_wt;
-    boolean volley, slow, est = FALSE, impaired, launcher, notes = FALSE;
+    boolean slips, volley, slow, est = FALSE, impaired, launcher, notes = FALSE;
 
     if (!obj) {
         put_fail(b, fire ? "noAmmo" : "noItem");
@@ -632,6 +632,11 @@ boolean fire;
         blow_range(mon, obj, HMON_THROWN, &info, &r);
     limit = wh_volley_limit(obj, &volley, &slow);
     wh_estimating--;
+    /* throwit(): a missile that is cursed (as far as the hero knows) or greased slips one time in
+       seven and flies in any of nine directions, the one meant among them */
+    slips = (obj->greased || (obj->cursed && (launcher || throwing_weapon(obj)))) ? TRUE : FALSE;
+    if (slips)
+        hit = (hit * 55 + 31) / 63;
     unveil(&vl);
     unveil(&vo);
     obj->owt = stack_wt;
@@ -659,6 +664,8 @@ boolean fire;
 #define NOTE(s) (eb_put(b, notes ? ",\"" s "\"" : "\"" s "\""), notes = TRUE)
     if (is_ammo(obj) && !launcher)
         NOTE("noLauncher");
+    if (slips)
+        NOTE("slips");
     if (impaired)
         NOTE("impaired");
     if (mon->mpeaceful)
@@ -865,7 +872,12 @@ int n;
             otmp->owt = weight(otmp);
             thrownobj = otmp;
             bhitpos.x = mon->mx, bhitpos.y = mon->my;
-            if (!thitmonst(mon, otmp))
+            /* throwit()'s slip, as it rolls it: then it hits only if it goes the way meant */
+            if ((obj->cursed || obj->greased) && !rn2(7)
+                && (ammo_and_launcher(obj, uwep) || obj->greased || throwing_weapon(obj))
+                && (rn2(3) - 1 != u.dx || rn2(3) - 1 != u.dy))
+                obfree(otmp, (struct obj *) 0);
+            else if (!thitmonst(mon, otmp))
                 obfree(otmp, (struct obj *) 0);
             thrownobj = (struct obj *) 0;
         }
