@@ -172,6 +172,24 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
   await g.s.close();
 }
 
+// ---- the state a thing is in: rust and the like, a curse, grease ----------------------
+{
+  const g = await game('valkyrie');
+  const melee = async (wield) => { const at = await g.arrange(1, 0, { mon: 'jackal', wield }); return compare(g, `melee, ${wield} vs jackal`, { kind: 'melee', x: at.x, y: at.y }, { reachBoth: false }); };
+  const clean = await melee('+0 long sword'), rusty = await melee('rusty +0 long sword'), worst = await melee('thoroughly rusty very corroded +0 long sword');
+  check('rust takes 1 to 3 off the most damage and nothing off the chance to hit; the worse of two kinds counts',
+    rusty.dmax === clean.dmax - 1 && worst.dmax === clean.dmax - 3 && rusty.hit === clean.hit && worst.hit === clean.hit, `${fmt(clean)} / ${fmt(rusty)} / ${fmt(worst)}`);
+  const thrown = async (carry) => { const at = await g.arrange(2, 0, { mon: 'jackal', wield: 'long sword', carry }); return compare(g, `throw, ${carry} vs jackal at 2`, { kind: 'throw', inv: at.inv, x: at.x, y: at.y }); };
+  const dagger = await thrown('uncursed +0 dagger'), rustyDagger = await thrown('uncursed very rusty +0 dagger'), cursed = await thrown('cursed +0 dagger'), greased = await thrown('uncursed greased +0 dagger'), sword = await thrown('cursed +0 long sword');
+  check('a rusty dagger thrown', rustyDagger.dmax === dagger.dmax - 2 && rustyDagger.hit === dagger.hit, fmt(rustyDagger));
+  check('a cursed or a greased dagger slips one time in seven: said, and in the chance to hit', cursed.hit < dagger.hit && greased.hit < dagger.hit && cursed.notes.includes('slips') && greased.notes.includes('slips') && !dagger.notes.includes('slips'), `${dagger.hit}/${cursed.hit}/${greased.hit}`);
+  check('a cursed long sword, not made to be thrown, does not', !sword.notes.includes('slips'), JSON.stringify(sword.notes));
+  const fired = async (wield) => { const at = await g.arrange(3, 0, { mon: 'jackal', wield, quiver: '20 uncursed +0 crossbow bolts' }); return compare(g, `fire, bolts from a ${wield}`, { kind: 'fire', x: at.x, y: at.y }); };
+  const good = await fired('uncursed +0 crossbow'), burnt = await fired('uncursed thoroughly burnt +0 crossbow');
+  check('a burnt crossbow aims worse, its bolts hurt the same', burnt.hit < good.hit && burnt.dmax === good.dmax, `${fmt(good)} / ${fmt(burnt)}`);
+  await g.s.close();
+}
+
 // ---- what the hero has not learned -------------------------------------------------
 {
   const g = await game('valkyrie');

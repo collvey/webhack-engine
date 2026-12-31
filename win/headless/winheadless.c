@@ -2201,6 +2201,16 @@ item_facts(struct obj *o, char *buf, int size)
         snprintf(eos(buf), size - strlen(buf), ",\"spe\":%d", o->spe);
     if (o->lamplit)
         snprintf(eos(buf), size - strlen(buf), ",\"lit\":true");
+    /* rust, corrosion, burns and rot, poison and grease are in the name too, but so may be the
+       same words the hero called it by */
+    if (is_damageable(o) && greatest_erosion(o)
+        && (o->oclass == WEAPON_CLASS || is_weptool(o) || o->oclass == ARMOR_CLASS
+            || o->oclass == BALL_CLASS || o->oclass == CHAIN_CLASS))
+        snprintf(eos(buf), size - strlen(buf), ",\"ero\":%d", greatest_erosion(o));
+    if (o->opoisoned && is_poisonable(o))
+        snprintf(eos(buf), size - strlen(buf), ",\"poison\":true");
+    if (o->greased)
+        snprintf(eos(buf), size - strlen(buf), ",\"grease\":true");
 }
 
 static void
@@ -2232,7 +2242,7 @@ emit_menu_item(int idx)
     /* "wt": the object's actual weight (owt) for object entries: the whole
        stack, a container with its contents (bag of holding rules applied).
        Omitted when the entry is not an object. */
-    char wt_str[160] = "";
+    char wt_str[240] = "";
     if (item->glyph != NO_GLYPH) {
         struct obj *mobj = menu_obj(&item->identifier);
         if (mobj) {
