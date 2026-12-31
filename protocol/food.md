@@ -21,7 +21,7 @@ edible is `is_edible()`'s to say: a polymorphed hero's list differs from "everyt
 | `nut` | nutrition left in it; `-1` not known (a tin) |
 | `time` | turns to eat it; `-1` not known (a tin has to be opened first) |
 | `after` | the hunger state after a whole meal of it, numbered as `self.hunger`; `-1` not known |
-| `rot` | chance in percent of a rotten bite (confusion, blindness or fainting, and less nutrition) |
+| `rot` | chance in percent of a rotten bite (confusion, blindness or fainting, and less nutrition); for a corpse, one in seven of the meals that are neither `tainted` nor make the hero `sick`, `acid` or `poison` first: 14 for a fresh one, about 4 for what a zombie leaves (100 turns old when it falls) |
 | `fx` | `[key, chance in percent]`; a key with `+` is good news, any other is a warning |
 | `gain` | intrinsics it can give that the hero lacks, by the keys of the client's `corpseFood.json`, which has the chances |
 
