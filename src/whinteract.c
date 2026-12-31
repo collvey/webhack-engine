@@ -2152,8 +2152,54 @@ hero_hunger20()
     return n;
 }
 
+/* set by the interface's first query: it has the page, so ^X opens it */
+static boolean hero_page = FALSE;
+
+/* win/headless/winheadless.c */
+extern void FDECL(headless_hero, (const char *));
+
+static struct jb *lines_to;
+static int lines_n;
+
+static void
+hero_line(line)
+const char *line;
+{
+    jb_put(lines_to, lines_n++ ? "," : "");
+    jb_str(lines_to, line);
+}
+
+/* ,"key":[sentences of ^X] */
+static void
+hero_lines(b, key, what)
+struct jb *b;
+const char *key;
+int what;
+{
+    jb_printf(b, ",\"%s\":[", key);
+    lines_to = b;
+    lines_n = 0;
+    wh_enlighten(what, hero_line);
+    jb_put(b, "]");
+}
+
+boolean
+wh_hero_open()
+{
+    char *a;
+
+    if (!hero_page)
+        return FALSE;
+    if ((a = wh_hero_json(TRUE)) != 0) {
+        headless_hero(a);
+        free(a);
+    }
+    return TRUE;
+}
+
 char *
-wh_hero_json()
+wh_hero_json(open)
+boolean open;
 {
     static const char *const attrs[A_MAX] = { "str", "int", "wis",
                                               "dex", "con", "cha" };
@@ -2165,8 +2211,9 @@ wh_hero_json()
     long kills = 0L, c;
     char buf[BUFSZ];
 
+    hero_page = TRUE;
     memset(&b, 0, sizeof b);
-    jb_put(&b, "{\"name\":");
+    jb_printf(&b, "{\"open\":%s,\"name\":", open ? "true" : "false");
     jb_str(&b, plname);
     jb_put(&b, ",\"title\":");
     jb_str(&b, rank_of(u.ulevel, Role_switch, female));
@@ -2179,8 +2226,8 @@ wh_hero_json()
     if (Upolyd) {
         jb_put(&b, ",\"form\":");
         jb_str(&b, PM_DISPLAY_NAME(u.umonnum));
-        jb_printf(&b, ",\"formt\":%d,\"mh\":%d,\"mhmax\":%d", u.mtimedone,
-                  u.mh, u.mhmax);
+        jb_printf(&b, ",\"formt\":%d,\"mh\":%d,\"mhmax\":%d,\"hd\":%d",
+                  u.mtimedone, u.mh, u.mhmax, (int) mons[u.umonnum].mlevel);
     }
     jb_printf(&b, ",\"xl\":%d,\"xp\":%ld,\"xpfrom\":%ld,\"xpnext\":%ld",
               u.ulevel, u.uexp, newuexp(u.ulevel - 1),
@@ -2189,6 +2236,13 @@ wh_hero_json()
                   "\"ac\":%d,\"turn\":%ld,\"deepest\":%d,\"deaths\":%d",
               u.uhp, u.uhpmax, u.uen, u.uenmax, u.uac, moves,
               (int) deepest_lev_reached(FALSE), u.umortality);
+    /* as born; the alignment without a helm of opposite alignment */
+    jb_printf(&b, ",\"female0\":%d,\"alignb\":%d,\"gold\":%ld",
+              flags.initgend ? 1 : 0, (int) u.ualignbase[A_CURRENT],
+              money_cnt(invent));
+    hero_lines(&b, "now", WH_ENL_NOW);
+    hero_lines(&b, "more", WH_ENL_MORE);
+    hero_lines(&b, "pickup", WH_ENL_PICKUP);
 
     /* attributes: now, the best they were, the race's limit; practice */
     jb_put(&b, ",\"attr\":[");
