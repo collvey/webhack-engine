@@ -2211,6 +2211,13 @@ item_facts(struct obj *o, char *buf, int size)
         snprintf(eos(buf), size - strlen(buf), ",\"poison\":true");
     if (o->greased)
         snprintf(eos(buf), size - strlen(buf), ",\"grease\":true");
+    if (o->oartifact && o->dknown) { /* then its name says so */
+        char art[BUFSZ];
+
+        wh_artifact_facts(o, art);
+        if (*art)
+            snprintf(eos(buf), size - strlen(buf), ",\"art\":%s", art);
+    }
 }
 
 static void
@@ -2242,7 +2249,7 @@ emit_menu_item(int idx)
     /* "wt": the object's actual weight (owt) for object entries: the whole
        stack, a container with its contents (bag of holding rules applied).
        Omitted when the entry is not an object. */
-    char wt_str[240] = "";
+    char wt_str[400] = "";
     if (item->glyph != NO_GLYPH) {
         struct obj *mobj = menu_obj(&item->identifier);
         if (mobj) {

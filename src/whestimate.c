@@ -40,7 +40,7 @@
  *   curse the hero has not learned as uncursed, for the weapon, the missile
  *   and the launcher; the answer is then marked "est" (an estimate).
  * - "est" is also set when the blow has parts this file does not work out:
- *   a boomerang's flight, what a potion does, a leprechaun's dodge, the
+ *   a leprechaun's dodge, a potion or an egg the hero does not know, the
  *   special effects of some attacks of a changed form.
  * - A stunned hero goes any way, a confused one does one time in five: the
  *   chance to hit is that much less ("impaired" says why).
@@ -244,6 +244,7 @@ struct blow {
     boolean behead;  /* one swing in twenty takes the head off, or cuts it in half */
     boolean stone;   /* a touch that turns to stone */
     boolean digest;  /* swallowed and digested */
+    const char *state; /* what else becomes of it (a potion's effect, a flash), or null */
 };
 
 /* how many of the twenty rolls hit: a blow that has landed was one of these
@@ -303,11 +304,107 @@ struct blow *info;
     return tmp;
 }
 
+/* potionhit(): a potion that breaks on a monster, the damage and what else it does; "resist()" is
+   asked as the game asks it (it rolls through the probe and changes nothing
+   when no damage is given). Of a potion the hero does not know, only the
+   bottle is told. */
+static int
+potion_damage(mon, obj, info)
+struct monst *mon;
+struct obj *obj;
+struct blow *info;
+{
+    struct permonst *pd = mon->data;
+    int tmp = (rn2(5) && mon->mhp > 1) ? 1 : 0, hp = mon->mhp - tmp, dam;
+
+    if (!obj->dknown || !objects[obj->otyp].oc_name_known) {
+        info->est = TRUE;
+        return tmp;
+    }
+    switch (obj->otyp) {
+    case POT_HEALING:
+    case POT_EXTRA_HEALING:
+    case POT_FULL_HEALING:
+    case POT_RESTORE_ABILITY:
+    case POT_GAIN_ABILITY:
+        info->state = "heals";
+        break;
+    case POT_SICKNESS:
+        if (dmgtype(pd, AD_DISE) || dmgtype(pd, AD_PEST) || resists_poison(mon))
+            break;
+        info->state = "sickens";
+        {
+            int most = mon->mhpmax, left = hp;
+
+            if (most > 3 && !resist(mon, POTION_CLASS, 0, NOTELL))
+                most /= 2;
+            if (left > 2 && !resist(mon, POTION_CLASS, 0, NOTELL))
+                left /= 2;
+            tmp += hp - min(left, most);
+        }
+        break;
+    case POT_CONFUSION:
+    case POT_BOOZE:
+        info->state = "confuses";
+        break;
+    case POT_INVISIBILITY:
+        info->state = "vanishes";
+        break;
+    case POT_SLEEPING:
+        if (!resists_sleep(mon))
+            info->state = "sleeps";
+        break;
+    case POT_PARALYSIS:
+        if (mon->mcanmove)
+            info->state = "paralyzes";
+        break;
+    case POT_SPEED:
+        info->state = "speeds";
+        break;
+    case POT_BLINDNESS:
+        if (haseyes(pd))
+            info->state = "blinds";
+        break;
+    case POT_POLYMORPH:
+        info->state = "polymorphs";
+        break;
+    case POT_WATER:
+        if (is_undead(pd) || is_demon(pd) || is_were(pd) || is_vampshifter(mon)) {
+            if (obj->blessed)
+                tmp += d(2, 6);
+            else if (obj->cursed)
+                info->state = "heals";
+        } else if (pd == &mons[PM_GREMLIN]) {
+            info->state = "splits";
+        } else if (pd == &mons[PM_IRON_GOLEM]) {
+            tmp += d(1, 6);
+        }
+        break;
+    case POT_ACID:
+        if (!resists_acid(mon) && !resist(mon, POTION_CLASS, 0, NOTELL))
+            tmp += d(obj->cursed ? 2 : 1, obj->blessed ? 4 : 8);
+        break;
+    case POT_OIL: /* explode() */
+        if (obj->lamplit && !resists_fire(mon)) {
+            dam = d(obj->odiluted ? 3 : 4, 4);
+            if (resist(mon, BURNING_OIL, 0, NOTELL))
+                dam = (dam + 1) / 2;
+            if (resists_cold(mon))
+                dam *= 2;
+            tmp += dam;
+        }
+        break;
+    }
+    return tmp;
+}
+
 /*
  * hmon_hitmon()'s arithmetic for a blow that has landed, and nothing else
  * that function does. Every roll goes through rnd()/d() so that the probe
  * (wh_rng_probe) decides its value. `thrown' is HMON_MELEE or HMON_THROWN.
  */
+static int FDECL(potion_damage, (struct monst *, struct obj *, struct blow *));
+
 static int
 blow_damage(mon, obj, thrown, info)
 struct monst *mon;
@@ -321,7 +418,7 @@ struct blow *info;
     boolean ispoisoned = FALSE;
     boolean hand_to_hand = (thrown == HMON_MELEE);
     long silverhit = 0L;
-    int joust_dmg = 0;
+    int extra_dmg = 0;
 
     if (!obj) { /* bare hands */
         if (mdat == &mons[PM_SHADE])
@@ -349,7 +446,7 @@ struct blow *info;
                 && mon_hates_silver(mon))
                 tmp += rnd((tmp) ? 20 : 10);
             if (!thrown && obj == uwep && obj->otyp == BOOMERANG)
-                info->est = TRUE; /* may break and add a point */
+                tmp += (rnl(4) == 4 - 1) ? 1 : 0; /* breaks */
         } else {
             tmp = dmgval(obj, mon);
             valid_weapon_attack = (tmp > 1);
@@ -375,7 +472,7 @@ struct blow *info;
                     skill = P_UNSKILLED;
                 if (rn2(5) >= 5 - skill) {
                     valid_weapon_attack = TRUE;
-                    joust_dmg = d(2, (obj == uwep) ? 10 : 2);
+                    extra_dmg = d(2, (obj == uwep) ? 10 : 2);
                 }
             }
             if (thrown == HMON_THROWN && (is_ammo(obj) || is_missile(obj))) {
@@ -392,8 +489,10 @@ struct blow *info;
             }
         }
     } else if (obj->oclass == POTION_CLASS) {
-        /* the potion's own effect is not worked out */
-        info->est = TRUE;
+        tmp = potion_damage(mon, obj, info);
+        if (thrown == HMON_THROWN)
+            return tmp; /* thitmonst(): potionhit() and no more */
+        extra_dmg = tmp; /* on top of the blow with the bottle, below */
         tmp = (mdat == &mons[PM_SHADE]) ? 0 : 1;
     } else {
         if (mdat == &mons[PM_SHADE] && !shade_aware(obj)) {
@@ -406,22 +505,29 @@ struct blow *info;
                 tmp = dmgval(obj, mon);
                 break;
             case MIRROR:
-                info->est = TRUE; /* may break: then no bonus */
                 tmp = 1;
+                if (breaktest(obj))
+                    get_dmg_bonus = FALSE;
                 break;
             case EXPENSIVE_CAMERA:
-                info->est = TRUE;
                 tmp = 0;
                 get_dmg_bonus = FALSE;
                 break;
             case CORPSE:
                 if (obj->corpsenm >= LOW_PM
-                    && touch_petrifies(&mons[obj->corpsenm]))
-                    info->est = TRUE; /* turns to stone */
+                    && touch_petrifies(&mons[obj->corpsenm])
+                    && !resists_ston(mon))
+                    info->stone = TRUE;
                 tmp = (obj->corpsenm >= LOW_PM ? mons[obj->corpsenm].msize
                                                : 0) + 1;
                 break;
             case EGG:
+                if (!obj->known)
+                    info->est = TRUE; /* whose egg is not known */
+                else if (obj->corpsenm >= LOW_PM
+                         && touch_petrifies(&mons[obj->corpsenm])
+                         && !resists_ston(mon))
+                    info->stone = TRUE;
                 tmp = 1;
                 get_dmg_bonus = FALSE;
                 break;
@@ -476,7 +582,7 @@ struct blow *info;
     }
     if (tmp < 1)
         tmp = (get_dmg_bonus && mon->data != &mons[PM_SHADE]) ? 1 : 0;
-    return tmp + joust_dmg;
+    return tmp + extra_dmg;
 }
 
 struct range {
@@ -659,7 +765,9 @@ struct blow *info;
     if (info->stone)
         eb_printf(b, "%s\"stone\"", sep), sep = ",";
     if (info->digest)
-        eb_printf(b, "%s\"digest\"", sep);
+        eb_printf(b, "%s\"digest\"", sep), sep = ",";
+    if (info->state)
+        eb_printf(b, "%s\"%s\"", sep, info->state);
 }
 
 /* --- a changed form ------------------------------------------------------------ */
@@ -690,9 +798,52 @@ struct blow *info;
     if (pd == &mons[PM_SHADE] && !special)
         return base;
     tmp = d((int) mattk->damn, (int) mattk->damd);
+    if (mattk->aatyp == AT_EXPL) {
+        switch (mattk->adtyp) {
+        case AD_FIRE:
+            return resists_fire(mon) ? 0 : tmp;
+        case AD_COLD:
+            return resists_cold(mon) ? 0 : tmp;
+        case AD_ELEC:
+            return resists_elec(mon) ? 0 : tmp;
+        case AD_BLND:
+            if (!resists_blnd(mon))
+                info->state = "blinds";
+            return 0;
+        case AD_HALU:
+            if (haseyes(pd) && mon->mcansee)
+                info->state = "confuses";
+            return 0;
+        }
+        return 0;
+    }
+    if (mattk->aatyp == AT_ENGL) {
+        switch (mattk->adtyp) {
+        case AD_DGST:
+            if (!Slow_digestion)
+                info->digest = TRUE;
+            return 0;
+        case AD_PHYS:
+            return (youmonst.data == &mons[PM_FOG_CLOUD]
+                    && amphibious(pd) && !flaming(pd)) ? 0 : tmp;
+        case AD_ACID:
+            return resists_acid(mon) ? 0 : tmp;
+        /* these work one time in two (the highest blow is one that does) */
+        case AD_FIRE:
+            return (!rn2(2) || resists_fire(mon)) ? 0 : tmp;
+        case AD_COLD:
+            return (!rn2(2) || resists_cold(mon)) ? 0 : tmp;
+        case AD_ELEC:
+            return (!rn2(2) || resists_elec(mon)) ? 0 : tmp;
+        case AD_BLND:
+            if (can_blnd(&youmonst, mon, mattk->aatyp, (struct obj *) 0))
+                info->state = "blinds";
+            return 0;
+        }
+        return (mattk->adtyp == AD_DREN) ? 0 : tmp;
+    }
     /* (from the high end: the highest blow is one that is not warded off) */
-    negated = (mattk->aatyp != AT_ENGL && mattk->aatyp != AT_EXPL
-               && rn2(10) < 3 * magic_negation(mon));
+    negated = (rn2(10) < 3 * magic_negation(mon));
 
     switch (mattk->adtyp) {
     case AD_STUN:
@@ -739,11 +890,6 @@ struct blow *info;
     case AD_STON:
         if (!resists_ston(mon))
             info->stone = TRUE;
-        tmp = 0;
-        break;
-    case AD_DGST:
-        info->digest = TRUE;
-        info->est = TRUE;
         tmp = 0;
         break;
     case AD_TLPT:
@@ -838,7 +984,7 @@ boolean est;
     int hit[NATTK], how[NATTK], i, n = 0, lo, hi, sum[NATTK], prev[NATTK], claws = 0;
     struct obj *with[NATTK], *weapon;
     boolean altwep = FALSE, off, weapon_used = FALSE, odd_claw = TRUE,
-            multi_claw, two_ok, hand;
+            multi_claw, two_ok, hand, again;
     long mask;
 
     memset(&info, 0, sizeof info);
@@ -847,7 +993,7 @@ boolean est;
     (void) veil(&v2, uswapwep);
     if (is_demon(youmonst.data) && !uwep && u.umonnum != PM_SUCCUBUS
         && u.umonnum != PM_INCUBUS && u.umonnum != PM_BALROG)
-        est = TRUE; /* now and then help comes instead of the blow */
+        num *= 12L, den *= 13L; /* else help comes instead of the blow */
     wh_estimating++;
     for (i = 0; i < NATTK; i++) {
         sum[i] = 0, prev[i] = 0;
@@ -871,7 +1017,7 @@ boolean est;
         weapon = (struct obj *) 0;
         off = FALSE;
         mask = 0L;
-        hand = FALSE;
+        hand = again = FALSE;
         switch (use.aatyp) {
         case AT_WEAP:
             hand = TRUE;
@@ -912,8 +1058,7 @@ boolean est;
             odd_claw = !odd_claw;
             weapon_used = TRUE;
             /* a two-handed weapon that hit is not swung again */
-            if (had && uwep && bimanual(uwep))
-                est = TRUE;
+            again = (had && n > 0 && uwep && bimanual(uwep)) ? TRUE : FALSE;
             off = (altwep && uswapwep) ? TRUE : FALSE;
             weapon = off ? uswapwep : uwep;
             if (two_ok)
@@ -945,14 +1090,18 @@ boolean est;
         } else if (use.aatyp == AT_EXPL) {
             hit[n] = 100;
             hit_rolls = 20;
-            est = TRUE;
         } else {
             melee_roll(mon, use.aatyp, weapon, &lo, &hi);
             hit[n] = (u.uswallow && use.aatyp != AT_ENGL) ? 100
                        : chance(lo - 1, hi - 1,
                                 use.aatyp == AT_ENGL ? 20 + i : 20, num, den);
-            if (use.aatyp == AT_ENGL)
-                est = TRUE;
+            if (again)
+                hit[n] = (hit[n] * (100 - prev[n - 1]) + 50) / 100;
+            /* gulpum(): too large, too full, or something in the way */
+            if (use.aatyp == AT_ENGL
+                && (u.uswallow || u.uhunger >= 1500
+                    || !engulf_target(&youmonst, mon)))
+                hit[n] = 0;
         }
         form_attk = &use;
         form_mask = mask;
@@ -1116,6 +1265,9 @@ boolean fire;
         obj->owt = (unsigned) (stack_wt / (unsigned) obj->quan);
     range = wh_throw_range(obj, (boolean) (obj == uwep && obj->otyp == AKLYS),
                            &urange);
+    /* boomhit(): two squares straight on, then it curves away and comes back */
+    if (obj->otyp == BOOMERANG && !Underwater)
+        range = 2;
     if (dist > range) {
         obj->owt = stack_wt;
         put_fail(b, "outOfRange");
@@ -1184,8 +1336,6 @@ boolean fire;
         return;
     }
     impaired = (Confusion || Stunned) ? TRUE : FALSE; /* counted in aim() */
-    if (obj->otyp == BOOMERANG || how == 2)
-        est = TRUE;
     most = volley ? limit : 1;
     if ((long) most > obj->quan)
         most = (int) obj->quan;
@@ -1205,6 +1355,8 @@ boolean fire;
         NOTE("slips");
     if (impaired)
         NOTE("impaired");
+    if (obj->otyp == POT_OIL && obj->lamplit && dist < 2)
+        NOTE("burnsYou"); /* the hero stands in the flames too */
     if (mon->mpeaceful)
         NOTE("peaceful");
 #undef NOTE
@@ -1336,9 +1488,20 @@ const char *json;
         o = addinv(o);
         eb_printf(b, ",\"inv\":\"%c\"", o->invlet);
     }
+    if (q_int(json, "know", 0L)) {
+        int k;
+
+        for (k = bases[POTION_CLASS]; k < bases[POTION_CLASS + 1]; k++)
+            objects[k].oc_name_known = (q_int(json, "know", 0L) > 0L) ? 1 : 0;
+    }
+    if (q_int(json, "nothing", 0L)) /* a small form carries little */
+        while (invent)
+            useupall(invent);
     q_str(json, "form", name, (int) sizeof name);
     if (name[0] && (pm = name_to_mon(name)) >= LOW_PM)
         (void) polymon(pm);
+    if (q_int(json, "telepathy", 0L))
+        HTelepat |= FROMOUTSIDE; /* a form without eyes needs it to have a target */
     if (q_int(json, "stun", -1L) >= 0L)
         HStun = q_int(json, "stun", 0L);
     if (q_int(json, "confused", -1L) >= 0L)
@@ -1420,6 +1583,7 @@ int n;
             otmp->blessed = obj->blessed, otmp->cursed = obj->cursed;
             otmp->oeroded = obj->oeroded, otmp->oeroded2 = obj->oeroded2;
             otmp->opoisoned = 0;
+            otmp->dknown = obj->dknown;
             otmp->known = obj->known, otmp->bknown = obj->bknown;
             otmp->owt = weight(otmp);
             thrownobj = otmp;
