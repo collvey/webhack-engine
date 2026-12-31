@@ -20,6 +20,23 @@ async function dbg(line) {
   for (let i = 0; i < 6 && req()?.kind === 'PROMPT_YN'; i++) await s.send(JSON.stringify({ v: 1, type: 'RESP', kind: 'PROMPT_YN', corr: req().id, ch: 'y' }));
   return said(n);
 }
+{ // the overview in Chinese: its lists and sentences have Chinese marks
+  const z = new Session({ WH_ROLE: 'priest', WH_NAME: 'T', WH_SEED: '3', WH_LANG: 'zh-CN' });
+  await z.start();
+  for (const line of ['char god on', 'map all', 'light on', 'level oracle']) {
+    await z.send('a ' + JSON.stringify({ a: 'debug', line }));
+    for (let i = 0; i < 6; i++) {
+      const r = z.lastBatch.findLast((e) => e.type === 'REQ');
+      if (r?.kind !== 'PROMPT_YN') break;
+      await z.send(JSON.stringify({ v: 1, type: 'RESP', kind: 'PROMPT_YN', corr: r.id, ch: 'y' }));
+    }
+  }
+  const from = z.events.length;
+  await z.send('a {"a":"cmd","ext":"overview"}');
+  const lines = z.events.slice(from).filter((e) => e.kind === 'MESSAGE').map((e) => e.data.text);
+  check('the overview: a list has 、 and no English mark', lines.some((l) => l.includes('、')) && !lines.some((l) => /[,.]/.test(l)), JSON.stringify(lines));
+  await z.close();
+}
 check('the start of a game is no page', s.events.filter((e) => e.kind === 'MESSAGE').every((e) => !e.data.page));
 for (const l of ['char god on', 'mon kill all', 'identify', 'item add potion of booze', 'item add scroll of light', 'identify']) await dbg(l);
 let n = s.events.length;
