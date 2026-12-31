@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * LOOKAT "objs": every object on a square the hero sees, top first; nothing
- * for a square that is only remembered.
+ * LOOKAT "objs" and "under" (protocol/look.md): every object on a square, top first, also on one that has gone out of
+ * sight; and the stairs or the trap they lie on. Nothing where the hero cannot know.
  *
  *   test/native/build.sh && node test/native/lookat-pile.test.mjs
  */
@@ -62,12 +62,22 @@ check('each with its glyph, type, class and count', l.objs?.every((o) => o.g > 0
 const empty = await look(away.x + Math.sign(h.x - away.x), h.y);
 check('bare floor has no list', empty.k === 'terrain' && empty.objs === undefined, JSON.stringify(empty));
 
-// out of sight: the map remembers the top one, and that is all the answer has
-const far = [...g.cells.values()].length && (await dbg('map'), await s.type('s'), [...new Game(s.events).cells.values()].filter((c) => c.ch === '.' && Math.abs(c.x - h.x) > 25)[0]);
+check('and the stairs under them', l.seen === true && l.under?.length === 1 && l.under[0].k === 'terrain' && /staircase/.test(l.under[0].n), JSON.stringify(l.under));
+
+// a trap with a thing on it
+await dbg(`tp ${away.x} ${away.y}`);
+await put('candle');
+await dbg(`tp ${h.x} ${h.y}`);
+await dbg(`trap ${away.x} ${away.y} bear trap`);
+l = await look(away.x, away.y);
+check('a known trap under an object is told', l.objs?.length === 1 && l.under?.some((u) => u.k === 'trap' && /bear trap/.test(u.n)), JSON.stringify(l));
+
+// out of sight: what the hero saw there
+const far = (await dbg('map'), await s.type('s'), [...new Game(s.events).cells.values()].filter((c) => c.ch === '.' && Math.abs(c.x - h.x) > 25)[0]);
 if (far) {
   await dbg(`tp ${far.x} ${far.y}`);
   l = await look(h.x, h.y);
-  check('remembered but out of sight: named, not listed', l.k === 'obj' && /scroll/.test(l.text) && l.objs === undefined, JSON.stringify(l));
+  check('out of sight: still all of them, said to be from memory', l.k === 'obj' && l.seen === false && l.objs?.length === 3 && l.under?.length === 1, JSON.stringify(l));
   await dbg(`tp ${away.x} ${away.y}`);
 } else check('a far floor square', false);
 
