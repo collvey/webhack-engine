@@ -2173,6 +2173,29 @@ emit_menu_begin(void)
     emit_event("MENU_BEGIN", buf);
 }
 
+/* What the hero knows of an object, for the marks on its slot (protocol/items.md).
+   Its name does not say it: "uncursed" is left out of the name of a thing whose
+   enchantment or charges are known (the option implicit_uncursed), and holy
+   water is not called blessed. Nothing here is more than doname() goes by. */
+static void
+item_facts(struct obj *o, char *buf, int size)
+{
+    buf[0] = '\0';
+    if (Hallucination)
+        return;
+    /* a priest sees it (xname() marks it known as soon as the thing is seen) */
+    if (o->oclass != COIN_CLASS
+        && (o->bknown || (Role_if(PM_PRIEST) && !Blind && o->dknown)))
+        snprintf(eos(buf), size - strlen(buf), ",\"buc\":\"%s\"",
+                 o->cursed ? "cursed" : o->blessed ? "blessed" : "uncursed");
+    if (o->known && objects[o->otyp].oc_charged
+        && (o->oclass == WEAPON_CLASS || is_weptool(o)
+            || o->oclass == ARMOR_CLASS || o->oclass == RING_CLASS))
+        snprintf(eos(buf), size - strlen(buf), ",\"spe\":%d", o->spe);
+    if (o->lamplit)
+        snprintf(eos(buf), size - strlen(buf), ",\"lit\":true");
+}
+
 static void
 emit_menu_item(int idx)
 {
@@ -2202,7 +2225,7 @@ emit_menu_item(int idx)
     /* "wt": the object's actual weight (owt) for object entries: the whole
        stack, a container with its contents (bag of holding rules applied).
        Omitted when the entry is not an object. */
-    char wt_str[96] = "";
+    char wt_str[160] = "";
     if (item->glyph != NO_GLYPH) {
         struct obj *mobj = menu_obj(&item->identifier);
         if (mobj) {
@@ -2217,6 +2240,8 @@ emit_menu_item(int idx)
                          ",\"unpaid\":%s,\"price\":%ld",
                          mobj->unpaid ? "true" : "false",
                          unpaid_cost(mobj, TRUE));
+            item_facts(mobj, eos(wt_str),
+                       (int) (sizeof(wt_str) - strlen(wt_str)));
         }
     }
 

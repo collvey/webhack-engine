@@ -1820,12 +1820,19 @@ static int pending_key;
 static char pending_ext[32];
 
 /*
- * LOOKAT "objs": every object lying on a square that shows an object, top
- * first, when the hero sees the square now. Left out (the client then has
- * the far-look text only) when the square is merely remembered, when what is
- * on top hides the rest (a boulder), and when the object shown is not the
- * one that lies there (a mimic, hallucination). The names are those of a
- * thing seen from afar: asking teaches the hero nothing.
+ * LOOKAT "objs" and "under" (protocol/look.md): what lies on a square that
+ * shows an object, top first, and what is under the things there (stairs, a
+ * trap the hero knows, an altar ...). Left out when what is on top hides the
+ * rest (a boulder), and when the object shown is not the one that lies there
+ * (a mimic, hallucination).
+ *
+ * Out of sight ("seen":false) it is what the hero saw there: a square whose
+ * picture still is the thing on top, and that has been in view before (seenv;
+ * an object only detected has not). When the top has changed since, nothing
+ * is told, as it is not known.
+ *
+ * The names are those of a thing seen from afar: asking teaches the hero
+ * nothing.
  */
 static void
 json_floor_objs(b, x, y, glyph)
@@ -1833,14 +1840,18 @@ struct jb *b;
 int x, y, glyph;
 {
     struct obj *o = level.objects[x][y];
+    struct trap *t;
+    const char *key, *feat;
+    char fbuf[BUFSZ];
+    boolean seen = !Blind && cansee(x, y);
     int n = 0;
 
-    if (!o || Blind || Hallucination || u.uswallow || !cansee(x, y)
+    if (!o || Hallucination || u.uswallow || (!seen && !levl[x][y].seenv)
         || covers_objects(x, y) || o->otyp == BOULDER
         || (!glyph_is_object(glyph) && !glyph_is_statue(glyph))
         || obj_to_glyph(o, rn2_on_display_rng) != glyph)
         return;
-    jb_put(b, ",\"objs\":[");
+    jb_printf(b, ",\"seen\":%s,\"objs\":[", seen ? "true" : "false");
     for (; o; o = o->nexthere) {
         jb_printf(b, "%s{\"id\":%u,\"g\":%d,\"otyp\":%d,\"c\":%d,\"q\":%ld,"
                      "\"n\":",
@@ -1848,6 +1859,29 @@ int x, y, glyph;
                   obj_to_glyph(o, rn2_on_display_rng), o->otyp,
                   (int) o->oclass, o->quan);
         jb_str(b, distant_name(o, doname));
+        jb_put(b, "}");
+    }
+    jb_put(b, "],\"under\":[");
+    n = 0;
+    t = t_at(x, y);
+    if (t && t->tseen) {
+        jb_printf(b, "{\"k\":\"trap\",\"g\":%d,\"cm\":%d,\"n\":",
+                  trap_to_glyph(t, rn2_on_display_rng),
+                  trap_to_defsym(t->ttyp));
+        jb_str(b, _(defsyms[trap_to_defsym(t->ttyp)].explanation));
+        jb_put(b, "}");
+        n++;
+    }
+    /* the ground itself, when it is more than ground */
+    key = terrain_key(x, y);
+    if (levl[x][y].seenv && strcmp(key, "floor") && strcmp(key, "corridor")
+        && strcmp(key, "doorway") && strcmp(key, "air")
+        && (feat = dfeature_at(x, y, fbuf)) != 0) {
+        int g = back_to_glyph(x, y);
+
+        jb_printf(b, "%s{\"k\":\"terrain\",\"g\":%d,\"cm\":%d,\"n\":",
+                  n ? "," : "", g, glyph_is_cmap(g) ? glyph_to_cmap(g) : -1);
+        jb_str(b, _(feat));
         jb_put(b, "}");
     }
     jb_put(b, "]");
