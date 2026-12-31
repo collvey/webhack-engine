@@ -209,7 +209,7 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
 
 // ---- a changed form: every attack it makes ------------------------------------------------
 for (const [form, mon, wield] of [['vampire', 'soldier ant', ''], ['owlbear', 'soldier ant', ''], ['jaguar', 'jackal', ''], ['fire giant', 'soldier ant', '+1 long sword'], ['winter wolf', 'soldier ant', ''], ['cobra', 'soldier ant', ''],
-  ['ettin', 'soldier ant', '+0 mace'], ['salamander', 'jackal', '+0 trident'], ['troll', 'soldier ant', ''], ['cockatrice', 'jackal', '']]) {
+  ['ettin', 'soldier ant', '+0 mace'], ['ettin', 'soldier ant', '+0 two-handed sword'], ['salamander', 'jackal', '+0 trident'], ['troll', 'soldier ant', ''], ['cockatrice', 'jackal', '']]) {
   const g = await game('valkyrie');
   await g.ask({ setup: 1, dx: 3, dy: 0, form });
   const at = await g.arrange(1, 0, { mon, ...(wield ? { wield } : { barehanded: 1 }) });
@@ -221,6 +221,50 @@ for (const [form, mon, wield] of [['vampire', 'soldier ant', ''], ['owlbear', 's
     const real = r.ssum / n, told = e.attacks.reduce((t, a) => t + (a.hit / 100) * (a.davg / 10), 0), most = e.attacks.reduce((t, a) => t + a.dmax, 0);
     check(`as a ${form} vs ${mon}: ${told.toFixed(2)} a turn on average, really ${real.toFixed(2)}; at most ${most}, really ${r.smax}`, Math.abs(real - told) <= Math.max(0.2, real * 0.05) && r.smax <= most);
   } else check('a cockatrice\'s touch turns to stone', e.effects?.includes('stone'), JSON.stringify(e.effects));
+  await g.s.close();
+}
+
+// ---- forms that swallow or burst, potions, a boomerang ---------------------------------------
+for (const [form, mon, sample] of [['fog cloud', 'jackal', true], ['fire vortex', 'jackal', true], ['ice vortex', 'winter wolf', true], ['energy vortex', 'soldier ant', true], ['ochre jelly', 'jackal', true], ['trapper', 'jackal', false], ['yellow light', 'jackal', false], ['freezing sphere', 'jackal', false]]) {
+  const g = await game('valkyrie');
+  await g.ask({ setup: 1, dx: 3, dy: 0, form, telepathy: 1 });
+  const at = await g.arrange(1, 0, { mon, barehanded: 1 });
+  const q = { kind: 'melee', x: at.x, y: at.y }, e = await g.ask(q);
+  if (!e.ok) { check(`as a ${form}: answered`, false, JSON.stringify(e)); await g.s.close(); continue; }
+  check(`as a ${form}: exact, not "about"`, e.est === false, JSON.stringify(e.attacks) + JSON.stringify(e.effects));
+  if (sample) {
+    const n = 20000, r = await g.ask({ ...q, sample: n }), real = r.ssum / n, told = e.attacks.reduce((t, a) => t + (a.hit / 100) * (a.davg / 10), 0);
+    check(`as a ${form} vs ${mon}: ${told.toFixed(2)} a turn, really ${real.toFixed(2)}`, Math.abs(real - told) <= Math.max(0.2, real * 0.05));
+  }
+  if (form === 'trapper') check('a trapper digests', e.effects.includes('digest'));
+  if (form === 'yellow light') check('a yellow light blinds', e.effects.includes('blinds') && e.attacks[0].dmax === 0);
+  if (form === 'freezing sphere') check('a freezing sphere: 4d6', e.attacks[0].dmin === 4 && e.attacks[0].dmax === 24);
+  await g.s.close();
+}
+{
+  const g = await game('valkyrie');
+  const potion = async (carry, mon, sample = true) => {
+    const at = await g.arrange(2, 0, { mon, carry }), q = { kind: 'throw', inv: at.inv, x: at.x, y: at.y };
+    const e = await g.ask(q);
+    if (sample) {
+      const n = 30000, r = await g.ask({ ...q, sample: n }), real = r.ssum / n, told = (e.hit / 100) * (e.davg / 10);
+      check(`${carry} at a ${mon}: ${told.toFixed(2)} on average, really ${real.toFixed(2)}; at most ${e.dmax}, really ${r.smax}`, Math.abs(real - told) <= Math.max(0.12, real * 0.05) && r.smax === e.dmax);
+    }
+    return e;
+  };
+  const at0 = await g.arrange(2, 0, { mon: 'jackal', carry: 'uncursed potion of acid' });
+  await g.ask({ setup: 1, dx: 2, dy: 0, keep: 1, know: -1 });
+  const blank = await g.ask({ kind: 'throw', inv: at0.inv, x: at0.x, y: at0.y });
+  check('a potion not known: "about", and nothing told of it', blank.est && blank.dmax === 1 && !blank.effects.length, JSON.stringify(blank));
+  await g.ask({ setup: 1, dx: 2, dy: 0, know: 1 });
+  check('acid', (await potion('uncursed potion of acid', 'jackal')).est === false);
+  await potion('cursed potion of acid', 'jackal'); await potion('blessed potion of acid', 'soldier ant'); await potion('uncursed potion of acid', 'acid blob');
+  await potion('blessed potion of water', 'kobold zombie'); await potion('blessed potion of water', 'jackal'); await potion('uncursed potion of water', 'iron golem');
+  check('sleeping', (await potion('uncursed potion of sleeping', 'jackal')).effects.includes('sleeps'));
+  check('healing heals it', (await potion('uncursed potion of healing', 'jackal', false)).effects.includes('heals'));
+  const boom = async (n) => { const at = await g.arrange(n, 0, { mon: 'jackal', carry: 'uncursed +0 boomerang' }); return g.ask({ kind: 'throw', inv: at.inv, x: at.x, y: at.y }); };
+  const near = await boom(2), far = await boom(3);
+  check('a boomerang reaches two squares straight on, no further', near.ok && near.est === false && !far.ok && far.why === 'outOfRange' && far.range === 2, JSON.stringify(far));
   await g.s.close();
 }
 

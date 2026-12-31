@@ -2233,4 +2233,65 @@ struct monst *mon; /* if null, hero assumed */
     return (struct obj *) 0;
 }
 
+/* [WebHack] What an artifact adds to a blow, for the client: spec_abon(),
+   spec_dbon() and artifact_hit(), as JSON (protocol/items.md, "art"). */
+void
+wh_artifact_facts(otmp, buf)
+struct obj *otmp;
+char *buf;
+{
+    static const struct {
+        unsigned long spfx, mtype;
+        const char *whom;
+    } banes[] = { { SPFX_DCLAS, S_DRAGON, "dragons" },
+                  { SPFX_DCLAS, S_OGRE, "ogres" },
+                  { SPFX_DCLAS, S_TROLL, "trolls" },
+                  { SPFX_DFLAG2, M2_ELF, "elves" },
+                  { SPFX_DFLAG2, M2_ORC, "orcs" },
+                  { SPFX_DFLAG2, M2_DEMON, "demons" },
+                  { SPFX_DFLAG2, M2_WERE, "weres" },
+                  { SPFX_DFLAG2, M2_GIANT, "giants" },
+                  { SPFX_DFLAG2, M2_UNDEAD, "undead" } };
+    const struct artifact *art = get_artifact(otmp);
+    const char *whom = 0, *fx = 0;
+    int i;
+
+    *buf = '\0';
+    if (!art || (art->attk.adtyp == AD_PHYS && !art->attk.damn && !art->attk.damd))
+        return;
+    if (!(art->spfx & (SPFX_DBONUS | SPFX_ATTK)))
+        whom = "all";
+    else if (art->spfx & SPFX_DALIGN)
+        whom = "crossaligned";
+    else if (art->spfx & SPFX_ATTK)
+        whom = art->attk.adtyp == AD_FIRE ? "notFire"
+               : art->attk.adtyp == AD_COLD ? "notCold"
+               : art->attk.adtyp == AD_ELEC ? "notElec"
+               : art->attk.adtyp == AD_DRLI ? "notDrain" : "notMagic";
+    for (i = 0; !whom && i < SIZE(banes); i++)
+        if ((art->spfx & banes[i].spfx) && art->mtype == banes[i].mtype)
+            whom = banes[i].whom;
+    if (!whom)
+        return;
+    if (otmp->oartifact == ART_MAGICBANE)
+        fx = "magicbane";
+    else if (otmp->oartifact == ART_TSURUGI_OF_MURAMASA)
+        fx = "bisect";
+    else if (art->spfx & SPFX_BEHEAD)
+        fx = "behead";
+    else if (art->spfx & SPFX_DRLI)
+        fx = "drain";
+    else if (otmp->oartifact == ART_CLEAVER)
+        fx = "cleave";
+    /* "dmg" 0: as much again as the blow itself; Grimtooth hurts everybody
+       more and only elves are easier to hit (spec_dbon()) */
+    Sprintf(buf, "{\"hit\":%d,\"dmg\":%d,\"vs\":\"%s\"", (int) art->attk.damn,
+            (int) art->attk.damd, whom);
+    if (otmp->oartifact == ART_GRIMTOOTH)
+        Strcat(buf, ",\"dmgVs\":\"all\"");
+    if (fx)
+        Sprintf(eos(buf), ",\"fx\":\"%s\"", fx);
+    Strcat(buf, "}");
+}
+
 /*artifact.c*/
