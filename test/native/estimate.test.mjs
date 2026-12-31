@@ -55,6 +55,7 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
   const after = await g.ask({ state: 1 });
   check(`${label}: answered`, !!e && e.ok === true, e ? fmt(e) : 'no ESTIMATE event');
   if (!e?.ok) return e;
+  check(`${label}: the target's hit points, unhurt as it is`, e.hp === 20000 && e.max === 20000, `${e.hp}/${e.max}`);
   check(`${label}: asking twice gives the same answer`, JSON.stringify(e) === JSON.stringify(again));
   check(`${label}: asking leaves the game's dice and the world as they were`, before.rng === after.rng && before.world === after.world, `rng ${before.rng}/${after.rng}, world ${before.world}/${after.world}`);
   const r = await g.ask({ ...q, sample: SAMPLES });
@@ -85,6 +86,7 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
   at = await g.arrange(3, 0, {});
   const far = await g.ask({ kind: 'melee', x: at.x, y: at.y });
   check('melee at a square with no monster: not available, with the reason', far.ok === false && far.why === 'noTarget', JSON.stringify(far));
+  check('no monster there: no hit points told', far.hp === undefined && far.max === undefined);
   at = await g.arrange(3, 0, { mon: 'jackal' });
   const reach = await g.ask({ kind: 'melee', x: at.x, y: at.y });
   check('melee at a monster three squares away: notAdjacent', reach.ok === false && reach.why === 'notAdjacent', JSON.stringify(reach));
