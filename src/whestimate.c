@@ -1494,6 +1494,9 @@ const char *json;
         for (k = bases[POTION_CLASS]; k < bases[POTION_CLASS + 1]; k++)
             objects[k].oc_name_known = (q_int(json, "know", 0L) > 0L) ? 1 : 0;
     }
+    if (q_int(json, "nothing", 0L)) /* a small form carries little */
+        while (invent)
+            useupall(invent);
     q_str(json, "form", name, (int) sizeof name);
     if (name[0] && (pm = name_to_mon(name)) >= LOW_PM)
         (void) polymon(pm);

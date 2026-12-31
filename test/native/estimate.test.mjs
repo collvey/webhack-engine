@@ -211,7 +211,7 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
 for (const [form, mon, wield] of [['vampire', 'soldier ant', ''], ['owlbear', 'soldier ant', ''], ['jaguar', 'jackal', ''], ['fire giant', 'soldier ant', '+1 long sword'], ['winter wolf', 'soldier ant', ''], ['cobra', 'soldier ant', ''],
   ['ettin', 'soldier ant', '+0 mace'], ['ettin', 'soldier ant', '+0 two-handed sword'], ['salamander', 'jackal', '+0 trident'], ['troll', 'soldier ant', ''], ['cockatrice', 'jackal', '']]) {
   const g = await game('valkyrie');
-  await g.ask({ setup: 1, dx: 3, dy: 0, form });
+  await g.ask({ setup: 1, dx: 3, dy: 0, form, nothing: 1 });
   const at = await g.arrange(1, 0, { mon, ...(wield ? { wield } : { barehanded: 1 }) });
   const q = { kind: 'melee', x: at.x, y: at.y }, before = await g.ask({ state: 1 });
   const e = await g.ask(q), after = await g.ask({ state: 1 });
@@ -227,7 +227,7 @@ for (const [form, mon, wield] of [['vampire', 'soldier ant', ''], ['owlbear', 's
 // ---- forms that swallow or burst, potions, a boomerang ---------------------------------------
 for (const [form, mon, sample] of [['fog cloud', 'jackal', true], ['fire vortex', 'jackal', true], ['ice vortex', 'winter wolf', true], ['energy vortex', 'soldier ant', true], ['ochre jelly', 'jackal', true], ['trapper', 'jackal', false], ['yellow light', 'jackal', false], ['freezing sphere', 'jackal', false]]) {
   const g = await game('valkyrie');
-  await g.ask({ setup: 1, dx: 3, dy: 0, form, telepathy: 1 });
+  await g.ask({ setup: 1, dx: 3, dy: 0, form, nothing: 1, telepathy: 1 });
   const at = await g.arrange(1, 0, { mon, barehanded: 1 });
   const q = { kind: 'melee', x: at.x, y: at.y }, e = await g.ask(q);
   if (!e.ok) { check(`as a ${form}: answered`, false, JSON.stringify(e)); await g.s.close(); continue; }
