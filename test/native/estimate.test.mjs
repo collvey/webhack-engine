@@ -190,6 +190,62 @@ async function compare(g, label, q, { reachBoth = true } = {}) {
   await g.s.close();
 }
 
+// ---- artifacts: what they add is rolled anew every blow, and is part of the numbers -------
+{
+  const g = await game('valkyrie');
+  await g.ask({ setup: 1, dx: 3, dy: 0, level: 5 });
+  for (const [wield, mon] of [['blessed +0 Excalibur', 'jackal'], ['+0 Frost Brand', 'soldier ant'], ['+0 Frost Brand', 'winter wolf'], ['+1 Mjollnir', 'soldier ant'], ['+0 Grayswandir', 'human zombie'],
+    ['+0 Dragonbane', 'baby red dragon'], ['+0 Stormbringer', 'owlbear'], ['+0 Magicbane', 'owlbear'], ['+4 Magicbane', 'jackal'], ['+0 Snickersnee', 'jackal'], ['+0 Cleaver', 'jackal']]) {
+    const at = await g.arrange(1, 0, { mon, wield });
+    const e = await compare(g, `melee, ${wield} vs ${mon}`, { kind: 'melee', x: at.x, y: at.y }, { reachBoth: false });
+    check(`${wield}: exact, not "about"`, e.est === false && e.effects.length === 0, JSON.stringify(e));
+  }
+  let at = await g.arrange(1, 0, { mon: 'jackal', wield: '+0 Vorpal Blade' });
+  check('the Vorpal Blade may behead a jackal', (await g.ask({ kind: 'melee', x: at.x, y: at.y })).effects.includes('behead'));
+  at = await g.arrange(1, 0, { mon: 'acid blob', wield: '+0 Vorpal Blade' });
+  check('and not a blob', !(await g.ask({ kind: 'melee', x: at.x, y: at.y })).effects.includes('behead'));
+  await g.s.close();
+}
+
+// ---- a changed form: every attack it makes ------------------------------------------------
+for (const [form, mon, wield] of [['vampire', 'soldier ant', ''], ['owlbear', 'soldier ant', ''], ['jaguar', 'jackal', ''], ['fire giant', 'soldier ant', '+1 long sword'], ['winter wolf', 'soldier ant', ''], ['cobra', 'soldier ant', ''],
+  ['ettin', 'soldier ant', '+0 mace'], ['salamander', 'jackal', '+0 trident'], ['troll', 'soldier ant', ''], ['cockatrice', 'jackal', '']]) {
+  const g = await game('valkyrie');
+  await g.ask({ setup: 1, dx: 3, dy: 0, form });
+  const at = await g.arrange(1, 0, { mon, ...(wield ? { wield } : { barehanded: 1 }) });
+  const q = { kind: 'melee', x: at.x, y: at.y }, before = await g.ask({ state: 1 });
+  const e = await g.ask(q), after = await g.ask({ state: 1 });
+  check(`as a ${form}: answered, nothing changed by asking`, e.ok && before.rng === after.rng && before.world === after.world, JSON.stringify(e.attacks ?? e));
+  if (e.ok && form !== 'cockatrice') {
+    const n = 20000, r = await g.ask({ ...q, sample: n });
+    const real = r.ssum / n, told = e.attacks.reduce((t, a) => t + (a.hit / 100) * (a.davg / 10), 0), most = e.attacks.reduce((t, a) => t + a.dmax, 0);
+    check(`as a ${form} vs ${mon}: ${told.toFixed(2)} a turn on average, really ${real.toFixed(2)}; at most ${most}, really ${r.smax}`, Math.abs(real - told) <= Math.max(0.2, real * 0.05) && r.smax <= most);
+  } else check('a cockatrice\'s touch turns to stone', e.effects?.includes('stone'), JSON.stringify(e.effects));
+  await g.s.close();
+}
+
+// ---- a hero who cannot go straight -----------------------------------------------------------
+{
+  const g = await game('valkyrie');
+  let at = await g.arrange(2, 0, { mon: 'jackal', carry: 'uncursed +0 dagger' });
+  const q = { kind: 'throw', inv: at.inv, x: at.x, y: at.y };
+  const sure = await g.ask(q);
+  await g.ask({ setup: 1, dx: 2, dy: 0, keep: 1, confused: 100 });
+  const confused = await g.ask(q);
+  await g.ask({ setup: 1, dx: 2, dy: 0, keep: 1, confused: 0, stun: 100 });
+  const stunned = await g.ask(q);
+  check('confused: one throw in five goes any of eight ways; stunned: every one', Math.abs(confused.hit - sure.hit * 0.825) <= 1 && Math.abs(stunned.hit - sure.hit / 8) <= 1 && confused.notes.includes('impaired') && !confused.est, `${sure.hit}/${confused.hit}/${stunned.hit}`);
+  at = await g.arrange(1, 0, { mon: 'jackal' });
+  const melee = await g.ask({ kind: 'melee', x: at.x, y: at.y });
+  await g.ask({ setup: 1, dx: 1, dy: 0, keep: 1, stun: 0 });
+  const steady = await g.ask({ kind: 'melee', x: at.x, y: at.y });
+  check('stunned in melee: the blow goes where there is room to go', melee.hit < steady.hit && melee.hit >= Math.floor(steady.hit / 8) && melee.notes.includes('impaired'), `${steady.hit}/${melee.hit}`);
+  at = await g.arrange(1, 0, { mon: 'jackal', carry: '9 loadstones' });
+  const heavy = await g.ask({ kind: 'melee', x: at.x, y: at.y });
+  check('too heavily loaded to fight: said', heavy.ok === false && heavy.why === 'overloaded', JSON.stringify(heavy));
+  await g.s.close();
+}
+
 // ---- what the hero has not learned -------------------------------------------------
 {
   const g = await game('valkyrie');
