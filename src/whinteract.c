@@ -557,6 +557,22 @@ struct trap *t;
     }
 }
 
+/* The trap that holds monster m where the hero can work on it with #untrap:
+   a bear trap or a web is taken off it (disarm_holdingtrap), out of a pit it
+   is pulled (help_monster_out).  Far-look tells the player as much ("trapped
+   in ..."), and untrap() acts only on a trap the hero knows. */
+static struct trap *
+trap_holding(m)
+struct monst *m;
+{
+    struct trap *t;
+
+    if (!m->mtrapped || u.utrap || (t = t_at(m->mx, m->my)) == 0 || !t->tseen)
+        return (struct trap *) 0;
+    return (t->ttyp == BEAR_TRAP || t->ttyp == WEB || is_pit(t->ttyp))
+               ? t : (struct trap *) 0;
+}
+
 static void
 json_trap(b, t)
 struct jb *b;
@@ -705,7 +721,7 @@ struct jb *b;
     struct monst *m;
     enum adjkind k;
     struct acts a;
-    struct trap *t;
+    struct trap *t, *held;
 
     jb_put(b, "\"adj\":[");
     for (d = 0; d < 8; d++) {
@@ -767,6 +783,10 @@ struct jb *b;
         default:
             break;
         }
+        /* a remembered or sensed glyph has no monster here (m is null) */
+        held = m ? trap_holding(m) : (struct trap *) 0;
+        if (held)
+            act_add(&a, "untrap");
         act_add(&a, "look");
         if (!first)
             jb_put(b, ",");
@@ -797,6 +817,16 @@ struct jb *b;
                       m->mleashed ? "true" : "false",
                       (k == AK_PET && !which_armor(m, W_SADDLE)
                        && can_saddle(m)) ? "true" : "false");
+        }
+        /* protocol/held.md */
+        if (held) {
+            jb_printf(b, "\"held\":{\"t\":%d,\"n\":", held->ttyp);
+            jb_str(b, _(defsyms[trap_to_defsym(held->ttyp)].explanation));
+            /* pulling it out of a pit is touching it, with bare hands */
+            if (is_pit(held->ttyp) && !uarmg && !Hallucination
+                && touch_petrifies(m->data))
+                jb_put(b, ",\"stone\":true");
+            jb_put(b, "},");
         }
         jb_acts(b, &a);
         jb_put(b, "}");
