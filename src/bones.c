@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "lev.h"
+#include "whnote.h"
 
 extern char bones[]; /* from files.c */
 #ifdef MFLOPPY
@@ -342,9 +343,10 @@ can_make_bones()
                 return FALSE;
     }
 
-    if (depth(&u.uz) <= 0                 /* bulletproofing for endgame */
-        || (!rn2(1 + (depth(&u.uz) >> 2)) /* fewer ghosts on low levels */
-            && !wizard))
+    /* protocol/hall.md: a hero who is gone for good always leaves a grave
+       where the level can have one (stock: never above level 4, and by luck
+       below). Not on the first level, which is made before a game begins. */
+    if (depth(&u.uz) <= 1)
         return FALSE;
     /* don't let multiple restarts generate multiple copies of objects
        in bones files */
@@ -382,7 +384,8 @@ struct obj *corpse;
                 else
                     pline(_("Cannot unlink old bones."));
             }
-        }
+        } else if (delete_bonesfile(&u.uz))
+            goto make_bones; /* the client keeps the older ones */
         /* compression can change the file's name, so must
            wait until after any attempt to delete this file */
         compress_bonesfile();
@@ -574,6 +577,7 @@ struct obj *corpse;
     bclose(fd);
     commit_bonesfile(&u.uz);
     compress_bonesfile();
+    wh_grave_left(bones);
 }
 
 int
@@ -670,6 +674,7 @@ getbones()
             return ok;
         }
     }
+    wh_grave_found(bones, ok);
     if (!delete_bonesfile(&u.uz)) {
         /* When N games try to simultaneously restore the same
          * bones file, N-1 of them will fail to delete it

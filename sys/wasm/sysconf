@@ -11,3 +11,7 @@ EXPLORERS=*
 
 # Options
 OPTIONS=windowtype:headless,number_pad:0
+
+# One player: every game counts, not the best three of each role
+PERSMAX=100
+ENTRYMAX=100
