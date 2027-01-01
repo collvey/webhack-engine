@@ -563,6 +563,64 @@ wh_game_end(int how)
     emit_event("GAME_END", buf);
 }
 
+/* protocol/hall.md. LAST_WORD, then a yes/no question: y (the default) ends
+   the game for good, n ends it with nothing written. A client that goes back
+   to a save need not answer at all. */
+boolean
+wh_last_word(BOOLEAN_P grave)
+{
+    char buf[96];
+
+    snprintf(buf, sizeof buf, "{\"grave\":%s,\"mode\":\"%s\"}",
+             (grave && !wizard) ? "true" : "false",
+             wizard ? "debug" : discover ? "explore" : "normal");
+    emit_event("LAST_WORD", buf);
+    return (boolean) (yn_function(_("Is this the end?"), ynchars, 'y') != 'n');
+}
+
+static char g_grave_left[64];
+
+void
+wh_grave_left(const char *file)
+{
+    strncpy(g_grave_left, file, sizeof g_grave_left - 1);
+}
+
+/* GAME_SCORE: what the game came to, once it is over for good */
+void
+wh_game_score(int how)
+{
+    char cause[BUFSZ], ecause[BUFSZ * 3], efile[80], buf[BUFSZ * 3 + 400];
+
+    formatkiller(cause, sizeof cause, how, TRUE);
+    json_escape(cause, ecause, sizeof ecause);
+    json_escape(g_grave_left, efile, sizeof efile);
+    snprintf(buf, sizeof buf,
+             "{\"points\":%ld,\"cause\":\"%s\",\"grave\":\"%s\",\"dnum\":%d,"
+             "\"dlevel\":%d,\"depth\":%d,\"deepest\":%d,\"turns\":%ld,"
+             "\"realtime\":%ld,\"mode\":\"%s\"}",
+             (long) u.urexp, ecause, efile, (int) u.uz.dnum,
+             (int) u.uz.dlevel, (int) depth(&u.uz),
+             (int) deepest_lev_reached(FALSE), (long) moves,
+             (long) urealtime.realtime,
+             wizard ? "debug" : discover ? "explore" : "normal");
+    emit_event("GAME_SCORE", buf);
+}
+
+/* GRAVE: a level has come from what an earlier hero left behind; usable is
+   false when the file could not be read (another version) and is gone */
+void
+wh_grave_found(const char *file, BOOLEAN_P usable)
+{
+    char efile[80], buf[200];
+
+    json_escape(file, efile, sizeof efile);
+    snprintf(buf, sizeof buf,
+             "{\"file\":\"%s\",\"usable\":%s,\"turn\":%ld}", efile,
+             usable ? "true" : "false", (long) moves);
+    emit_event("GRAVE", buf);
+}
+
 /* WebHack#18: getpos() is waiting for a map position.  prompt is the question
    just shown ("Where do you want to center the cloud?"), goal what getpos()
    asks for, <x,y> the starting cursor, valid whether '$' can show the valid

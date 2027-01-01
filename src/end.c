@@ -1384,6 +1384,15 @@ int how;
         dump_everything(how, endtime);
     }
 
+    /* protocol/hall.md: the player may go back to the last save instead of
+       ending here. Nothing has been written yet: no bones, no score. */
+    if (how <= GENOCIDED && have_windows && !done_stopprint
+        && !wh_last_word(bones_ok)) {
+        dump_close_log();
+        exit_nhwindows((char *) 0);
+        nh_terminate(EXIT_SUCCESS);
+    }
+
     /* if pets will contribute to score, populate mydogs list now
        (bones creation isn't a factor, but pline() messaging is; used to
        be done even sooner, but we need it to come after dump_everything()
@@ -1463,6 +1472,8 @@ int how;
             ensure that it isn't used again */
         corpse = (struct obj *) 0;
     }
+    if (how != PANICKED)
+        wh_game_score(how);
 
     /* update gold for the rip output, which can't use hidden_gold()
        (containers will be gone by then if bones just got saved...) */
@@ -1659,6 +1670,11 @@ int how;
     topten(how, endtime);
     if (have_windows)
         exit_nhwindows((char *) 0);
+#ifdef __EMSCRIPTEN__
+    /* exit_nhwindows() stored the files before topten() wrote the score:
+       every game's list knew that game only */
+    wasm_sync_saves();
+#endif
 
     if (done_stopprint) {
         raw_print("");

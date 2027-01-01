@@ -62,6 +62,15 @@ extern void FDECL(wh_mon_died, (struct monst *));
    game is over. NOTE "mon-stoned": a monster the hero turned to stone. */
 extern void NDECL(wh_progress_emit);
 extern void FDECL(wh_game_end, (int));
+/* The end of a game that is for good, and what is left of it
+   (protocol/hall.md) */
+extern boolean FDECL(wh_last_word, (BOOLEAN_P));
+extern void FDECL(wh_game_score, (int));
+extern void FDECL(wh_grave_left, (const char *));
+extern void FDECL(wh_grave_found, (const char *, BOOLEAN_P));
+#ifdef __EMSCRIPTEN__
+extern void NDECL(wasm_sync_saves); /* main_wasm.c */
+#endif
 
 /* Things in flight and squares a detection shows (collvey/webhack-client#127,
    collvey/WebHack-Trailer#36). Nothing in the game changes.
