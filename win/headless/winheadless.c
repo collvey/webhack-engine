@@ -863,6 +863,41 @@ note_mons_hp(void)
     if (!g_map_dirty && mons_hp_sum() != g_mons_sent) g_map_dirty = 1;
 }
 
+/* What is under the thing shown on a square, or NO_GLYPH: nothing covers it, or the hero has not seen it. */
+static int
+under_glyph(int x, int y)
+{
+    int glyph = g_map[y][x].glyph;
+    struct trap *t;
+
+    if (glyph == NO_GLYPH || glyph_is_cmap(glyph)
+        || !(levl[x][y].seenv || wh_fullmap || (x == u.ux && y == u.uy)))
+        return NO_GLYPH;
+    t = t_at(x, y);
+    return (t && t->tseen) ? cmap_to_glyph(trap_to_defsym(t->ttyp)) : back_to_glyph(x, y);
+}
+
+/* A trap disarmed, found or set under an object, an altar gone from under one: the same thing is still on top, so the
+   map itself has not changed, but what it is drawn over has. */
+static unsigned long g_under_sent = 0;
+static unsigned long
+under_sum(void)
+{
+    unsigned long sum = 0;
+    int x, y;
+
+    if (!u.uswallow)
+        for (y = 0; y < ROWNO; y++)
+            for (x = 1; x < COLNO; x++)
+                sum = (sum * 31 + (unsigned long) under_glyph(x, y)) & 0xffffffffUL;
+    return sum;
+}
+static void
+note_under(void)
+{
+    if (!g_map_dirty && under_sum() != g_under_sent) g_map_dirty = 1;
+}
+
 /* MAP_FRAME "built" (protocol/buildings.md): the buildings on the squares the
  * map shows, as they stand and not as far as they have been seen.
  *   "walls": 21 rows of 80 characters, '.' or a base-32 digit;
@@ -918,16 +953,12 @@ wh_built_json(char *buf, int len)
     if (!u.uswallow)
         for (y = 0; y < ROWNO; y++)
             for (x = 1; x < COLNO; x++) {
-                int glyph = g_map[y][x].glyph, under;
-                struct trap *t;
+                int under = under_glyph(x, y);
 
-                if (glyph == NO_GLYPH || glyph_is_cmap(glyph)
-                    || !(levl[x][y].seenv || wh_fullmap || (x == u.ux && y == u.uy)))
+                if (under == NO_GLYPH)
                     continue;
                 if (len - pos < 40)
                     break;
-                t = t_at(x, y);
-                under = (t && t->tseen) ? cmap_to_glyph(trap_to_defsym(t->ttyp)) : back_to_glyph(x, y);
                 pos += snprintf(buf + pos, len - pos, "%s[%d,%d,%d]", n++ ? "," : "", x, y, under);
             }
     pos += snprintf(buf + pos, len - pos, "]}");
@@ -947,6 +978,7 @@ emit_map_frame_ex(int force)
     flush_moves();
     if (!g_map_dirty && !force) return;
     g_mons_sent = mons_hp_sum();
+    g_under_sent = under_sum();
     
     /* Build JSON for map frame with full cell data (char, color, special) */
     /* Format: {"width":80,"height":21,"cursor":{"x":X,"y":Y},"cells":[{"x":X,"y":Y,"glyph":N,"ch":"C","color":N,"special":N},...]} */
@@ -1833,6 +1865,7 @@ headless_getkey(void)
     flush_ray();
     flush_missile();
     note_mons_hp();
+    note_under();
     if (g_map_dirty) {
         emit_map_frame();
         g_cursor_dirty = 0;
@@ -2790,6 +2823,7 @@ headless_mark_synch(void)
      * Note: Primary emission now happens in nhgetch() before input.
      * mark_synch() is still called by NetHack in some cases. */
     note_mons_hp();
+    note_under();
     if (g_map_dirty) {
         emit_map_frame();
         g_cursor_dirty = 0;

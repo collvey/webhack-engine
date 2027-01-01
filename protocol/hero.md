@@ -30,6 +30,7 @@ left out, and when it is the only one, the property is left out too.
 | `luck`, `luckitem` | luck -13…13, and the part from a luck item |
 | `gods[]` | lawful, neutral, chaotic |
 | `anger`, `pray`, `prayed`, `odds`, `crowned` | the god's anger, prayer timeout, turns since the last prayer (-1 never, -2 unknown), chance in percent that a prayer works now, title given by the god 1–3 |
+| `hell` | the hero is in Gehennom: no prayer is heard there ([altar.md](altar.md)) |
 | `props[]` | `p`: the property (`include/prop.h`); `src`: `role`, `race`, `gained`, `form`, `item`; `by`: names of the items; `t`: turns left; `off`: held back by something; `lv`: 2 for very fast, or the gods' protection |
 | `lycan` | the creature the hero turns into |
 | `innate[]` | what role (0) and race (1) give: `[property, level, race]` |
