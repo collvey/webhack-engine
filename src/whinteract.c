@@ -489,6 +489,46 @@ struct wh_default *def;
  * INTERACT payload
  * ------------------------------------------------------------------------ */
 
+/* protocol/altar.md: whose altar it is, and what a sacrifice there comes to */
+static void
+json_altar(b, amsk, here)
+struct jb *b;
+int amsk;
+boolean here;
+{
+    aligntyp al = Amask2align(amsk & ~AM_SHRINE);
+    const char *why, *res = wh_offering(amsk, (struct obj *) 0, &why);
+
+    jb_put(b, "\"altar\":{\"god\":");
+    jb_str(b, align_gname(al));
+    jb_put(b, ",\"own\":");
+    jb_str(b, u_gname());
+    jb_printf(b, ",\"r\":\"%s\"", res);
+    if (!strcmp(res, "claim"))
+        jb_printf(b, ",\"odds\":%d", wh_claim_odds());
+    if (al == A_NONE)
+        jb_put(b, ",\"moloch\":true");
+    if ((amsk & AM_SHRINE) && (Is_astralevel(&u.uz) || Is_sanctum(&u.uz)))
+        jb_put(b, ",\"high\":true");
+    if (here && wh_claim_angers_priest())
+        jb_put(b, ",\"priest\":true");
+    jb_put(b, "}");
+}
+
+/* protocol/altar.md: what the sacrifice of this very corpse comes to */
+static void
+json_offering(b, o)
+struct jb *b;
+struct obj *o;
+{
+    const char *why,
+        *res = wh_offering((int) levl[u.ux][u.uy].altarmask, o, &why);
+
+    jb_printf(b, "\"r\":\"%s\"", res);
+    if (why)
+        jb_printf(b, ",\"why\":\"%s\"", why);
+}
+
 static void
 json_terrain(b, reach)
 struct jb *b;
@@ -535,6 +575,10 @@ boolean reach;
                                                ? S_corr
                                                : S_room].explanation));
     jb_printf(b, ",\"reach\":%s,", reach ? "true" : "false");
+    if (!strcmp(key, "altar")) {
+        json_altar(b, (int) levl[u.ux][u.uy].altarmask, TRUE);
+        jb_put(b, ",");
+    }
     jb_acts(b, &a);
     jb_put(b, "}");
 }
@@ -657,6 +701,12 @@ struct jb *b;
         jb_printf(b, "%s{\"l\":\"%c\",", first ? "" : ",",
                   (o->invlet == '"' || o->invlet == '\\') ? ' ' : o->invlet);
         json_food(b, o);
+        if (o->otyp == CORPSE && IS_ALTAR(levl[u.ux][u.uy].typ)
+            && !u.uswallow) {
+            jb_put(b, ",\"offer\":{");
+            json_offering(b, o);
+            jb_put(b, "}");
+        }
         jb_put(b, "}");
         first = 0;
     }
@@ -709,6 +759,11 @@ struct obj *o;
     if (o->oclass != COIN_CLASS && is_edible(o)) {
         jb_put(b, "\"eat\":{");
         json_food(b, o);
+        jb_put(b, "},");
+    }
+    if (corpse && IS_ALTAR(levl[u.ux][u.uy].typ)) {
+        jb_put(b, "\"offer\":{");
+        json_offering(b, o);
         jb_put(b, "},");
     }
     jb_acts(b, &a);
@@ -1008,7 +1063,7 @@ wh_interact_json()
     struct trap *t;
     struct engr *e;
     struct acts self;
-    const char *trouble;
+    const char *trouble, *how, *god;
     int odds;
     boolean reach = can_reach_floor(TRUE);
 
@@ -1077,6 +1132,14 @@ wh_interact_json()
     jb_printf(&b, ",\"odds\":%d", odds);
     /* how hungry: SATIATED 0, NOT_HUNGRY 1, HUNGRY 2, WEAK 3, FAINTING 4 ... */
     jb_printf(&b, ",\"hunger\":%d", (int) u.uhs);
+    /* to whom a prayer here goes (protocol/altar.md) */
+    how = wh_pray_to(&god);
+    jb_put(&b, ",\"god\":");
+    jb_str(&b, god);
+    jb_put(&b, ",\"own\":");
+    jb_str(&b, u_gname());
+    if (*how)
+        jb_printf(&b, ",\"praykind\":\"%s\"", how);
     jb_put(&b, "},");
 
     /* underfoot */
@@ -1954,6 +2017,19 @@ const char *json;
     jb_str(&b, text);
     if (isok(x, y))
         json_floor_objs(&b, x, y, glyph);
+    /* protocol/altar.md. As far-look has it: a mimic's altar is no different,
+       and on the Astral Plane one must stand beside it to tell whose it is */
+    if (isok(x, y) && glyph_is_cmap(glyph) && glyph_to_cmap(glyph) == S_altar
+        && !(Is_astralevel(&u.uz) && distu(x, y) > 2)) {
+        struct monst *m = m_at(x, y);
+
+        jb_put(&b, ",");
+        json_altar(&b, (m && has_mcorpsenm(m)
+                        && M_AP_TYPE(m) == M_AP_FURNITURE
+                        && m->mappearance == S_altar)
+                           ? (int) MCORPSENM(m)
+                           : (int) levl[x][y].altarmask, FALSE);
+    }
     jb_put(&b, "}");
     return b.p;
 }
@@ -2270,11 +2346,11 @@ boolean open;
     /* the soul: alignment, luck, prayer, the gods */
     jb_printf(&b, ",\"align\":%d,\"align0\":%d,\"record\":%d,\"luck\":%d,"
                   "\"luckitem\":%d,\"anger\":%d,\"pray\":%d,\"prayed\":%ld,"
-                  "\"odds\":%d,\"crowned\":%d,\"gods\":[",
+                  "\"odds\":%d,\"crowned\":%d,\"hell\":%s,\"gods\":[",
               (int) u.ualign.type, (int) u.ualignbase[A_ORIGINAL],
               u.ualign.record, (int) Luck, (int) u.moreluck, u.ugangr,
               u.ublesscnt, wh_prayed_ago(), wh_prayer_odds(),
-              (int) u.uevent.uhand_of_elbereth);
+              (int) u.uevent.uhand_of_elbereth, Inhell ? "true" : "false");
     for (i = 1; i >= -1; i--) {
         jb_put(&b, i < 1 ? "," : "");
         jb_str(&b, align_gname((aligntyp) i));

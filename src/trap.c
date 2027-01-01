@@ -4009,6 +4009,7 @@ struct trap *ttmp;
 boolean bury_it;
 {
     struct obj *otmp = mksobj(otyp, TRUE, FALSE);
+    xchar tx = ttmp->tx, ty = ttmp->ty;
 
     otmp->quan = cnt;
     otmp->owt = weight(otmp);
@@ -4025,10 +4026,10 @@ boolean bury_it;
             sellobj(otmp, ttmp->tx, ttmp->ty);
         stackobj(otmp);
     }
-    newsym(ttmp->tx, ttmp->ty);
-    if (u.utrap && ttmp->tx == u.ux && ttmp->ty == u.uy)
+    if (u.utrap && tx == u.ux && ty == u.uy)
         reset_utrap(TRUE);
     deltrap(ttmp);
+    newsym(tx, ty); /* after the trap is gone */
 }
 
 /* while attempting to disarm an adjacent trap, we've fallen into it */

@@ -12,6 +12,7 @@
 | `enhance` | how many skills `#enhance` would let the hero advance now: practised enough **and** enough free skill slots (`can_advance()`, `src/weapon.c`). `0` when there is none |
 | `prayed` | turns since the last prayer; `-1` none in this game; `-2` not known (a save from before this was kept) |
 | `odds` | the chance in percent that a prayer now is heard, and fixes `trouble` if there is one; `0`: it is sure to fail |
+| `god`, `own`, `praykind` | the god a prayer here goes to, the hero's own, and what is special about it: [altar.md](altar.md) |
 | `trouble` | the **major** trouble a prayer would fix, the worst one first; left out when there is none. The test is the one prayer itself uses (`in_trouble()`, `src/pray.c`) |
 
 `trouble` is one of:

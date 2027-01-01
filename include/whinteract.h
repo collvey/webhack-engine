@@ -49,6 +49,11 @@ extern struct permonst *FDECL(lookat, (int, int, char *, char *));
 
 /* pray.c, weapon.c: what the hero's own menu points out (protocol/self.md) */
 extern const char *NDECL(wh_major_trouble);
+/* sacrifices and prayers (protocol/altar.md) */
+extern const char *FDECL(wh_offering, (int, struct obj *, const char **));
+extern int NDECL(wh_claim_odds);
+extern boolean NDECL(wh_claim_angers_priest);
+extern const char *FDECL(wh_pray_to, (const char **));
 extern int NDECL(wh_skills_ready);
 /* pray.c: turns since the last prayer (-1 none yet, -2 not known: an old
    save), and the chance in percent that one now would be heard, -1 if that

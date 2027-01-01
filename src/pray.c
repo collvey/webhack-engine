@@ -2057,6 +2057,118 @@ boolean praying; /* false means no messages should be given */
     return !praying ? (boolean) (p_type == 3 && !Inhell) : TRUE;
 }
 
+/*
+ * What a sacrifice on an altar of this kind (its altarmask) would come to, by
+ * the rules of dosacrifice(): of an ordinary fresh corpse (otmp null), or of
+ * this very thing. The words are those of protocol/altar.md. Says nothing and
+ * changes nothing. *why: what is special about the thing, or null.
+ */
+const char *
+wh_offering(amsk, otmp, why)
+int amsk;
+struct obj *otmp;
+const char **why;
+{
+    aligntyp al = Amask2align(amsk & ~AM_SHRINE), mine = u.ualign.type;
+    boolean high = ((Is_astralevel(&u.uz) || Is_sanctum(&u.uz))
+                    && (amsk & AM_SHRINE)),
+            angry = ugod_is_angry();
+    int value = 1;
+
+    *why = (const char *) 0;
+    if (otmp && otmp->otyp == CORPSE) {
+        struct permonst *ptr = &mons[otmp->corpsenm];
+
+        value = 0;
+        if (otmp->corpsenm == PM_ACID_BLOB
+            || monstermoves <= peek_at_iced_corpse_age(otmp) + 50) {
+            value = ptr->difficulty + 1;
+            if (otmp->oeaten)
+                value = eaten_stat(value, otmp);
+        }
+        if (your_race(ptr)) {
+            *why = "race";
+            if (high && (al != A_CHAOTIC || mine != A_CHAOTIC))
+                return "wrath";
+            if (mine != A_CHAOTIC)
+                return "anger";
+            return (al != A_CHAOTIC && al != A_NONE) ? "stain" : "demon";
+        } else if (has_omonst(otmp) && OMONST(otmp)->mtame) {
+            *why = "pet";
+            value = -1;
+        } else if (is_undead(ptr)) {
+            if (mine != A_CHAOTIC)
+                value += 1;
+        } else if (is_unicorn(ptr)) {
+            int uni = sgn(ptr->maligntyp);
+
+            if (uni == al) {
+                *why = "insult";
+                value = -5;
+            } else if (mine == al) {
+                *why = "rival";
+                value += 3;
+            } else if (uni == mine) {
+                *why = "kin";
+                angry = TRUE; /* its alignment record is set to -1 */
+                value = 1;
+            } else
+                value += 3;
+        }
+        if (!value) {
+            *why = "old";
+            return "none";
+        }
+    }
+    if (al != mine && high)
+        return "wrath";
+    if (value < 0)
+        return "anger";
+    if (al == mine)
+        return "own";
+    if (!angry && !(al == A_NONE && Inhell))
+        return "claim";
+    return (u.ualignbase[A_CURRENT] == u.ualignbase[A_ORIGINAL]
+            && al != A_NONE) ? "convert" : "reject";
+}
+
+/* of a hundred sacrifices on another god's altar, how many turn it */
+int
+wh_claim_odds()
+{
+    return (100 * (u.ulevel + 2) + (u.ulevel + 8) / 2) / (u.ulevel + 8);
+}
+
+/* the priest of the temple the hero is in, who would not forgive that */
+boolean
+wh_claim_angers_priest()
+{
+    struct monst *pri = findpriest(temple_occupied(u.urooms));
+
+    return (boolean) (pri && !p_coaligned(pri));
+}
+
+/*
+ * Which god a prayer here goes to (can_pray()), and why it is not the usual
+ * one: "other" another god's altar, "hell" Gehennom, "demon" and "undead" the
+ * form the hero is in; "" nothing special.
+ */
+const char *
+wh_pray_to(god)
+const char **god;
+{
+    aligntyp al = on_altar() ? a_align(u.ux, u.uy) : u.ualign.type;
+
+    *god = align_gname(al);
+    if (is_demon(youmonst.data) && al != A_CHAOTIC)
+        return "demon";
+    if (Inhell)
+        return "hell";
+    if (is_undead(youmonst.data) && al == A_LAWFUL)
+        return "undead";
+    return (al != u.ualign.type) ? "other" : "";
+}
+
 /* #pray commmand */
 int
 dopray()
