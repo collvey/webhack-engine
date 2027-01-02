@@ -596,6 +596,7 @@ getbones()
 {
     register int fd;
     register int ok;
+    boolean missed;
     char c, *bonesid, oldbonesid[40]; /* was [10]; more should be safer */
 
     if (discover) /* save bones files for real games */
@@ -603,14 +604,17 @@ getbones()
 
     if (!flags.bones)
         return 0;
+    /* only once in three times do we find bones, or sooner after games that
+       missed them (protocol/hall.md); wizard check added by GAN 02/05/87.
+       Rolled whether or not there is a grave, as it always was: the level
+       made next does not depend on it */
+    missed = (rn2(wh_grave_odds()) && !wizard);
     if (no_bones_level(&u.uz))
         return 0;
     fd = open_bonesfile(&u.uz, &bonesid);
     if (fd < 0)
         return 0;
-    /* only once in three times do we find bones, or sooner after games that
-       missed them (protocol/hall.md); wizard check added by GAN 02/05/87 */
-    if (!wizard && rn2(wh_grave_odds())) {
+    if (missed) {
         wh_grave_missed(bones);
         (void) nhclose(fd);
         compress_bonesfile();
