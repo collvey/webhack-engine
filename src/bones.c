@@ -127,6 +127,7 @@ boolean restore;
                here and keep "real" names (dead pets, &c) while
                discarding player notes attached to statues.] */
             if (has_oname(otmp)
+                && !(wh_heirloom && otmp->o_id == wh_heirloom)
                 && !(otmp->oartifact || otmp->otyp == STATUE
                      || otmp->otyp == SPE_NOVEL
                      || (otmp->otyp == CORPSE
@@ -258,7 +259,17 @@ int x, y;
         if (otmp->otyp == SLIME_MOLD)
             goodfruit(otmp->spe);
 
-        if (rn2(5))
+        if (wh_heirloom && otmp->o_id == wh_heirloom) {
+            /* protocol/hall.md: what the player left to a later hero */
+            char nbuf[BUFSZ];
+
+            uncurse(otmp);
+            if (!otmp->oartifact) {
+                Sprintf(nbuf, _("%s's heirloom"), plname);
+                otmp = oname(otmp, nbuf);
+                wh_heirloom = otmp->o_id;
+            }
+        } else if (rn2(5))
             curse(otmp);
         if (mtmp)
             (void) add_to_minv(mtmp, otmp);
@@ -592,15 +603,19 @@ getbones()
 
     if (!flags.bones)
         return 0;
-    /* wizard check added by GAN 02/05/87 */
-    if (rn2(3) /* only once in three times do we find bones */
-        && !wizard)
-        return 0;
     if (no_bones_level(&u.uz))
         return 0;
     fd = open_bonesfile(&u.uz, &bonesid);
     if (fd < 0)
         return 0;
+    /* only once in three times do we find bones, or sooner after games that
+       missed them (protocol/hall.md); wizard check added by GAN 02/05/87 */
+    if (!wizard && rn2(wh_grave_odds())) {
+        wh_grave_missed(bones);
+        (void) nhclose(fd);
+        compress_bonesfile();
+        return 0;
+    }
 
     if (validate(fd, bones) != 0) {
         if (!wizard)

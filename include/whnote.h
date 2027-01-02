@@ -68,6 +68,14 @@ extern boolean FDECL(wh_last_word, (BOOLEAN_P));
 extern void FDECL(wh_game_score, (int));
 extern void FDECL(wh_grave_left, (const char *));
 extern void FDECL(wh_grave_found, (const char *, BOOLEAN_P));
+extern void FDECL(wh_grave_missed, (const char *));
+extern int NDECL(wh_grave_odds);
+extern void NDECL(wh_ask_heirloom);
+extern unsigned wh_heirloom; /* o_id of the thing kept from the curse; 0: none */
+/* u_init.c: what a game begins with, in a chest of its own (protocol/gift.md) */
+extern void NDECL(wh_parting_gift);
+/* spe means nothing for a chest (1 on a large box: Schroedinger's) */
+#define WH_PARTING_GIFT(o) ((o)->otyp == CHEST && (o)->spe == 2)
 #ifdef __EMSCRIPTEN__
 extern void NDECL(wasm_sync_saves); /* main_wasm.c */
 #endif

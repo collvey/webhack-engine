@@ -1392,6 +1392,8 @@ int how;
         exit_nhwindows((char *) 0);
         nh_terminate(EXIT_SUCCESS);
     }
+    if (bones_ok && !taken && have_windows && !done_stopprint)
+        wh_ask_heirloom();
 
     /* if pets will contribute to score, populate mydogs list now
        (bones creation isn't a factor, but pline() messaging is; used to

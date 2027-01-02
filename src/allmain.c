@@ -7,6 +7,7 @@
 
 #include "hack.h"
 #include "whtutorial.h"
+#include "whnote.h"
 #include <ctype.h>
 
 #ifndef NO_SIGNAL
@@ -640,6 +641,8 @@ newgame()
         mnexto(m_at(u.ux, u.uy));
     if (!wh_tutorial) /* no pet in a tutorial game */
         (void) makedog();
+    if (!wh_tutorial)
+        wh_parting_gift();
     docrt();
 
     if (flags.legacy && !wh_tutorial) { /* (no "Book of ..." before a tutorial game) */
@@ -656,6 +659,8 @@ newgame()
 
     /* Success! */
     welcome(TRUE);
+    if (flags.beginner && !wh_tutorial)
+        pline(_("Close by stands a chest, the Parting Gift of the Gods.  Open it before you set out."));
     return;
 }
 

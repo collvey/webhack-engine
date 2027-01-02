@@ -10,6 +10,7 @@
  */
 
 #include "hack.h"
+#include "whnote.h"
 #include "func_tab.h"
 #include "whinteract.h"
 #include "whdebug.h"
@@ -979,6 +980,20 @@ int dnum; /* the branch this level is in */
     jb_put(b, "]");
 }
 
+/* The Parting Gift of the Gods, until it has been opened (protocol/gift.md) */
+static void
+json_gift(b)
+struct jb *b;
+{
+    struct obj *o;
+
+    for (o = fobj; o; o = o->nobj)
+        if (WH_PARTING_GIFT(o) && !o->cknown) {
+            jb_printf(b, "\"gift\":[%d,%d],", o->ox, o->oy);
+            return;
+        }
+}
+
 static void
 json_spells(b)
 struct jb *b;
@@ -1170,6 +1185,7 @@ wh_interact_json()
     jb_put(&b, ",");
     json_features(&b);
     jb_put(&b, ",");
+    json_gift(&b);
     json_stairs(&b, u.uz.dnum);
     jb_put(&b, ",");
     json_pets(&b);
