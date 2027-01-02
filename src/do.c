@@ -1630,7 +1630,16 @@ boolean at_stairs, falling, portal;
     if (Inhell && !Is_valley(&u.uz))
         u.uevent.gehennom_entered = 1;
 
-    if (familiar) {
+    /* protocol/hall.md: the level is one an earlier hero was left on */
+    if (new && level.bonesinfo) {
+        char who[PL_NSIZ + 4 * 4 + 1], *dash;
+        int i;
+
+        Strcpy(who, level.bonesinfo->who);
+        for (i = 0; i < 4 && (dash = rindex(who, '-')) != 0; i++)
+            *dash = '\0'; /* -Sam-Hum-Fem-Law */
+        pline(_("A chill runs through you.  %s rests here."), who);
+    } else if (familiar) {
         static const char *const fam_msgs[4] = {
             "You have a sense of deja vu.",
             "You feel like you've been here before.",

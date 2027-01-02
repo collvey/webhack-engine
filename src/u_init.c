@@ -5,6 +5,7 @@
 
 #include "hack.h"
 #include "whinteract.h"
+#include "whnote.h"
 
 #ifdef EMSCRIPTEN
 #include <emscripten.h>
@@ -201,8 +202,6 @@ static struct trobj Wishing[] = { { WAN_WISHING, 3, WAND_CLASS, 1, 0 },
 static struct trobj Money[] = { { GOLD_PIECE, 0, COIN_CLASS, 1, 0 },
                                 { 0, 0, 0, 0, 0 } };
                                 
-static struct trobj MagicWhistle[] = { { MAGIC_WHISTLE, 0, TOOL_CLASS, 1, 1 },
-                                { 0, 0, 0, 0, 0 } };
 
 /* race-based substitutions for initial inventory;
    the weaker cloak for elven rangers is intentional--they shoot better */
@@ -820,10 +819,6 @@ u_init()
         break;
     }
 
-    /* Add beginner bonus to starting gold (first-time mode) */
-    if (flags.beginner)
-        u.umoney0 += 5000;
-
     /*** Race-specific initializations ***/
     switch (Race_switch) {
     case PM_HUMAN:
@@ -902,10 +897,6 @@ u_init()
     if (u.umoney0)
         ini_inv(Money);
     u.umoney0 += hidden_gold(); /* in case sack has gold in it */
-
-    /* Give magic whistle only in first-time mode */
-    if (flags.beginner)
-        ini_inv(MagicWhistle);
 
     find_ac();     /* get initial ac value */
     init_attr(75); /* init attribute values */
@@ -1188,6 +1179,53 @@ register struct trobj *trop;
 #endif
         trop++;
     }
+}
+
+/* protocol/gift.md: the 5000 gold pieces and the blessed magic whistle of a
+   first-time game stand in the room it begins in, in a chest with a name.
+   The hero and the pet are in place. */
+void
+wh_parting_gift()
+{
+    struct obj *chest, *otmp;
+    int x, y, dx, dy, cost, best = -1, bx = u.ux, by = u.uy,
+        room = levl[u.ux][u.uy].roomno;
+
+    if (!flags.beginner)
+        return;
+    /* near, but not so near that its name and that of the stairs the hero
+       stands on are in each other's way: below, or well to the side */
+    for (x = 1; x < COLNO; x++)
+        for (y = 0; y < ROWNO; y++) {
+            if (levl[x][y].roomno != room || levl[x][y].edge
+                || levl[x][y].typ != ROOM || t_at(x, y) || OBJ_AT(x, y)
+                || MON_AT(x, y) || (x == u.ux && y == u.uy))
+                continue;
+            dx = abs(x - u.ux), dy = y - u.uy;
+            cost = distu(x, y)
+                   + ((dy >= 2 || dx >= 5) ? 0
+                      : (dy <= -3) ? 2000 : 9000 - 100 * dx);
+            if (best < 0 || cost < best)
+                best = cost, bx = x, by = y;
+        }
+    chest = mksobj_at(CHEST, bx, by, FALSE, FALSE);
+    if (!chest)
+        return;
+    chest->olocked = chest->otrapped = chest->obroken = 0;
+    chest->lknown = 1;
+    chest->spe = 2; /* WH_PARTING_GIFT */
+    otmp = mksobj(GOLD_PIECE, FALSE, FALSE);
+    otmp->quan = 5000L;
+    otmp->owt = weight(otmp);
+    (void) add_to_container(chest, otmp);
+    otmp = mksobj(MAGIC_WHISTLE, FALSE, FALSE);
+    bless(otmp);
+    otmp->dknown = otmp->bknown = otmp->rknown = 1;
+    discover_object(MAGIC_WHISTLE, TRUE, FALSE);
+    (void) add_to_container(chest, otmp);
+    chest->owt = weight(chest);
+    (void) oname(chest, _("Parting Gift of the Gods"));
+    u.umoney0 += 5000L; /* as gold the game begins with: no points for it */
 }
 
 /*u_init.c*/

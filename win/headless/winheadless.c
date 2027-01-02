@@ -579,6 +579,59 @@ wh_last_word(BOOLEAN_P grave)
 }
 
 static char g_grave_left[64];
+unsigned wh_heirloom = 0;
+static char g_heirloom[BUFSZ];
+
+/* not gold, and nothing that becomes something else in another game
+   (resetobjs() in bones.c) */
+static boolean
+wh_can_bequeath(struct obj *otmp)
+{
+    return (boolean) (otmp->oclass != COIN_CLASS && otmp != uball
+                      && otmp != uchain && !otmp->in_use
+                      && otmp->otyp != AMULET_OF_YENDOR
+                      && otmp->otyp != CANDELABRUM_OF_INVOCATION
+                      && otmp->otyp != BELL_OF_OPENING
+                      && otmp->otyp != SPE_BOOK_OF_THE_DEAD);
+}
+
+/* One of the hero's things can be left to whoever finds the grave: it is not
+   cursed, and it has the hero's name on it. HEIRLOOM, then an ordinary menu. */
+void
+wh_ask_heirloom(void)
+{
+    winid win;
+    struct obj *otmp;
+    menu_item *pick = 0;
+    anything any;
+    int n = 0;
+
+    wh_heirloom = 0;
+    g_heirloom[0] = '\0';
+    for (otmp = invent; otmp; otmp = otmp->nobj)
+        if (wh_can_bequeath(otmp))
+            n++;
+    if (!n)
+        return;
+    emit_event("HEIRLOOM", "{}");
+    win = create_nhwindow(NHW_MENU);
+    start_menu(win);
+    for (otmp = invent; otmp; otmp = otmp->nobj)
+        if (wh_can_bequeath(otmp)) {
+            any = zeroany;
+            any.a_obj = otmp;
+            add_menu(win, obj_to_glyph(otmp, rn2_on_display_rng), &any, 0, 0,
+                     ATR_NONE, doname(otmp), MENU_UNSELECTED);
+        }
+    end_menu(win, _("What do you leave to a later hero?"));
+    if (select_menu(win, PICK_ONE, &pick) > 0) {
+        otmp = pick[0].item.a_obj;
+        wh_heirloom = otmp->o_id;
+        strncpy(g_heirloom, doname(otmp), sizeof g_heirloom - 1);
+        free((genericptr_t) pick);
+    }
+    destroy_nhwindow(win);
+}
 
 void
 wh_grave_left(const char *file)
@@ -590,21 +643,56 @@ wh_grave_left(const char *file)
 void
 wh_game_score(int how)
 {
-    char cause[BUFSZ], ecause[BUFSZ * 3], efile[80], buf[BUFSZ * 3 + 400];
+    char cause[BUFSZ], ecause[BUFSZ * 3], efile[80], eheir[BUFSZ * 3],
+        buf[BUFSZ * 6 + 400];
 
     formatkiller(cause, sizeof cause, how, TRUE);
     json_escape(cause, ecause, sizeof ecause);
     json_escape(g_grave_left, efile, sizeof efile);
+    json_escape(g_grave_left[0] ? g_heirloom : "", eheir, sizeof eheir);
     snprintf(buf, sizeof buf,
-             "{\"points\":%ld,\"cause\":\"%s\",\"grave\":\"%s\",\"dnum\":%d,"
+             "{\"points\":%ld,\"cause\":\"%s\",\"grave\":\"%s\",\"heirloom\":\"%s\",\"dnum\":%d,"
              "\"dlevel\":%d,\"depth\":%d,\"deepest\":%d,\"turns\":%ld,"
              "\"realtime\":%ld,\"mode\":\"%s\"}",
-             (long) u.urexp, ecause, efile, (int) u.uz.dnum,
+             (long) u.urexp, ecause, efile, eheir, (int) u.uz.dnum,
              (int) u.uz.dlevel, (int) depth(&u.uz),
              (int) deepest_lev_reached(FALSE), (long) moves,
              (long) urealtime.realtime,
              wizard ? "debug" : discover ? "explore" : "normal");
     emit_event("GAME_SCORE", buf);
+}
+
+/* How rare it is that a level comes from the grave that lies there: one in so
+   many. The client counts the games that missed every grave they came by
+   (Module.graveLuck) and the odds grow: 1/3, 1/2, always. Once one has been
+   found in this game they are 1/3 again. */
+static int g_grave_luck = -1;
+
+int
+wh_grave_odds(void)
+{
+    if (g_grave_luck < 0) {
+#ifdef WH_NATIVE_TEST
+        const char *e = getenv("WH_GRAVE_LUCK");
+
+        g_grave_luck = e ? atoi(e) : 0;
+#else
+        g_grave_luck = EM_ASM_INT({ return Module.graveLuck | 0; });
+#endif
+    }
+    return g_grave_luck >= 2 ? 1 : g_grave_luck == 1 ? 2 : 3;
+}
+
+/* GRAVE_MISSED: a grave lies here, and this game does not come upon it */
+void
+wh_grave_missed(const char *file)
+{
+    char efile[80], buf[200];
+
+    json_escape(file, efile, sizeof efile);
+    snprintf(buf, sizeof buf, "{\"file\":\"%s\",\"turn\":%ld}", efile,
+             (long) moves);
+    emit_event("GRAVE_MISSED", buf);
 }
 
 /* GRAVE: a level has come from what an earlier hero left behind; usable is
@@ -614,6 +702,8 @@ wh_grave_found(const char *file, BOOLEAN_P usable)
 {
     char efile[80], buf[200];
 
+    if (usable)
+        g_grave_luck = 0;
     json_escape(file, efile, sizeof efile);
     snprintf(buf, sizeof buf,
              "{\"file\":\"%s\",\"usable\":%s,\"turn\":%ld}", efile,
